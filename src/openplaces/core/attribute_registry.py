@@ -20,6 +20,26 @@ is not needed today.
 The registry is loaded from ``attribute_registry.csv`` (same directory) and
 cached on first access.
 
+Three columns describe each attribute for the needs register
+(plans/needs-register.md) and are read by no pipeline step:
+
+  - time_class: constant (assumed not to change), series (a source gives
+    it over time) or single vintage (one snapshot exists);
+  - scope: global, or the places (admin ids of a country or a state,
+    such as US, CO or US-FL, joined by ';') where the column has so
+    far been imported or analyzed and its definition confirmed. A
+    place does not say the concept is limited to it: the aim is
+    globally comparable indicators wherever possible, so a scope is
+    expected to widen, up to global (maintainer, 2026-11-27);
+  - need: the needs-register ids the attribute serves, such as P-01 or
+    PR-06, joined by ';'; blank where no stated need names it
+    (:func:`list_rows_without_need`).
+
+The loader rejects a blank or unknown time_class, a scope that is
+neither global nor admin ids of level 1 or 2, and a malformed need id
+(:class:`RegistryValueError`). :func:`find_columns_outside_scope` names
+the columns a recipe would write outside the places confirmed so far.
+
 Lookups are keyed on base attribute names only. A caller holding a possibly
 provenance-suffixed column (e.g. ``improvement_value_parcel``) should resolve
 it via :func:`openplaces.recipe.resolve_attribute_name` first. That helper
@@ -36,20 +56,236 @@ column whose base is itself registered -- no per-column CSV row needed.
 
 from __future__ import annotations
 
+import re
+import sys
 from functools import cache
 from pathlib import Path
 
 import pandas as pd
 
+from .schema import AdminId
+
 _REGISTRY_PATH = Path(__file__).parent / 'attribute_registry.csv'
 
 PROVENANCE_SOURCE_SUFFIX = '_source'
 
+#: Allowed time_class values (needs register, section 3.1).
+TIME_CLASSES = ('constant', 'series', 'single vintage')
+
+#: The scope of a column confirmed everywhere. Any other scope is one
+#: or more admin ids of a country or a state.
+GLOBAL_SCOPE = 'global'
+
+#: Admin levels a place in a scope may have: country (1), state (2).
+SCOPE_ADMIN_LEVELS = (1, 2)
+
+#: One needs-register id: an entity prefix, a hyphen, two digits.
+NEED_ID_PATTERN = re.compile(r'(P|PR|T|B|DW|F|W|TR|AD|RS|S)-\d{2}')
+
+#: Separator between several ids in one need cell, and between
+#: several places in one scope cell.
+NEED_SEPARATOR = ';'
+SCOPE_SEPARATOR = ';'
+
+#: Columns that describe an attribute for the needs register; no
+#: pipeline step reads them, so a change to them changes no output.
+DESCRIPTIVE_COLUMNS = ('time_class', 'scope', 'need')
+
+
+class RegistryValueError(ValueError):
+    """A registry row holds a value outside a column's vocabulary."""
+
 
 @cache
 def load_registry() -> pd.DataFrame:
-    """Return the attribute registry as a DataFrame indexed by attribute name."""
-    return pd.read_csv(_REGISTRY_PATH).set_index('name')
+    """Return the attribute registry as a DataFrame indexed by attribute name.
+
+    Raises
+    ------
+    RegistryValueError
+        If a row's time_class is blank or outside `TIME_CLASSES`, its
+        scope is neither global nor admin ids of level 1 or 2, or a
+        need cell holds an id that is not of the needs-register form
+        (P-01, PR-06, ...).
+    """
+    reg = pd.read_csv(_REGISTRY_PATH).set_index('name')
+    validate_registry(reg)
+    return reg
+
+
+def parse_scope(cell: object) -> tuple[AdminId, ...] | None:
+    """Return the places of a scope cell, or None for global.
+
+    Parameters
+    ----------
+    cell : object
+        A scope value: 'global', or admin ids of level 1 or 2 joined
+        by ';' ('US', 'US-FL;US-TX').
+
+    Raises
+    ------
+    ValueError
+        On a blank cell, global combined with places, an id AdminId
+        does not parse, or an id of another level.
+    """
+    if not isinstance(cell, str) or not cell:
+        raise ValueError(f'scope {cell!r} is blank')
+    if cell == GLOBAL_SCOPE:
+        return None
+    places = []
+    for text in cell.split(SCOPE_SEPARATOR):
+        try:
+            place = AdminId(text)
+        except ValueError:
+            place = None
+        if (
+            place is None
+            or str(place) != text
+            or len(place.levels) not in SCOPE_ADMIN_LEVELS
+        ):
+            raise ValueError(
+                f'scope {cell!r}: {text!r} is not global or an admin id of '
+                f'level {" or ".join(map(str, SCOPE_ADMIN_LEVELS))}'
+            )
+        places.append(place)
+    return tuple(places)
+
+
+def validate_registry(reg: pd.DataFrame) -> None:
+    """Raise if a row's time_class, scope or need is out of vocabulary.
+
+    Parameters
+    ----------
+    reg : pandas.DataFrame
+        The registry, indexed by attribute name.
+
+    Raises
+    ------
+    RegistryValueError
+        Naming every offending row and value.
+    """
+    problems = []
+    for column in DESCRIPTIVE_COLUMNS:
+        if column not in reg.columns:
+            raise RegistryValueError(f'attribute registry has no {column} column')
+    bad = reg[~reg['time_class'].isin(TIME_CLASSES)]
+    problems += [
+        f'{name}: time_class {value!r} is not one of {TIME_CLASSES}'
+        for name, value in bad['time_class'].items()
+    ]
+    for name, cell in reg['scope'].items():
+        try:
+            parse_scope(cell)
+        except ValueError as error:
+            problems.append(f'{name}: {error}')
+    for name, cell in reg['need'].dropna().items():
+        ids = str(cell).split(NEED_SEPARATOR)
+        wrong = [i for i in ids if not NEED_ID_PATTERN.fullmatch(i)]
+        if wrong:
+            problems.append(f'{name}: need {cell!r} has malformed ids {wrong}')
+    if problems:
+        raise RegistryValueError('attribute_registry.csv: ' + '; '.join(problems))
+
+
+def get_time_class(attr: str) -> str | None:
+    """Return the time_class of *attr* (a base name), or None if unregistered."""
+    reg = load_registry()
+    return reg.at[attr, 'time_class'] if attr in reg.index else None
+
+
+def get_scope(attr: str) -> str | None:
+    """Return the scope of *attr* (a base name), or None if unregistered."""
+    reg = load_registry()
+    return reg.at[attr, 'scope'] if attr in reg.index else None
+
+
+def find_columns_outside_scope(columns, place) -> dict[str, str]:
+    """Return the registered columns whose scope does not yet cover *place*.
+
+    A scope names where a column has so far been imported or analyzed
+    and its definition confirmed. A column returned here is not wrong
+    for *place*; its definition has not been confirmed there yet
+    (:func:`describe_scope_gap` words the invitation to do so).
+
+    Parameters
+    ----------
+    columns : iterable of str
+        Base attribute names (resolve provenance suffixes first, with
+        `openplaces.recipe.resolve_attribute_name`). Unregistered names
+        are ignored.
+    place : AdminId, str or None
+        Where the columns are written: an admin id of any level, or
+        None or '' for a recipe that covers the world.
+
+    Returns
+    -------
+    dict
+        Column name to its scope cell, for each column whose scope is
+        not global and holds no place equal to or containing *place*.
+    """
+    reg = load_registry()
+    place = AdminId(place)
+    found = {}
+    for column in columns:
+        if column not in reg.index:
+            continue
+        cell = reg.at[column, 'scope']
+        places = parse_scope(cell)
+        if places is None:
+            continue
+        if not place.levels or not any(p.is_parent_or_equal_of(place) for p in places):
+            found[column] = cell
+    return found
+
+
+def describe_scope_gap(column: str, scope: str, recipe_id: str, place) -> str:
+    """Return the invitation to confirm *column* where *recipe_id* writes it.
+
+    Parameters
+    ----------
+    column, scope : str
+        A registered column and its scope cell.
+    recipe_id : str
+        The recipe that writes the column.
+    place : AdminId, str or None
+        Where the recipe writes it (None or '' for the whole world).
+    """
+    where = str(AdminId(place)) or 'every place (a recipe without an admin unit)'
+    return (
+        f'{column} has so far been confirmed for {scope}. Recipe {recipe_id} '
+        f'writes it for {where}. Check that the registry definition holds '
+        f'there, then widen the scope of {column} in attribute_registry.csv '
+        f'(to global if it holds everywhere).'
+    )
+
+
+def get_needs(attr: str) -> tuple[str, ...]:
+    """Return the needs-register ids *attr* serves, in register order.
+
+    Empty for an unregistered name and for a row no stated need names.
+    """
+    reg = load_registry()
+    if attr not in reg.index:
+        return ()
+    cell = reg.at[attr, 'need']
+    return () if pd.isna(cell) else tuple(str(cell).split(NEED_SEPARATOR))
+
+
+def list_rows_without_need() -> pd.DataFrame:
+    """Return the registry rows whose need is blank.
+
+    These rows serve no stated need of the needs register. The list is
+    for review, not removal: many are evidence for a needed decision or
+    keys that link entities (target architecture, 2.3).
+
+    Returns
+    -------
+    pandas.DataFrame
+        The matching registry rows, indexed by attribute name, in
+        registry order.
+    """
+    reg = load_registry()
+    return reg[reg['need'].isna()]
 
 
 def get_agg_func(attr: str) -> str | None:
@@ -180,3 +416,16 @@ def get_attribute_order(attr: str) -> float | None:
         return None
     value = reg.at[attr, 'sort']
     return None if pd.isna(value) else float(value)
+
+
+def main() -> int:
+    """Print the registry rows serving no stated need, one per line."""
+    rows = list_rows_without_need()
+    for name, entity_type in rows['entity_type'].fillna('').items():
+        print(f'{name}\t{entity_type}')
+    print(f'{len(rows)} of {len(load_registry())} rows serve no stated need')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

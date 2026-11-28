@@ -145,7 +145,19 @@ layers for documentation and are not an analysis.
 
 Every key under `columns:` (and every `output:` of a transformation) must
 exist in `core/attribute_registry.csv`. The registry is the canonical
-vocabulary; a recipe never invents a name.
+vocabulary; a recipe never invents a name. A new registry row states its
+`time_class` (constant, series, single vintage) and `scope`, or the
+registry fails to load; its `need` lists the needs-register ids it
+serves, and stays blank when none names it.
+
+`scope` is `global`, or the places (admin ids of a country or a state:
+`US`, `CO`, `US-FL`, several joined by `;`) where the column has so far
+been imported or analyzed and its definition confirmed. A place does not
+say the concept is limited to it. The aim is globally comparable
+indicators wherever possible, so a scope is expected to widen, up to
+`global`. A recipe that writes a column outside its scope is reported by
+`tests/recipe/test_registry_scope.py` as an invitation: check that the
+registry's definition holds there, then widen the scope.
 
 If a source has something genuinely useful with no registry equivalent,
 **leave it unmapped and say so loudly in the header**, then raise the

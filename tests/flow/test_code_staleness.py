@@ -253,6 +253,17 @@ def test_registry_rows_compare_whole_rows():
     assert changed == {'a', 'b', 'c'}
 
 
+def test_needs_register_columns_never_count_as_a_registry_change():
+    # Adding time_class, scope and need, or editing one, changes no
+    # step's output; a trailing empty field written out is no change.
+    old = cs._registry_rows('name,unit,null_placeholder\na,m\nb,m,0\n')
+    new = cs._registry_rows(
+        'name,unit,null_placeholder,time_class,scope,need\n'
+        'a,m,,series,global,P-01\nb,m,0,constant,country,\n'
+    )
+    assert old == new
+
+
 def test_registry_changes_since_head_reads_git():
     head = git_commit(cs.repo_root())
     assert isinstance(cs.registry_changes(head), frozenset)
