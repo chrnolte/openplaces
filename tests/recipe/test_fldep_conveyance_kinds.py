@@ -2,9 +2,10 @@
 
 FUNDING_SOURCE_NAME names the fund that paid, except for four values
 that name a kind of transfer instead (a donation, an exchange, a
-transfer between agencies). The ingest reads the kind into
-`conveyance_type`, and Florida's curate patch grades each kind into the
-existing arm's-length columns, so no Florida-only column is needed.
+transfer between agencies). The ingest carries the name as
+`funding_program`, reads the kind from it into `conveyance_type`, and
+Florida's curate patch grades each kind into the existing arm's-length
+columns, so no Florida-only column is needed.
 
 All values below are fabricated.
 """
@@ -28,9 +29,11 @@ def _kind_transformation():
 
 
 def test_funding_source_names_the_kind_of_conveyance():
+    # The column mapping has renamed FUNDING_SOURCE_NAME by the time
+    # transformations run.
     frame = pd.DataFrame(
         {
-            'FUNDING_SOURCE_NAME': [
+            'funding_program': [
                 'Some Trust Fund (STF)',
                 'Agency Funded-Other',
                 'Donation Value',
