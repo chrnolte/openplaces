@@ -236,6 +236,8 @@ files beside those modules, and its recipe, patch recipes and their
 sidecars. A registry (`core/attribute_registry.csv`) change counts
 only when a changed row names a column of the job's output or inputs;
 for an ingest, whose raw source no table records, any change counts.
+The registry's needs-register columns (`time_class`, `scope`, `need`)
+are read by no step and never count.
 `python -m openplaces.flow.code_staleness RECIPE [units]` prints the
 full list (`--jobs` one rule per line); `--config code_report=false`
 skips it at launch. It reports and never reruns: the person running

@@ -198,7 +198,14 @@ def render(admin_id: str | None) -> str:
         'One row of each entity type means one thing, and harmonize establishes',
         'each entity in its spine recipe. Columns are the attribute registry rows,',
         'grouped by the stage that first writes them; a blank entity tag means the',
-        'name is shared across entity types. Relationships are link tables.',
+        'name is shared across entity types. time_class, scope and need come',
+        'from the needs register: whether a value is constant, a series or a',
+        'single vintage; global, or the countries and states where the column',
+        'has so far been imported or analyzed and its definition confirmed; and',
+        'the register ids it serves. A place in scope does not say the concept',
+        'is limited to it: the aim is globally comparable indicators wherever',
+        'possible, so a scope is expected to widen, up to global. Relationships',
+        'are link tables.',
         '',
         'Entities',
         '--------',
@@ -212,7 +219,18 @@ def render(admin_id: str | None) -> str:
         if rows.empty:
             lines += ['No registry row is tagged to this stage.', '']
             continue
-        shown = rows[['name', 'entity_type', 'data_type', 'unit', 'aggregation']]
+        shown = rows[
+            [
+                'name',
+                'entity_type',
+                'data_type',
+                'unit',
+                'aggregation',
+                'time_class',
+                'scope',
+                'need',
+            ]
+        ]
         lines += _rst_table(shown, f'{len(rows)} attributes first written by {stage}')
     lines += [
         'Links',

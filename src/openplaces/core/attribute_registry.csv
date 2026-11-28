@@ -1,464 +1,464 @@
-name,description,unit,data_type,aggregation,sort,entity_type,stage,null_placeholder
-use_group,What the parcel or building is used for: current occupancy or taxation grouping (land and buildings),,categorical,join_nonnull,10,,ingest
-use_subgroup,OpenPlaces use subgroup,,categorical,join_nonnull,11,,ingest
-use_group_combined,Combined use group and subgroup label,,categorical,join_nonnull,12,,curate
-purpose_group,What the building was built (made) for; not applicable to unimproved land,,categorical,join_nonnull,10,building,ingest
-purpose_subgroup,Building construction-purpose subgroup,,categorical,join_nonnull,11,building,
-purpose_group_combined,Combined purpose group and subgroup label,,categorical,join_nonnull,12,footprint,curate
-occupancy_type,"Inferred occupancy: residential class (Single-Family / Multi-Family split into HAZUS Low/Mid/High-Rise bands by n_stories / Manufactured Home / RV Dwelling / Secondary) or NSI/parcel non-residential category; also the base for provenance-suffixed evidence variants attributed during harmonize (occupancy_type_building_nsi, occupancy_type_footprint_fema, ...) and curate (occupancy_type_parcel)",,categorical,first,13,,curate
-group,OpenPlaces top-level group,,categorical,first,14,,ingest
-land_value,Assessed land value,USD,float,sum,20,,ingest
-land_value_imputed,"Estimated land value for a parcel whose land value is missing or zero despite a positive improvement value and evidence it should carry one (residential land use, or footprint area disproportionate to its use_group_combined peers); a local per-area estimate (street+city cohort, then city-scoped, falling back to a county-wide residential-vs-non-residential average) times the parcel's own lot area",USD,float,sum,20.5,parcel,curate
-improvement_value,Assessed improvement value,USD,float,sum,21,,ingest
-other_value,"Assessed value of items a roll counts in total_value but in neither land nor building (MassGIS OTHER_VAL: yard items such as sheds, pools and paving), so total = land + improvement + other",USD,float,sum,21.3,,ingest
-improvement_value_imputed,"Improvement value re-derived as improvement_value minus land_value_imputed (clipped at 0), on the parcels land_value_imputed applies to",USD,float,sum,21.5,parcel,curate
-land_value_exempt,Assessed land value excluded from taxation (e.g. a tax-exempt owner),USD,float,sum,20.1,parcel,ingest
-land_value_taxable,Assessed land value actually subject to taxation,USD,float,sum,20.2,parcel,ingest
-land_value_preferential,"Land value under a preferential-use assessment program (e.g. Pennsylvania Act 319 ""Clean and Green"" agricultural/forest land)",USD,float,sum,20.3,parcel,ingest
-improvement_value_exempt,Assessed improvement value excluded from taxation (e.g. a tax-exempt owner),USD,float,sum,21.1,parcel,ingest
-improvement_value_taxable,Assessed improvement value actually subject to taxation,USD,float,sum,21.2,parcel,ingest
-land_value_prior_year,"The roll's own land value for the tax year before its tax_year (e.g. HCAD prior_land_val); read by link_by_id's roll_values rule to fill a parcel the current year has not yet valued; not copied onto parcels",USD,float,sum,,property,ingest
-improvement_value_prior_year,"The roll's own improvement value for the tax year before its tax_year (e.g. HCAD prior_bld_val); see land_value_prior_year",USD,float,sum,,property,ingest
-total_value_prior_year,"The roll's own total value for the tax year before its tax_year (e.g. HCAD prior_tot_mkt_val); see land_value_prior_year",USD,float,sum,,property,ingest
-structure_value,"Building value net of land. The canonical column is the parcel's improvement value shared among its buildings. It is missing where the roll states none, and its source column marks an estimate. A source-suffixed variant is that source's own figure, such as NSI's depreciated replacement cost in structure_value_building_nsi, and is never mixed into the canonical column",USD,float,sum,22,building,ingest
-year_built,Year building was built,,float,mean,30,,ingest,0
-address,Street address,,string,join_nonnull,40,,ingest
-address_conflict,Address evidence disagreement summary across sources (e.g. 'parcel: 789 ELM ST | dwelling_overture: 999 PINE ST'); null when the sources agree,,string,first,41,,curate
-postal_zip5,Normalized 5-digit ZIP code used for postal_city lookups,,string,first,,,harmonize
-postal_city,USPS-preferred city name for postal_zip5,,string,first,,,harmonize
-postal_city_acceptable,USPS-acceptable alternate city names for postal_zip5 (joined with '; '),,string,first,,,harmonize
-postal_city_unacceptable,USPS-unacceptable city names for postal_zip5 (joined with '; '),,string,first,,,harmonize
-land_area_sqft,"Land area as the source states it (the lot, a condominium unit's stated land share, or its development's land), in sqft, as opposed to the geometry's own area_* columns",sqft,float,mean,,,ingest
-land_area_ac,"Land area as the source states it (the assessor's record of the lot, a condominium unit's stated land share, or its development's land), in acres, as opposed to the deed's (area_deed_ac) or the geometry's own area_* columns",ac,float,mean,,,ingest
-area_deed_ac,Parcel area per the recorded deed (as opposed to the assessor's record or computed geometry),ac,float,mean,,,ingest
-area_sqft,"Own 2D area of the row's entity seen from above, in sqft (lot for a parcel, footprint for a footprint)",sqft,float,sum,50,,
-n_stories,Number of stories,,float,mean,51,,ingest
-n_dwellings,Number of dwelling units in the building,,float,sum,52,,ingest
-height,Building height,m,float,max,53,,ingest,-1
-n_sections,"Number of factory-built sections joined on site to form the structure (1 single-wide, 2 double-wide, 3 triple-wide). Meaningful only for manufactured homes; missing for site-built structures",,float,max,54,,curate
-foundation_type,Foundation type code (B basement; C crawl; F fill; I pile; P pier; S slab; W solid wall),,categorical,first,56,,ingest
-construction_type,Structural construction material code (C concrete; H manufactured; M masonry; S steel; W wood),,categorical,first,57,,ingest
-roof_shape,Roof shape classification,,categorical,first,60,,enrich
-roof_shape_confidence,Classifier confidence in roof_shape,,float,mean,61,,enrich
-roof_shape_2,"Roof shape classification, second-ranked alternative",,categorical,first,62,,enrich
-roof_shape_confidence_2,Classifier confidence in roof_shape_2,,float,mean,63,,enrich
-roof_shape_3,"Roof shape classification, third-ranked alternative",,categorical,first,64,,enrich
-roof_shape_confidence_3,Classifier confidence in roof_shape_3,,float,mean,65,,enrich
-has_garage,Whether the building has a garage,,bool,first,66,,ingest
-height_unconfirmed,"True where the footprint's value per sq ft of footprint is high (a tall drawn height) and its measured floors do not explain it (value per sq ft of floor above the flag's threshold); missing where the footprint has no value",,bool,first,,footprint,curate
-occupancy_type_base,Occupancy class before Multi-Family is split into height bands (pre-refinement occupancy_type),,categorical,first,14,,curate
-occupancy_type_conflict,Occupancy evidence disagreement summary across all sources (e.g. 'nsi: X | fema: Y | parcel: Z'); null when the evidences agree,,categorical,first,71,,curate
-occupancy_type_review,Flag where improvement value is a small nonzero share of total value (possible manufactured home for review),,bool,first,71,footprint,curate
-p_manufactured_home,Probability of manufactured home classification,,float,mean,73,footprint,curate
-manufactured_home_community,"Flag where the parcel is classified as a manufactured-home community/park; footprints get the same-named, richer refinement of it (per the final footprint occupancy, a parcel with 8 or more manufactured homes, or 3 or more with an aspect of 2.5 or more whose long-axis bearings fall inside one 15-degree window); the building imputation's park",,bool,first,82,,curate
-n_manufactured_homes_per_parcel,Number of manufactured-home footprints on the footprint's parcel,,float,first,,footprint,curate
-n_primary_manufactured_homes_per_parcel,Number of footprints on the footprint's parcel that are primary on it and that the first occupancy vote classed Manufactured Home; read by the second pass on small secondary footprints,,float,first,,footprint,curate
-manufactured_home_rank_on_parcel,"Rank of a footprint the first occupancy vote classed Manufactured Home among its parcel's such footprints, 1 for the largest by area_m2 (ties by footprint id); missing on every other footprint",,float,first,,footprint,curate
-n_manufactured_home_units,"Number of mobile or manufactured home units the appraisal roll or building record lists for the property (one per improvement or building of a mobile-home type); 0 where the record lists buildings but none of that type, missing where the source records no unit types",,float,sum,52.1,,ingest
-n_travel_trailers,"Number of travel trailers the appraisal roll lists as improvements of the property (a towable RV assessed as a dwelling unit); 0 where the roll lists other units, missing where the source records no such class",,float,sum,52.2,,ingest
-n_park_models,"Number of park-model RVs the appraisal roll lists as improvements of the property; 0 where the roll lists other units, missing where the source records no such class",,float,sum,52.3,,ingest
-n_residential_buildings,"Number of residential buildings (main-area improvements of a residential class, mobile homes and RVs included) the appraisal roll lists for the property; a structure count, not a dwelling-unit count",,float,sum,52.4,,ingest
-has_homestead_exemption,Whether the property carries a residence homestead exemption as the appraisal roll records it (Texas: the owner's principal residence),,bool,max,52.6,,ingest
-land_use_class,"Parcel land-use class: rule-based classes (e.g. Manufactured Home Park, RV Park, Townhome, Condominium, Vacant) with defaults voted from group_parcel/group_building_nsi/group_footprint_fema",,categorical,first,15,parcel,curate
-n_footprints_per_parcel,"Number of buildings on the footprint's parcel, carried per footprint; the footprint spine's and the footprint curate's name for n_buildings_per_parcel",,float,first,,parcel,harmonize
-n_buildings_per_parcel,"Number of buildings on the parcel: per parcel in the parcel geospine (summarize_footprint_morphology, renamed from n_footprints_per_parcel on 2026-10-26), and per building in the building spine for the building's own parcel",,float,first,,building,harmonize
-n_parcels_per_footprint,Number of parcels the footprint overlaps,,float,first,,footprint,harmonize
-shared_wall_m,"Longest run of the footprint's boundary lying on or inside another footprint of at least 20 m2, found by strict intersection (no buffer, no distance tolerance); 0 where no such footprint touches it, missing on a synthetic geometry. A party wall of a drawn rowhouse; read by the Manufactured Home decision's guard",m,float,max,,footprint,curate
-long_axis_bearing,"Bearing of the long side of the footprint's minimum rotated rectangle (the rectangle of its aspect ratio), clockwise from grid north of a local metric projection, modulo 180; meaningless on a square outline. A curate intermediate read by the manufactured-home park rule, not delivered",degrees,float,first,,footprint,curate
-envelope_id,"Open Location Code of the envelope a footprint piece was cut from, where a building crossing a unit line was reconciled to one envelope and cut at the line; the pieces of one building share it",,string,first,,footprint,harmonize
-n_parcels_per_building,Number of parcels the building overlaps; the building spine's name for n_parcels_per_footprint,,float,first,,building,harmonize
-building_geometry,"What the building's polygon is: 'outline', a footprint outline left whole, or 'parcel_piece', the part of an outline on one parcel where the building geospine cut the outline at the parcel lines (split_outlines_at_parcel_lines); footprint_id names the outline either way",,categorical,first,,building,harmonize
-n_buildings_per_footprint,"Number of buildings the footprint holds, by the footprint-to-building link: one while each building is one footprint, several where one footprint draws a row of townhomes",,float,sum,,footprint,curate
-n_small_elongated_buildings_per_parcel,Number of small elongated (manufactured-home-shaped) buildings on the parcel,,float,first,,parcel,harmonize
-n_primary_buildings_per_parcel,Number of non-accessory buildings on the parcel (excludes secondary/accessory structures),,float,first,,parcel,harmonize
-max_footprint_area_m2,Largest footprint area on the parcel,m2,float,max,,parcel,harmonize
-footprint_area_m2_dominant,"Total real (non-synthetic) footprint area on the parcel, summed from footprints for which this parcel is the dominant (largest-overlap) parcel -- each footprint's FULL, unclipped area, not the portion actually inside this parcel; can exceed the parcel's own area. See footprint_area_m2_in_parcel for a coverage-safe alternative.",m2,float,sum,,parcel,harmonize
-footprint_area_m2_in_parcel,"Real footprint area actually inside this parcel's own boundary: sum, per touching footprint, of its geometry clipped to this parcel (a real geometric intersection), across all footprints -- including non-dominant spillovers -- clearing min_overlap_m2 against this parcel. Bounded by the parcel's own area.",m2,float,sum,,parcel,harmonize
-footprint_area_m2_primary,"Total real (non-synthetic) footprint area on the parcel among non-secondary footprints, summed from footprints for which this parcel is the dominant parcel -- same unclipped-area caveat as footprint_area_m2_dominant.",m2,float,sum,,parcel,harmonize
-footprint_area_share,Total footprint area as a share of the parcel's own total area,,float,mean,,parcel,curate
-footprint_primary_area_share,Total non-secondary (non-accessory) footprint area as a share of the parcel's own total area (can exceed 1.0 for footprints straddling a parcel line -- footprint_area_m2_primary is unclipped),,float,mean,,parcel,curate
-max_parcels_per_footprint,"Maximum number of parcels linked to any dwelling-confirmed primary footprint on the parcel (from the real, non-FEMA footprint spine)",,float,max,,parcel,harmonize
-max_dwellings_per_building,Maximum confirmed dwelling-unit count (Overture) on any single dwelling-confirmed primary building on the parcel,,float,max,,parcel,harmonize
-n_properties_per_parcel,"Number of individual property/unit records grouped under this parcel, keyed by parcel_id_admin2. Exact where a native property-spine source exists (property_source='source' or 'shared_land_group'); estimated from confirmed footprint/dwelling multiplicity where none does (property_source='estimated')",,float,first,,parcel,harmonize
-property_source,"Provenance of this parcel's property/unit count: 'source' (a real per-unit source table, e.g. MassGIS L3_ASSESS), 'shared_land_group' (geometrically inferred from a shared-land parcel group), 'estimated' (no per-unit source, but internal multiplicity evidence exists), or 'none'",,categorical,first,,parcel,harmonize
-shared_land_parcel_id,"Index value of this parcel's shared-land group parcel (a near-zero-land-value parcel this one is entirely enclosed by, alongside >=1 other unit), where detect_shared_land_groups found one",,string,first,,parcel,harmonize
-year_first_buildup_hisdac,First build-up year from HISDAC FBUY raster,,float,first,,,enrich
-recorded_date,Date the deed was recorded at the registry,,datetime,first,,transaction,ingest
-doc_type,Document/instrument type (e.g. deed warranty quitclaim),,categorical,first,,transaction,ingest
-instrument_number,Registry instrument number,,string,first,,transaction,ingest
-book,Registry book number,,string,first,,transaction,ingest
-page,Registry page number,,string,first,,transaction,ingest
-grantor,Grantor (seller) name as recorded,,string,first,,transaction,ingest
-grantee,Grantee (buyer) name as recorded,,string,first,,transaction,ingest
-price,Transaction price,USD,float,first,,transaction,ingest
-price_raw,Transaction price as provided by the source,,string,first,,transaction,ingest
-sale_year,Year of the recorded sale,,float,first,,transaction,ingest
-sale_month,Month of the recorded sale,,float,first,,transaction,ingest
-sale_date,"Date of the recorded sale or closing, where the source states the day; sale_year and sale_month carry the same date for comparison with sources that state only those",,datetime,first,,transaction,ingest
-holding_agency,"Public agency that acquired and holds the land, in the source's codes (FL-SOLARIS AUTHORIZED_AGENCY_SHORT_NAME: DEP Department of Environmental Protection for the Board of Trustees, SFWMD, SWFWMD, SJRWMD, SRWMD, NWFWMD the five water management districts, FWCC Fish and Wildlife Conservation Commission, DACS Department of Agriculture and Consumer Services, COMM FloridaCommerce, DMA Department of Military Affairs, Citrus Department of Citrus)",,categorical,first,,transaction,ingest
-conservation_status,"Whether the source records the land as held for conservation, in its codes (FL-SOLARIS CONSERVATION_STATUS_IND: Y yes, N no, U unknown; a semicolon list where one land record holds several closings)",,categorical,first,,transaction,ingest
-sale_book,Official-record book of the recorded sale,,string,first,,transaction,ingest
-sale_page,Official-record page of the recorded sale,,string,first,,transaction,ingest
-sale_clerk_instrument,Clerk instrument number of the recorded sale,,string,first,,transaction,ingest
-sale_qualification_code,The source's qualification of the sale (arm's length or a disqualification reason),,categorical,first,,transaction,ingest
-sale_multi_parcel,The source's flag that the sale covered several parcels,,categorical,first,,transaction,ingest
-sale_vacant,Vacant or improved indicator at the sale,,categorical,first,,transaction,ingest
-parcel_link_method,"Which rules linked the sale to its parcels, '+'-joined where several did (a deed of several parcels): parcel_id_local (the standardized parcel number, tried first), stacked_units (a unit reaching its lot), assessor_last_sale (a parcel row's own last-sale field), then address_id_local_city, address_id_local and address_range (exact address keys, tried only where the number found nothing); missing where no rule did. A summary of the transaction-to-parcel link table's link_method; the name of a rule, never a score",,categorical,first,,transaction,harmonize
-address_points_check,"On a transaction-to-parcel link row, whether the sale's address key is the key of an address point inside the linked parcel's own polygon: agree; other_parcel (only of points in other parcels); no_point_match (of no point); no_points (the parcel holds no keyed point, as most vacant land); no_sale_address (the sale states none). A fact about the pair, never a score; it adds and removes no link",,categorical,first,,transaction,harmonize
-sale_party_relationship,"How the source says seller and buyer are related (e.g. Wisconsin RETR: No relationship, Financial, Shareholder/partner/member, Family, Other); a source field, never derived from names",,categorical,first,,transaction,ingest
-sale_change_code,The source's code for a change to the sale record,,categorical,first,,transaction,ingest
-transaction_id_source,The source's own identifier for the sale record,,string,first,,transaction,ingest
-sale_document_id,"Identifier of the recorded document (deed) behind the sale, spelled per source: a clerk instrument number, else book and page. Rows sharing it are one sale.",,string,first,,transaction,curate
-n_parcels_per_sale,Number of parcels the recorded document covered,,float,first,,transaction,curate
-sale_arms_length_confidence,"Graded confidence that the sale was at arm's length, 0 to 1, from the signals the source supplies; a consumer sets its own cutoff",fraction (0-1),float,first,,transaction,curate
-sale_qualification_group,"The source's qualification of the sale as a group: qualified, qualified_parcel_changed, qualified_multi_parcel, pending, removed, disqualified, related_parties (Florida: relatives or affiliated companies), government_transfer (Florida: to or from a government agency, conservation and right-of-way alike),related_parties_family / _business / _financial / _unspecified (Wisconsin: the parties' own statement), not_a_sale (a gift, exchange or other conveyance)",,categorical,first,,transaction,curate
-sale_double_closing_earlier_leg,"1 where a second recorded document for the same parcel at the same price within a month follows this one (the earlier leg of a double closing), else 0; a consumer filters on it",,float,first,,transaction,curate
-sale_record_kind,"Which source the sale came from: deed (the unit's deed feed) or assessor_last_sale (a roll's last-sale field, added only for months the deed feed does not cover)",,categorical,first,,transaction,curate
-sale_matches_deed,"1 where an assessor last-sale row has the same parcel, sale year, sale month and price as a recorded deed in the same admin unit (the deed's echo), 0 where it has none, missing on deed rows; a consumer filters on it",,float,first,,transaction,curate
-sale_duplicate_of,"The transaction_id of the row to keep instead of this one, where an exact rule found both rows describe one sale (sale_duplicate_reason says which); missing on a kept row and on a row in no such pair. A consumer wanting one row per sale drops the rows that have it",,string,first,,transaction,curate
-sale_duplicate_reason,"The rule that made this row a duplicate, by precedence where several did: deed_echo_document (a roll's last sale citing a deed's document), deed_echo_period_price (a last sale with a deed's thing sold, year, month and price), roll_restated (one last sale stated twice), double_closing (two deeds, one thing sold, one market price, same day or within a month; the earlier leg), restates_document (a return that a later return states it corrects); a fixed label, never a score",,categorical,first,,transaction,curate
-sale_resale_within_window,"1 where another deed conveyed the same property within the double-closing window (same day where both state one, else 0 or 1 calendar month) at a different price, both above the nominal floor; two sales, not a duplicate; else 0",,float,first,,transaction,curate
-sale_price_to_assessed_ratio,Sale price over the assessed total value at the time of sale,,float,first,,transaction,curate
-sale_nominal_price_floor,"The price at or below which this source records a nominal consideration rather than a price (Florida 100, North Carolina 0), read off the data as its largest low-price mass point",USD,float,first,,transaction,curate
-single_family_sales_disclosure_share,"Share of single-family sales in the entity's admin unit with a disclosed price, a value for a consumer to threshold",fraction (0-1),float,first,,transaction,curate
-parcel_id,Parcel identifier,,string,first,,parcel,ingest
-parcel_id_all,All overlapping parcel identifiers (pipe-joined; dominant parcel first by descending intersection area; missing when identical to parcel_id),,string,first,,parcel,curate
-parcel_id_admin2,Parcel identifier unique within its admin-2 unit,,string,first,,parcel,ingest
-parcel_id_admin3,Parcel identifier unique within its admin-3 unit,,string,first,,parcel,ingest
-parcel_id_admin4,Parcel identifier unique within its admin-4 unit,,string,first,,parcel,ingest
-parcel_id_map,Parcel identifier from a secondary map/plat-based numbering system (e.g. VT's Grand List MAPID),,string,first,,parcel,ingest
-parcel_id_upi,"Parcel's Uniform Parcel Identifier (UPI), where the source assigns one separately from its primary parcel id",,string,first,,parcel,ingest
-parcel_id_cama,Computer-assisted mass appraisal (CAMA) system identifier for the parcel record,,string,first,,parcel,ingest
-parcel_id_tax,Tax-roll parcel identifier (assessor PIN),,string,first,,parcel,ingest
-parcel_id_assessor,Raw parcel identifier as provided by the source,,string,first,,,ingest
-parcel_id_local,"Standardized, locally cross-comparable parcel matching key",,string,first,,,ingest
-property_id_assessor,Raw property/unit identifier as provided by the source,,string,first,,property,ingest
-property_id_admin2,Property/unit identifier unique within its admin-2 unit,,string,first,,property,ingest
-lot_id_local,"parcel_id_local of the lot a unit sits on, on property rows split off a parcel table at ingest; the row's own parcel_id_local stays the unit's",,string,first,,property,harmonize
-property_id_cama,Computer-assisted mass appraisal (CAMA) system identifier for the property/unit record,,string,first,,property,ingest
-address_id_local,"Standardized, town-scoped address matching key (no city component)",,string,first,,,harmonize
-address_id_local_city,Standardized address matching key including city (only where city is available),,string,first,,,harmonize
-n_transactions,Number of recorded transactions on the parcel,,float,sum,,parcel,harmonize
-type,Record or unit type or class,,categorical,first,,,ingest
-address_number,Street address number,,string,first,,,ingest
-address_street_name,Street name,,string,first,,,ingest
-address_street_type,Street type (St Ave Rd etc.),,string,first,,,ingest
-address_street_directional,Street directional prefix or suffix (N S E W),,string,first,,,ingest
-address_street,Street name with type and directional,,string,first,,,ingest
-address_unit_type,Address unit type (Apt Suite Unit etc.),,string,first,,,ingest
-address_unit,Address unit or suite,,string,first,,,ingest
-city,City or place name,,string,first,,,ingest
-admin3_name,Raw admin-3 (county) name as given by the source,,string,first,,,ingest
-school_district_name,School district name,,string,first,,,ingest
-school_district_id,School district identifier or code,,string,first,,,ingest
-school_district_id_nces,"NCES local education agency id (LEAID, 7 digits: 2-digit state FIPS plus a 5-digit agency code); equals the TIGER school district GEOID",,string,first,,,ingest
-school_id_nces,"NCES public school id (NCESSCH, 12 digits: the school's 7-digit LEAID plus a 5-digit school number)",,string,first,,,ingest
-school_name,School name as the source records it,,string,first,,,ingest
-school_level,"School level as NCES reports it (Elementary, Middle, High, Secondary, Prekindergarten, Ungraded, Other)",,categorical,first,,,ingest
-school_type,"School type as NCES reports it (Regular, Special Education, Career and Technical, Alternative Education)",,categorical,first,,,ingest
-school_status,"Operational status in the school year as NCES reports it (Open, New, Future, Inactive, Changed Boundary/Agency)",,categorical,first,,,ingest
-grade_lowest,"Lowest grade offered or served, in NCES codes (PK, KG, 01-13, UG ungraded, AE adult)",,categorical,first,,,ingest
-grade_highest,"Highest grade offered or served, in NCES codes (PK, KG, 01-13, UG ungraded, AE adult)",,categorical,first,,,ingest
-postal_code,Postal (ZIP) code,,string,first,,,ingest
-legal_description,Legal description of the property,,string,first,,,ingest
-subdivision,Subdivision name,,string,first,,parcel,ingest
-subdivision_code,Subdivision code,,string,first,,parcel,ingest
-plat_id_local,"Reference of the recorded plat the parcel lies on, as the roll states it (Maryland SDAT PLAT); together with subdivision_code it names one plat, the key on which a plat's lots and its common areas are linked",,string,first,,parcel,ingest
-is_common_area,"Whether the roll's legal description names the parcel a common area or open space of its plat; read from the text at ingest, none of which is kept",,bool,max,,parcel,ingest
-common_land_share_ha,"On a lot of a townhouse or condominium plat, its share of the plat's common areas, divided among the plat's lots in proportion to lot area; land the roll counts in the lots' values. An area, never a value",ha,float,sum,,parcel,curate
-common_land_lots_area_ha,"On a common area linked to its plat's lots, the summed area of those lots",ha,float,first,,parcel,curate
-n_lots_per_plat,"On a common area linked to its plat's lots, the number of those lots",,float,first,,parcel,curate
-common_land_plat_id,"Plat key shared by a common area and the lots it is linked to (admin unit, subdivision code and plat reference); written only on rows the plat key link reached",,string,first,,parcel,curate
-owner_name,Owner name as recorded,,string,first,,parcel,ingest
-owner_name_2,Second owner name as recorded,,string,first,,parcel,ingest
-owner_name_january_1,Owner of record as of January 1 (the tax-roll assessment date),,string,first,,parcel,
-owner_address,Owner mailing street address,,string,first,,parcel,ingest
-owner_address_2,Owner mailing street address continuation line,,string,first,,parcel,ingest
-owner_city,Owner mailing city,,string,first,,parcel,ingest
-owner_state,Owner mailing state or region (raw; use owner_admin2_id_admin1 when resolvable),,string,first,,parcel,ingest
-owner_admin2_id_admin1,Owner mailing state/region as the level-2 admin id coded within admin1 (in-country),,string,first,,parcel,ingest
-owner_postal_code,Owner mailing postal (ZIP) code,,string,first,,parcel,ingest
-owner_relationship,"Owner's relationship to the property as coded by the source (e.g. joint owner, trustee); explains multiple ownership rows per parcel in a property-entity source",,categorical,first,,property,ingest
-clean_and_green,"Flag/code for enrollment in a preferential-use farm/forest assessment program (e.g. Pennsylvania Act 319 ""Clean and Green"")",,categorical,first,,property,ingest
-zoning_code,Zoning classification code,,categorical,first,,parcel,ingest
-tax_district,Tax district code,,categorical,first,,parcel,ingest
-tax_year,Assessment or tax year,,float,first,,parcel,ingest
-tax_neighborhood_code,Assessor neighborhood or market-area code,,categorical,first,,,ingest
-deed_reference,Recorder of Deeds reference number for the parcel's governing deed,,string,first,,parcel,ingest
-use_group_code,Source land-use code paired with use_group,,categorical,first,,,ingest
-use_subgroup_code,Source land-use code paired with use_subgroup,,categorical,first,,,ingest
-land_use_group,Source land-use group classification,,categorical,first,,parcel,ingest
-total_value,"Total assessed value: land plus structures. Named in full because a bare `value` reads as ambiguous on an entity that also carries land_value, improvement_value and structure_value",USD,float,sum,23,,ingest
-tax_value_gross,Gross property tax amount billed before credits/reductions (a tax bill amount not an assessed value),USD,float,sum,,,ingest
-tax_value_net,Net property tax amount billed after credits/reductions (a tax bill amount not an assessed value),USD,float,sum,,,ingest
-market_value,Market (just) value,USD,float,sum,,parcel,ingest
-special_feature_value,Assessed value of special features,USD,float,sum,,parcel,ingest
-current_use_value,"The land's value under a current-use (present-use) assessment program: farm, forest or horticultural land valued at its use rather than at market. The market-basis land value stays in land_value; no use-basis total is carried",USD,float,sum,,parcel,ingest
-personal_property_value,Assessed value of taxable personal property,USD,float,sum,,parcel,
-classified_market_value,Classified (present-use) market value,USD,float,sum,,parcel,
-last_sale_price,Price of the most recent recorded sale,USD,float,first,,parcel,ingest
-last_sale_year,Year of the most recent recorded sale,,float,first,,parcel,ingest
-last_sale_month,Month of the most recent recorded sale,,float,first,,parcel,ingest
-last_sale_date,Date of the most recent recorded sale,,datetime,first,,parcel,ingest
-last_sale_qualification_code,Qualification code of the most recent recorded sale,,categorical,first,,parcel,ingest
-last_sale_vacant,Vacant or improved indicator at the most recent sale,,categorical,first,,parcel,ingest
-last_sale_doc_type,Deed or instrument type of the most recent sale,,categorical,first,,parcel,ingest
-last_sale_book_page,Registry book and page of the most recent sale,,string,first,,parcel,ingest
-n_sales,Number of recorded sales,,float,sum,,parcel,
-n_buildings,Number of buildings on the parcel,,float,sum,,parcel,ingest
-n_land_units,Number of land units,,float,sum,,parcel,ingest
-has_structure,Whether the parcel has a structure,,bool,first,,parcel,ingest
-geometry_source,Dataset the footprint or parcel geometry came from,,categorical,first,,,harmonize
-polygon_type,"The cadastre's own polygon type (MassGIS POLY_TYPE: FEE, TAX, ROW, PRIV_ROW, RAIL_ROW, WATER); a right-of-way or water type marks a polygon that is not a tax lot",,categorical,first,,parcel,ingest
-spine_resolution,"Why resolve_spine took this footprint from a later source over the earlier ones it overlaps (fragment replaced); missing where the source ranking decided",,categorical,first,,,harmonize
-geometry_source_id,Identifier of the reference entity whose geometry seeded this row (e.g. the parcel a parcel-inferred footprint copies); missing for rows from the entity's own sources,,string,first,,,harmonize
-source_date,Source last-update date,,datetime,first,,,ingest
-priority_on_parcel,Building priority on its dominant parcel (primary secondary or unknown),,categorical,first,,footprint,harmonize
-parcel_id_secondary,"The parcels on which the building is secondary (pipe-joined; missing where there are none): it takes no share of those parcels' improvement value or dwellings, and keeps its share of the parcels where it is primary",,string,first,,building,harmonize,
-area_m2,Footprint area,m2,float,sum,,,curate
-area_ha,Parcel lot area,ha,float,sum,,,harmonize
-area_ac,Parcel lot area,ac,float,sum,,,curate
-area_ha_log,Natural log of parcel lot area in hectares,,float,mean,,parcel,enrich
-centroid_x,Centroid x coordinate in the spine CRS,,float,first,,parcel,enrich
-centroid_y,Centroid y coordinate in the spine CRS,,float,first,,parcel,enrich
-n_buildings_per_ha,Buildings per hectare of parcel lot area,,float,mean,,parcel,enrich
-lat,Centroid latitude (WGS84),degrees,float,first,,,harmonize
-long,Centroid longitude (WGS84),degrees,float,first,,,harmonize
-area_km2,"Area of the row's own polygon in km2 (an admin unit; a waterbody, as its source states it)",km2,float,sum,,,ingest
-area_sqmi,Admin area,sqmi,float,sum,,,curate
-elevation,Average elevation,m,float,mean,,,enrich
-slope,Average slope of a parcel or surface,deg,float,mean,,,enrich
-precipitation_summer,"Average precipitation, Jun-Aug (30yr normal)",mm,float,mean,,,enrich
-precipitation_winter,"Average precipitation, Dec-Feb (30yr normal)",mm,float,mean,,,enrich
-temperature_mean_summer,"Average temperature, Jun-Aug (30yr normal)",C,float,mean,,,enrich
-temperature_mean_winter,"Average temperature, Dec-Feb (30yr normal)",C,float,mean,,,enrich
-coastal_water_share,Share of coastal waters within a radius,fraction (0-1),float,mean,,,enrich
-lake_distance,"Distance from the parcel's primary building to the nearest lake at or above a size floor (4 ha by default; the recipe states it). Earlier values from the places model were a parcel-average raster distance",m,float,mean,,,enrich
-lake_frontage,"Lake shoreline length the parcel holds: shoreline segments allocated to the nearest parcel within a tolerance (earlier places values: buffer-ring area divided by its width)",m,float,sum,,parcel,enrich
-river_frontage,"River shoreline length the parcel holds, allocated like lake_frontage",m,float,sum,,parcel,enrich
-lake_distance_parcel,"Distance from the parcel's edge to the nearest lake at or above the size floor, 0 for a parcel touching one: the best building site, before setbacks",m,float,mean,,parcel,enrich
-lake_id,NHD waterbody id of the largest lake the parcel fronts,,string,first,,parcel,enrich
-lake_area_ha,Area of the largest lake the parcel fronts (NHD AreaSqKm),ha,float,max,,parcel,enrich
-lake_id_nearest,NHD waterbody id of the lake nearest the parcel's primary building (or its edge),,string,first,,parcel,enrich
-lake_area_ha_nearest,Area of the lake nearest the parcel's primary building (NHD AreaSqKm),ha,float,mean,,parcel,enrich
-river_distance,Distance from the parcel's primary building to the nearest river polygon,m,float,mean,,parcel,enrich
-river_distance_parcel,"Distance from the parcel's edge to the nearest river polygon, 0 for a parcel touching one",m,float,mean,,parcel,enrich
-waterbody_area_share,"Share of the parcel's area inside NHD waterbody or area polygons (lakes, reservoirs, pools, swamps, rivers)",fraction (0-1),float,mean,,parcel,enrich
-waterbody_id_nhd,"Permanent_Identifier of an NHD High Resolution waterbody or area feature: a numeric string or a braced GUID, kept as text",,string,first,,,ingest
-waterbody_id_nhdplusv2,NHDPlus V2 (medium resolution) waterbody COMID,,string,first,,,ingest
-waterbody_id_hydrolakes,HydroLAKES lake identifier (Hylak_id),,string,first,,,ingest
-waterbody_id_lagos,LAGOS-US lake identifier (lagoslakeid),,string,first,,,ingest
-gnis_id,Geographic Names Information System (GNIS) feature identifier,,string,first,,,ingest
-gnis_name,Feature name as the Geographic Names Information System (GNIS) records it,,string,first,,,ingest
-road_id_tiger,"Census TIGER/Line road edge id (LINEARID)",,str,first,,,ingest
-feature_code_tiger,"Census MAF/TIGER feature class code (MTFCC), e.g. S1400 local road, S1500 vehicular trail",,categorical,first,,,ingest
-feature_code_nhd,"NHD five-digit feature code (FCode): the feature type plus its characteristics, e.g. 39004 perennial lake or pond",,categorical,first,,,ingest
-feature_type_nhd,"NHD three-digit feature type (FType), e.g. 390 lake or pond, 436 reservoir",,categorical,first,,,ingest
-reach_code_nhd,NHD 14-digit reach code of the feature; its first eight digits are the HU8 basin,,string,first,,,ingest
-wetland_share,Share of area covered by wetland polygons,fraction (0-1),float,mean,,,enrich
-public_land_acquisition_share,Share of area overlapping a public land acquisition,fraction (0-1),float,mean,,,enrich
-conservation_easement_share,Share of area under a conservation easement,fraction (0-1),float,mean,,,enrich
-protected_land_share,"Share of area under fee/easement protection, given year and radius",fraction (0-1),float,mean,,,enrich
-protected_open_space_share,"Share of the parcel's area inside protected or recreational open space polygons (MassGIS OpenSpace in Massachusetts), whatever their level of protection",fraction (0-1),float,mean,,parcel,enrich
-protected_open_space_id,"Source id of a protected or recreational open space polygon (MassGIS OS_ID: town id and polygon id); on a parcel, the polygon covering most of it",,string,first,,,ingest
-protected_open_space_site,"Site name of a protected or recreational open space polygon (MassGIS SITE_NAME); a site a town line splits keeps one name in each town",,string,first,,,ingest
-protected_open_space_level,"Level of protection of an open space polygon, in the source's codes (MassGIS LEV_PROT: P in perpetuity, T term limited, L limited, N none, X unknown)",,categorical,first,,,ingest
-protected_open_space_owner_type,"Kind of owner of an open space polygon, in the source's codes (MassGIS OWNER_TYPE: F federal, S state, C county, M municipal, N private nonprofit, P private for profit, B public nonprofit, L land trust, G conservation organization, O other, X unknown, I inholding)",,categorical,first,,,ingest
-protected_open_space_purpose,"Primary purpose for which open space was protected, in the source's codes (MassGIS PRIM_PURP: R recreation, C conservation, B both, H historical or cultural, A agriculture, W water supply, S scenic, F flood control, U underwater, O other, X unknown)",,categorical,first,,,ingest
-protected_open_space_public_access,"Legal public access to an open space polygon, in the source's codes (MassGIS PUB_ACCESS: Y yes, N no, L limited to members, X unknown)",,categorical,first,,,ingest
-protected_area_category,"Category of a protected area polygon, in the source's own codes or words (PAD-US Category, the protection mechanism: Fee, Easement, Other, Designation, Marine, Proclamation; RUNAP, the area type: Parque Nacional Natural, Reserva Natural de la Sociedad Civil, ...); on a parcel, of the polygon covering most of it",,categorical,first,,,ingest
-protected_area_owner_type,"Kind of owner of a protected area polygon, in the source's codes (PAD-US Own_Type: FED federal, TRIB American Indian lands, STAT state, DIST regional agency special district, LOC local government, TERR territorial, NGO non-governmental organization, PVT private, JNT joint, UNK unknown)",,categorical,first,,,ingest
-protected_area_manager_type,"Kind of manager of a protected area polygon, in the source's codes (PAD-US Mang_Type, same codes as protected_area_owner_type)",,categorical,first,,,ingest
-protected_area_designation_type,"Designation type of a protected area polygon, in the source's codes (PAD-US Des_Tp, e.g. NWR national wildlife refuge, SP state park, LP local park, CONE conservation easement, AGRE agricultural easement, FORE forest easement)",,categorical,first,,,ingest
-protected_area_gap_status,"GAP status of a protected area polygon, the intent to manage it for biodiversity (PAD-US GAP_Sts: 1 permanent protection, natural disturbance allowed; 2 permanent protection, managed for a natural state; 3 protected from conversion, open to extractive uses; 4 no known mandate against conversion)",,categorical,first,,,ingest
-protected_area_public_access,"Public access to a protected area polygon, in the source's codes (PAD-US Pub_Access: OA open, RA restricted, XA closed, UK unknown)",,categorical,first,,,ingest
-protected_area_year_established,"Year a protected area polygon was established, as the source records it (PAD-US Date_Est; not populated on every record)",,float,min,,,ingest
-conservation_easement_holder_type,"Kind of holder of an easement polygon, in the source's codes (PAD-US EHoldTyp: the protected_area_owner_type codes, plus REG regional agency)",,categorical,first,,,ingest
-protected_area_share,"Share of the parcel's area inside protected area fee polygons (land owned outright, any owner; PAD-US Fee), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich
-public_land_share,"Share of the parcel's area inside fee polygons held by a government owner (PAD-US Fee with Own_Type FED, STAT, DIST, LOC or TERR), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich
-has_public_land,"Whether public_land_share reaches the threshold the recipe states",,bool,max,,parcel,enrich
-has_conservation_easement,"Whether conservation_easement_share reaches the threshold the recipe states",,bool,max,,parcel,enrich
-conservation_easement_id,"Source id of an easement polygon; on a parcel, the easement covering most of it",,string,first,,,enrich
-conservation_easement_category,"Protection mechanism of the easement covering most of the parcel (see protected_area_category)",,categorical,first,,parcel,enrich
-conservation_easement_designation_type,"Designation type of the easement covering most of the parcel (see protected_area_designation_type; PAD-US easement codes CONE, AGRE, FORE, RANE, RECE, HCAE, OTHE, UNKE)",,categorical,first,,parcel,enrich
-conservation_easement_manager_type,"Kind of manager of the easement covering most of the parcel (see protected_area_manager_type)",,categorical,first,,parcel,enrich
-conservation_easement_gap_status,"GAP status of the easement covering most of the parcel (see protected_area_gap_status)",,categorical,first,,parcel,enrich
-conservation_easement_public_access,"Public access to the easement covering most of the parcel (see protected_area_public_access)",,categorical,first,,parcel,enrich
-conservation_easement_year_established,"Year the easement covering most of the parcel was established, as the source records it (see protected_area_year_established)",,float,min,,parcel,enrich
-soil_farmland_local_share,Share classified as locally-important farmland soil,fraction (0-1),float,mean,,,enrich
-soil_farmland_prime_share,Share classified as prime farmland soil,fraction (0-1),float,mean,,,enrich
-soil_farmland_statewide_share,Share classified as statewide-important farmland soil,fraction (0-1),float,mean,,,enrich
-soil_farmland_unique_share,Share classified as farmland of unique importance soil (the fourth NRCS class),fraction (0-1),float,mean,,,enrich
-land_cover_barren_share,Land cover share: barren,fraction (0-1),float,mean,,,enrich
-land_cover_cropland_share,Land cover share: cultivated cropland,fraction (0-1),float,mean,,,enrich
-land_cover_forest_deciduous_share,Land cover share: deciduous forest,fraction (0-1),float,mean,,,enrich
-land_cover_forest_evergreen_share,Land cover share: evergreen forest,fraction (0-1),float,mean,,,enrich
-land_cover_forest_mixed_share,Land cover share: mixed forest,fraction (0-1),float,mean,,,enrich
-land_cover_forest_share,"Land cover share: all forest, the sum of the deciduous, evergreen and mixed shares",fraction (0-1),float,mean,,,enrich
-land_cover_grassland_share,Land cover share: grassland/herbaceous,fraction (0-1),float,mean,,,enrich
-land_cover_pasture_share,Land cover share: pasture/hay,fraction (0-1),float,mean,,,enrich
-land_cover_shrubland_share,Land cover share: shrub/scrub,fraction (0-1),float,mean,,,enrich
-building_footprint_share,Share of area within a radius covered by building footprints,fraction (0-1),float,mean,,,enrich
-footprint_area_m2,Total building footprint area on the parcel,m2,float,sum,,parcel,enrich
-n_footprints,Count of building footprints on the parcel,,float,sum,,parcel,enrich
-flood_depth_fluvial,"Average fluvial flood inundation depth, given return period",m,float,mean,,,enrich
-flood_depth_pluvial,"Average pluvial flood inundation depth, given return period",m,float,mean,,,enrich
-highway_distance,Minimum distance to nearest highway,m,float,mean,,,enrich
-paved_road_distance,Minimum distance to nearest paved road,m,float,mean,,,enrich
-travel_time_to_city,Travel time to nearest major city,min,float,mean,,,enrich
-household_income_median,Median household income,USD,float,mean,,,enrich
-population_asian_share,Population share: Asian,fraction (0-1),float,mean,,,enrich
-population_black_share,Population share: Black/African-American,fraction (0-1),float,mean,,,enrich
-population_hispanic_share,Population share: Hispanic,fraction (0-1),float,mean,,,enrich
-population_mixed_race_share,Population share: mixed race,fraction (0-1),float,mean,,,enrich
-population_native_american_share,Population share: American Indian/Alaska Native,fraction (0-1),float,mean,,,enrich
-population_pacific_islander_share,Population share: Native Hawaiian/Pacific Islander,fraction (0-1),float,mean,,,enrich
-population_gravity_index,Population gravity: decay-weighted residential population density from a building-footprint-distributed population raster,,float,mean,,,enrich
-census_tract_id,Census tract identifier,,string,first,,,harmonize
-county_fips,"County FIPS code (5-digit state+county). On an entity table it is read as the `county` segment of the unit's own national code rather than stored: outside New England it IS admin3_id_admin1, and in New England it is that column's first five characters. A county-level federal reference table (the FHFA house price index) carries it as its key, since New England counties have no admin id. A federal identifier, so unlike admin3_id it survives an openplaces admin-id re-mint and stays joinable to Census, FEMA and other federal products",,string,first,,,curate
-year,"Calendar year a published statistic refers to: the period key of a reference table (a price index), not an event on an entity",,float,first,,,ingest
-house_price_index_base_2000,"Published house price index with the year 2000 as base (2000 = 100); a ratio of two years gives the published price change between them",index (2000 = 100),float,mean,,,ingest
-house_price_index,"Published house price index as its publisher bases it, which can differ by series (FHFA's county index is 100 in each county's own first year); only a ratio of two years within one series is meaningful",index,float,mean,,,ingest
-house_price_index_annual_change,Published percent change of a house price index from the previous year,percent,float,mean,,,ingest
-series_id_bls,"Bureau of Labor Statistics time-series identifier (CUUR0000SA0: CPI-U, US city average, all items, not seasonally adjusted)",,string,first,,,ingest
-period_bls,"Bureau of Labor Statistics period code: M01 to M12 a month, M13 the annual average",,string,first,,,ingest
-consumer_price_index,"Published consumer price index level (CPI-U, 1982-84 = 100); a ratio of two periods gives the published change in consumer prices between them",index (1982-84 = 100),float,mean,,,ingest
-census_blockgroup_id,Census block group identifier,,string,first,,,harmonize
-census_subdivision_id,Raw Census county subdivision (COUSUB) identifier for the containing admin4 unit,,string,first,,,harmonize
-census_block_id,Census block identifier (2020 TIGER vintage),,string,first,,,harmonize
-census_place_id,"Census place identifier (7-digit state+place FIPS) of the incorporated place or census-designated place holding the entity; null outside every place",,string,first,,,harmonize
-census_place_geoid,"Census place code (7-digit state+place FIPS, TIGER GEOID) on a place tile row of US_tile-census-2025_place; the value link steps copy into census_place_id",,string,first,,,ingest
-census_block_geoid,"Census 2020 tabulation block code (15-digit state+county+tract+block, GEOID20) on a block tile row of US_tile-census-2025_block or a block row of the 2020 Census P.L. 94-171 counts; the value link steps copy into census_block_id",,string,first,,,ingest,
-n_people,"Number of people in the census block, 2020 Census P.L. 94-171 table P2 total (P0020001); carries the Census Bureau's disclosure-avoidance noise at block level",,float,sum,,,ingest,
-n_people_white,"Number of people in the census block who are not Hispanic or Latino and White alone (2020 Census P.L. 94-171, P0020005)",,float,sum,,,ingest,
-n_people_black,"Number of people in the census block who are not Hispanic or Latino and Black or African American alone (2020 Census P.L. 94-171, P0020006)",,float,sum,,,ingest,
-n_people_asian,"Number of people in the census block who are not Hispanic or Latino and Asian alone (2020 Census P.L. 94-171, P0020008)",,float,sum,,,ingest,
-n_people_hispanic,"Number of people in the census block who are Hispanic or Latino, of any race (2020 Census P.L. 94-171, P0020002)",,float,sum,,,ingest,
-n_people_other,"Number of people in the census block who are not Hispanic or Latino and American Indian and Alaska Native alone, Native Hawaiian and Other Pacific Islander alone, Some Other Race alone, or of two or more races (2020 Census P.L. 94-171, P0020007 + P0020009 + P0020010 + P0020011); with the four other n_people_ groups it sums to n_people",,float,sum,,,ingest,
-zcta5_id,"ZIP Code Tabulation Area (5-digit) identifier -- a Census statistical approximation of ZIP code service areas, not the authoritative ZIP code (see postal_zip5)",,string,first,,,harmonize
-postal_code_conflict,ZIP-code evidence disagreement summary across sources feeding postal_zip5 (e.g. address-parsed vs. zcta5_id); null when sources agree,,string,first,,,harmonize
-land_value_per_ha_log_region_nb,"Predicted land value per hectare (natural log, real USD, deflated to a reference date); 'region-nb' model",ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb2,Same; 'region-nb2' model (alternate neighborhood-region spec),ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_county,Same; 'county' model (sales from the parcel's county),ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_county_nb,Same; 'county-nb' model (sales from the county and counties within 10 km),ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region,Same; 'region' model (sales from the parcel's core-based region),ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_bare,"Same; 'region-nb' model on the Fathom-free 'bare' predictor set (location, date, size, building footprints)",ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_people,Same; 'region-nb_bare' predictors plus population gravity,ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_buildings,Same; 'region-nb_bare' predictors plus building footprint shares (500 m and 5000 m),ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_wealth,Same; 'region-nb_bare' predictors plus block-group median household income,ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_peoplewealth,Same; 'region-nb_bare' predictors plus population gravity and median household income,ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_peoplebuildings,Same; 'region-nb_bare' predictors plus population gravity and building footprint shares,ln(USD/ha),float,mean,,parcel,enrich
-land_value_per_ha_log_region_nb_popbldwealth,"Same; 'region-nb_bare' predictors plus population gravity, building footprint shares and median household income",ln(USD/ha),float,mean,,parcel,enrich
-dissimilarity_index,"Dissimilarity of an observation to a model's training sales in importance-weighted predictor space (Meyer & Pebesma 2021), before division by the area-of-applicability threshold",unitless,float,mean,,,enrich
-aoa,"Area of Applicability: rescaled dissimilarity to a model's training feature space (<=0 within domain, >0 extrapolation)",unitless,float,mean,,,enrich
-area_of_applicability_region_nb_bare,"Area of applicability of land_value_per_ha_log_region_nb_bare: the parcel's dissimilarity index divided by the threshold from cross-validation folds blocked by census block group; at most 1 is inside the area of applicability, above 1 the prediction extrapolates",unitless,float,mean,,parcel,enrich
-area_of_applicability_region_nb_people,Same; for land_value_per_ha_log_region_nb_people,unitless,float,mean,,parcel,enrich
-area_of_applicability_region_nb_buildings,Same; for land_value_per_ha_log_region_nb_buildings,unitless,float,mean,,parcel,enrich
-area_of_applicability_region_nb_wealth,Same; for land_value_per_ha_log_region_nb_wealth,unitless,float,mean,,parcel,enrich
-area_of_applicability_region_nb_peoplewealth,Same; for land_value_per_ha_log_region_nb_peoplewealth,unitless,float,mean,,parcel,enrich
-area_of_applicability_region_nb_peoplebuildings,Same; for land_value_per_ha_log_region_nb_peoplebuildings,unitless,float,mean,,parcel,enrich
-area_of_applicability_region_nb_popbldwealth,Same; for land_value_per_ha_log_region_nb_popbldwealth,unitless,float,mean,,parcel,enrich
-effective_year_built,"Assessor's effective year built: the construction year implied by condition after improvements, not the actual one. Distinct from year_built and from renovation_year, and often the better-populated of the three",,float,mean,31,,ingest,0
-renovation_year,Year of the most recent recorded remodel or renovation,,float,max,32,,ingest,0
-n_rooms,Number of rooms in the building,,float,mean,54,,ingest,
-n_bedrooms,Number of bedrooms in the building,,float,mean,55,,ingest,
-n_bathrooms,"Number of bathrooms, each half bath counted as 0.5 (two full baths and one half bath read 2.5). A source that records quarter or three-quarter baths keeps them as 0.25 and 0.75. Where a source publishes full baths only, this is the full count; n_half_bathrooms carries the half count where the source separates it",,float,mean,58,,ingest,
-n_half_bathrooms,"Number of half bathrooms (a toilet and sink, no bath or shower), where the source records them separately. Each is already counted as 0.5 in n_bathrooms",,float,mean,58,,ingest,
-heating_type,Heating system type as described by the source,,categorical,first,59,,ingest,
-has_basement,Whether the building has a basement,,bool,max,67,,ingest,
-building_style,"Architectural or construction style of the building as described by the source (e.g. ranch, conventional, double-wide). A structure descriptor, not a land use: do not map it to use_group",,categorical,join_nonnull,68,,ingest,
-building_type_code,"The source's code for what the building is used as (e.g. a code meaning garden apartments, low-rise office or distribution warehouse), kept as the source writes it; curate translates it. Unlike building_style it names a use, and unlike use_group_code it describes the building, not the account's tax class",,categorical,first,68.1,,ingest,
-conveyance_type,"What a recorded sale conveyed (e.g. land only vs land plus improvements), or what kind of transfer it was (e.g. Wisconsin RETR: Sale, Gift, Exchange; public land acquisitions: acquisition (bought), donation, exchange, agency_transfer (from another public body), use_rights_lease). Distinct from doc_type, which is the instrument; the transaction-side counterpart of the parcel attribute last_sale_vacant",,categorical,first,,transaction,ingest,
-living_area_sqft,"Finished, heated living area of the building as the assessor reports it (living, heated or finished area). Excludes garages, unfinished basements, porches and decks. Distinct from gross_floor_area_sqft (all enclosed floor area) and from area_sqft (the row's own 2D area seen from above, not a floor area)",sqft,float,sum,49,,ingest,
-gross_floor_area_sqft,"Gross floor area: all enclosed floor area on all floors, including unfinished and non-living space (garage, unfinished basement), as the source reports it",sqft,float,sum,49.5,,ingest,
-quality_grade,"Assessor's construction quality grade in the source's own codes (a letter or numeric class, e.g. 'C+' or '4'); not harmonized across sources",,categorical,first,62,,ingest,
-condition,"Assessor's rating of the building's physical condition in the source's own codes (e.g. poor, fair, average, good); not harmonized across sources",,categorical,first,63,,ingest,
-exterior_wall,"Exterior wall material as described by the source (e.g. brick, vinyl siding, stucco, frame)",,categorical,first,57.5,,ingest,
-roof_material,"Roof covering material as described by the source (e.g. asphalt shingle, metal, tile); distinct from roof_shape",,categorical,first,60.5,,ingest,
-heating_fuel,"Heating fuel as described by the source (e.g. gas, electric, oil, wood); distinct from heating_type, the system",,categorical,first,59.1,,ingest,
-has_central_air,Whether the building has central air conditioning,,bool,max,59.2,,ingest,
-garage_type,"Garage type as described by the source (e.g. attached, detached, built-in, basement)",,categorical,first,66.1,,ingest,
-n_garage_spaces,Number of garage parking spaces (car capacity),,float,sum,66.2,,ingest,
-garage_area_sqft,Garage floor area,sqft,float,sum,66.3,,ingest,
-detached_garage_area_sqft,"Floor area of detached garages, kept out of gross_floor_area_sqft (a detached garage is usually its own footprint) so curate can add it back where no separate footprint exists for it",sqft,float,sum,66.35,,ingest,
-has_carport,Whether the property has a carport,,bool,max,66.4,,ingest,
-n_parking_spaces,"Number of off-street parking spaces as the source reports them (garage, carport, driveway or deeded spaces); common for urban lots and condominium units",,float,sum,66.5,,ingest,
-basement_area_sqft,"Basement floor area, finished and unfinished",sqft,float,sum,67.1,,ingest,
-basement_finished_area_sqft,Finished part of the basement floor area,sqft,float,sum,67.2,,ingest,
-has_pool,Whether the property has a swimming pool as the source records it,,bool,max,69,,ingest,
-n_fireplaces,Number of fireplaces as the source counts them (openings or stacks),,float,sum,69.1,,ingest,
-porch_area_sqft,"Porch floor area, open and enclosed",sqft,float,sum,69.2,,ingest,
-deck_area_sqft,Deck and patio area,sqft,float,sum,69.3,,ingest,
-has_elevator,Whether the building has a passenger elevator,,bool,max,69.4,,ingest,
-n_outbuildings,"Number of detached accessory structures the source records (sheds, barns, detached garages)",,float,sum,69.5,,ingest,
-has_solar,Whether the property has solar panels as the source records it,,bool,max,69.6,,ingest,
-has_accessory_dwelling,"Whether the property has a secondary dwelling unit (accessory dwelling, in-law unit, garage apartment)",,bool,max,52.5,,ingest,
-unit_floor,"Floor a condominium or apartment unit sits on, numbered as the source numbers it",,float,first,53,,ingest,
-sewer_type,"Sewage disposal as described by the source (e.g. public sewer, septic)",,categorical,first,,,ingest,
-water_source,"Water supply as described by the source (e.g. public, private well)",,categorical,first,,,ingest,
-frontage_ft,Lot frontage along the street,ft,float,first,,,ingest,
-has_waterfront,Whether the lot fronts on a water body as the source records it,,bool,max,,,ingest,
-view_rating,"Assessor's view rating in the source's own codes (for a condominium unit, the unit's view); not harmonized across sources",,categorical,first,,,ingest,
-topography,"Lot topography as described by the source (e.g. level, rolling, steep)",,categorical,first,,,ingest,
-construction_description,"Structural construction or frame type in the source's own words or codes (e.g. frame, masonry, wood; a county's class letters). Kept as the county defines it; curate translates it into construction_type",,categorical,first,57.1,,ingest,
-foundation_description,"Foundation type in the source's own words or codes (e.g. slab, crawl space, full basement). Kept as the county defines it; curate translates it into foundation_type",,categorical,first,56.1,,ingest,
-dwelling_type_description,"Dwelling or unit type in the source's own words or codes (e.g. standard, end unit, garden condo, mobile home, parking space). Kept as the county defines it; curate translates it into occupancy and attachment indicators",,categorical,first,68.1,,ingest,
-transaction_year_end,Year a use-rights contract (e.g. a PES agreement) ended; missing while it runs,,float,first,,transaction,ingest,
-price_real,Transaction price re-expressed in base-year currency with a consumer price index; the base year and currency are stated by the recipe that wrote it (deflate_values),,float,first,,transaction,harmonize,
-price_real_per_ha_log,Natural log of price_real per hectare of the transacted polygon,,float,mean,,transaction,curate,
-price_period,Period a price refers to: total (a lump sum) or year (a recurring payment),,categorical,first,,transaction,ingest,
-area_ha_nominal,"Area as stated in the transaction record, as opposed to area_ha measured from the polygon",ha,float,sum,,transaction,ingest,
-area_ratio,Ratio of stated to measured area (area_ha_nominal / area_ha); a sanity check on the polygon a record was joined to,,float,mean,,transaction,curate,
-source_list,Semicolon-separated list of the agencies or documents a compiled record was assembled from,,string,first,,transaction,ingest,
-exclude,"Analyst flag (1) marking a record to leave out of every analysis, with the reason in the source's own notes",,float,first,,transaction,ingest,
-exclude_area,Analyst flag (1) marking a record whose polygon area disagrees with its stated area beyond tolerance,,float,first,,transaction,ingest,
-funding_type,Who funds a use-rights contract: public or private,,categorical,first,,transaction,ingest,
-program_dropped,Whether a use-rights contract ended by the participant leaving the program (1) rather than running to term (0),,float,first,,transaction,ingest,
-geometry_source_file,Name of the spatial source a compiled record's polygon was taken from,,string,first,,transaction,ingest,
-subregion_id,"Identifier of a sub-national planning subregion the entity lies in (e.g. a regional environmental authority's subregions), assigned by link_geographic_ids from a reference polygon layer",,string,first,,,harmonize,
-travel_time_nelson,"Travel time to the nearest city of 50,000 or more, Nelson et al. 2019 surface",min,float,mean,,,enrich,
-travel_time_weiss,"Travel time to the nearest city, Weiss et al. 2018 accessibility surface",min,float,mean,,,enrich,
-built_share,Share of the polygon classified as built-up in the named source raster,fraction (0-1),float,mean,,,enrich,
-road_distance_osm,Distance to the nearest OpenStreetMap road,m,float,mean,,,enrich,
-road_distance_groads,Distance to the nearest gROADS road,m,float,mean,,,enrich,
-road_distance,Distance to the nearest road in a regional road layer named by the recipe,m,float,mean,,,enrich,
-stream_distance,Distance to the nearest stream or water body in a regional water layer named by the recipe,m,float,mean,,,enrich,
-lights_dmsp,DMSP-OLS stable nighttime lights (digital number),,float,mean,,,enrich,
-biomass_aboveground,Aboveground woody biomass density,Mg/ha,float,mean,,,enrich,
-tree_cover_share,Share of the polygon under tree cover in the named source raster,fraction (0-1),float,mean,,,enrich,
-agricultural_rent,Modelled agricultural land rent per square kilometre,,float,mean,,,enrich,
-protected_strict_share,Share of the polygon inside strictly protected areas (the categories are named by the recipe),fraction (0-1),float,mean,,,enrich,
-protected_share,Share of the polygon inside any protected area of the named registry,fraction (0-1),float,mean,,,enrich,
-protected_area_id,Identifier of the protected area covering the largest share of the polygon,,string,first,,,enrich,
-protected_area_year,"Year a protected area took effect: its declaration, or, where the source states only a later date (RUNAP's registration), that later year as an upper bound",,float,min,,,ingest,
-indigenous_reserve_share,Share of the polygon inside formally constituted indigenous reserves (resguardos) of the named source,fraction (0-1),float,mean,,,enrich,
-indigenous_reserve_year,"Year an indigenous reserve (resguardo) was constituted, or, where the source states only its latest administrative act, that act's year as an upper bound",,float,min,,,ingest,
-population_density,Resident population per square kilometre of the containing admin unit,per km2,float,mean,,,enrich,
-displaced_share,Persons forcibly displaced from the containing admin unit as a share of its resident population,fraction,float,mean,,,enrich,
-transaction_group_id,Identifier shared by the records of one transaction that the source split across several polygons (e.g. a multi-parcel purchase recorded per parcel),,string,first,,transaction,ingest,
-admin2_name,Name of the containing admin level 2 unit as written by the source,,string,first,,,ingest,
-structure_value_adjusted,"structure_value moved from the roll's appraisal date to a common year with a published county house price index; the common year is stated in the delivery's notice",USD,float,sum,22.1,building,curate,
-appraisal_year,"Year of the appraisal date a county roll's values reflect (its latest revaluation effective on or before the roll year)",,float,first,22.2,,curate,
-index_year,Year an index value refers to,,float,first,,,ingest,
-land_value_region_id,"Core-based land-value region an entity lies in: PLACES lab regions grown from high-value cores (CBSA centers, resorts, secondary cities) over the 2010 land value gradient, meeting at its local minima",,string,first,,,ingest,
-land_value_region_type,"Kind of core that defines the land-value region: metro, micro (CBSA centers), city (secondary city) or rec (resort)",,categorical,first,,,ingest,
-distance_to_land_value_core_km,Straight-line distance from an entity's centroid to the core of its land-value region,km,float,mean,,,enrich,
-land_value_per_ha_log_2010,"Estimated 2010 land value at an entity's centroid, natural log of 2017 USD per hectare (Nolte 2020, PNAS; model on vacant and non-vacant sales)",,float,mean,,,enrich,
-structure_value_full,"NSI's replacement cost new of the structure (fullrep), at NSI's August 2025 prices, without depreciation; evidence for replacement_cost, never mixed into structure_value",USD,float,sum,,building,ingest,
-depreciated_replacement_cost,"Depreciated replacement cost of the building on NSI's basis (national cost curves, a tract income term, depreciation by age) at August 2025 prices: NSI's val_struct, imputed where NSI has no point; a different measure from structure_value (market value) and not interchangeable with it",USD,float,sum,22.2,building,curate,
-replacement_cost,"Replacement cost new of the building on NSI's basis (national cost curves, a tract income term, no depreciation) at August 2025 prices: NSI's fullrep, imputed where NSI has no point; what rebuilding would cost, a different measure from structure_value (market value)",USD,float,sum,22.3,building,curate,
-structure_value_zero_reason,"Why structure_value is 0, set only there: secondary (a shed or garage valued with the main house), personal_property (a manufactured home off the real-property roll), exempt, included_elsewhere (another building of the lot holds its roll value), not_on_roll (a house the footprint and NSI or the roll's record show on a lot the roll calls vacant, often removed since the footprint was drawn) or no_value (the roll's statement about the building)",,categorical,first,22.4,building,curate,
-improvement_value_parcel_whole,"The parcel's whole recorded improvement value, before it is shared among the parcel's buildings",USD,float,first,,building,curate,
-land_value_parcel_whole,"The parcel's whole recorded land value, as the roll states it for the lot",USD,float,first,,building,curate,
-improvement_value_imputed_parcel_whole,"The parcel's whole improvement value as structure_value is apportioned from it (the roll's figure, or its total less an estimated land value), before it is shared among the parcel's buildings",USD,float,first,,building,curate,
-land_value_imputed_parcel_whole,"The parcel's whole land value as land_value is apportioned from it (the roll's figure or an estimate), for the lot",USD,float,first,,building,curate,
-n_dwellings_parcel_whole,"The parcel's whole dwelling count as the curated parcel states it, before it is shared among the parcel's buildings",,float,first,,building,curate,
-n_dwellings_preliminary,"A dwelling count before the step that decides n_dwellings, never a curated value: on a building, the count the evidence lanes chose before its class was decided; on a lot in the parcel geospine, the parcel layer's own count",,float,sum,,,harmonize,
-section_keyword_class,"Number of sections (single-wide 1, double-wide 2, triple-wide 3) that the assessor's own use description states for a manufactured home, where it states one",,string,first,,building,curate,
-habitable_size_ratio,"Footprint area divided by a size typical of a home in the county (half the mean area of NSI's manufactured homes there, at least 25 m2): at 1.0 or above, large enough to be lived in rather than a shed",,float,first,,building,curate,
-use_group_combined_labeled,"The roll's use description as text, without the raw use codes some rolls give instead; the column the assessor-keyword rules read",,string,join_nonnull,,,curate,
-area_intersection_m2,"Area in m2 where the footprint overlaps the linked entity",m2,float,first,,,harmonize,
-overlap_fraction,"Share of the footprint's area that lies on the linked entity",,float,first,,,harmonize,
-year_built_block_median,"Year built as NSI assigns it: the median year of the Census block the point lies in, not a record of the building",,float,first,,building,harmonize,
-source,"The record's own source field, as the source states it (for NSI, the database the point was built from)",,string,first,,,harmonize,
-occupancy_statement,"The roll's own occupancy class where it names Single-Family or Multi-Family, else missing: the roll's statement that the building is site-built, read by the Manufactured Home vote's shape guard, kept apart so a county whose roll states no building type can withdraw it alone",,string,first,,building,curate,
+name,description,unit,data_type,aggregation,sort,entity_type,stage,null_placeholder,time_class,scope,need
+use_group,What the parcel or building is used for: current occupancy or taxation grouping (land and buildings),,categorical,join_nonnull,10,,ingest,,single vintage,global,PR-06
+use_subgroup,OpenPlaces use subgroup,,categorical,join_nonnull,11,,ingest,,single vintage,global,
+use_group_combined,Combined use group and subgroup label,,categorical,join_nonnull,12,,curate,,single vintage,global,
+purpose_group,What the building was built (made) for; not applicable to unimproved land,,categorical,join_nonnull,10,building,ingest,,single vintage,global,
+purpose_subgroup,Building construction-purpose subgroup,,categorical,join_nonnull,11,building,,,single vintage,global,
+purpose_group_combined,Combined purpose group and subgroup label,,categorical,join_nonnull,12,footprint,curate,,single vintage,global,
+occupancy_type,"Inferred occupancy: residential class (Single-Family / Multi-Family split into HAZUS Low/Mid/High-Rise bands by n_stories / Manufactured Home / RV Dwelling / Secondary) or NSI/parcel non-residential category; also the base for provenance-suffixed evidence variants attributed during harmonize (occupancy_type_building_nsi, occupancy_type_footprint_fema, ...) and curate (occupancy_type_parcel)",,categorical,first,13,,curate,,single vintage,US,B-01
+group,OpenPlaces top-level group,,categorical,first,14,,ingest,,single vintage,global,
+land_value,Assessed land value,USD,float,sum,20,,ingest,,single vintage,global,PR-01
+land_value_imputed,"Estimated land value for a parcel whose land value is missing or zero despite a positive improvement value and evidence it should carry one (residential land use, or footprint area disproportionate to its use_group_combined peers); a local per-area estimate (street+city cohort, then city-scoped, falling back to a county-wide residential-vs-non-residential average) times the parcel's own lot area",USD,float,sum,20.5,parcel,curate,,single vintage,global,PR-01
+improvement_value,Assessed improvement value,USD,float,sum,21,,ingest,,single vintage,global,PR-02
+other_value,"Assessed value of items a roll counts in total_value but in neither land nor building (MassGIS OTHER_VAL: yard items such as sheds, pools and paving), so total = land + improvement + other",USD,float,sum,21.3,,ingest,,single vintage,global,
+improvement_value_imputed,"Improvement value re-derived as improvement_value minus land_value_imputed (clipped at 0), on the parcels land_value_imputed applies to",USD,float,sum,21.5,parcel,curate,,single vintage,global,
+land_value_exempt,Assessed land value excluded from taxation (e.g. a tax-exempt owner),USD,float,sum,20.1,parcel,ingest,,single vintage,global,
+land_value_taxable,Assessed land value actually subject to taxation,USD,float,sum,20.2,parcel,ingest,,single vintage,global,
+land_value_preferential,"Land value under a preferential-use assessment program (e.g. Pennsylvania Act 319 ""Clean and Green"" agricultural/forest land)",USD,float,sum,20.3,parcel,ingest,,single vintage,global,
+improvement_value_exempt,Assessed improvement value excluded from taxation (e.g. a tax-exempt owner),USD,float,sum,21.1,parcel,ingest,,single vintage,global,
+improvement_value_taxable,Assessed improvement value actually subject to taxation,USD,float,sum,21.2,parcel,ingest,,single vintage,global,
+land_value_prior_year,"The roll's own land value for the tax year before its tax_year (e.g. HCAD prior_land_val); read by link_by_id's roll_values rule to fill a parcel the current year has not yet valued; not copied onto parcels",USD,float,sum,,property,ingest,,single vintage,global,
+improvement_value_prior_year,"The roll's own improvement value for the tax year before its tax_year (e.g. HCAD prior_bld_val); see land_value_prior_year",USD,float,sum,,property,ingest,,single vintage,global,
+total_value_prior_year,"The roll's own total value for the tax year before its tax_year (e.g. HCAD prior_tot_mkt_val); see land_value_prior_year",USD,float,sum,,property,ingest,,single vintage,global,
+structure_value,"Building value net of land. The canonical column is the parcel's improvement value shared among its buildings. It is missing where the roll states none, and its source column marks an estimate. A source-suffixed variant is that source's own figure, such as NSI's depreciated replacement cost in structure_value_building_nsi, and is never mixed into the canonical column",USD,float,sum,22,building,ingest,,single vintage,global,B-06;S-10
+year_built,Year building was built,,float,mean,30,,ingest,0,single vintage,global,B-02;B-11
+address,Street address,,string,join_nonnull,40,,ingest,,single vintage,global,F-05
+address_conflict,Address evidence disagreement summary across sources (e.g. 'parcel: 789 ELM ST | dwelling_overture: 999 PINE ST'); null when the sources agree,,string,first,41,,curate,,single vintage,global,
+postal_zip5,Normalized 5-digit ZIP code used for postal_city lookups,,string,first,,,harmonize,,single vintage,US,
+postal_city,USPS-preferred city name for postal_zip5,,string,first,,,harmonize,,single vintage,US,
+postal_city_acceptable,USPS-acceptable alternate city names for postal_zip5 (joined with '; '),,string,first,,,harmonize,,single vintage,US,
+postal_city_unacceptable,USPS-unacceptable city names for postal_zip5 (joined with '; '),,string,first,,,harmonize,,single vintage,US,
+land_area_sqft,"Land area as the source states it (the lot, a condominium unit's stated land share, or its development's land), in sqft, as opposed to the geometry's own area_* columns",sqft,float,mean,,,ingest,,single vintage,global,
+land_area_ac,"Land area as the source states it (the assessor's record of the lot, a condominium unit's stated land share, or its development's land), in acres, as opposed to the deed's (area_deed_ac) or the geometry's own area_* columns",ac,float,mean,,,ingest,,single vintage,global,
+area_deed_ac,Parcel area per the recorded deed (as opposed to the assessor's record or computed geometry),ac,float,mean,,,ingest,,single vintage,global,
+area_sqft,"Own 2D area of the row's entity seen from above, in sqft (lot for a parcel, footprint for a footprint)",sqft,float,sum,50,,,,single vintage,global,
+n_stories,Number of stories,,float,mean,51,,ingest,,single vintage,global,B-03
+n_dwellings,Number of dwelling units in the building,,float,sum,52,,ingest,,single vintage,global,B-04
+height,Building height,m,float,max,53,,ingest,-1,single vintage,global,
+n_sections,"Number of factory-built sections joined on site to form the structure (1 single-wide, 2 double-wide, 3 triple-wide). Meaningful only for manufactured homes; missing for site-built structures",,float,max,54,,curate,,single vintage,global,B-12
+foundation_type,Foundation type code (B basement; C crawl; F fill; I pile; P pier; S slab; W solid wall),,categorical,first,56,,ingest,,single vintage,global,B-13
+construction_type,Structural construction material code (C concrete; H manufactured; M masonry; S steel; W wood),,categorical,first,57,,ingest,,single vintage,global,B-14
+roof_shape,Roof shape classification,,categorical,first,60,,enrich,,single vintage,global,B-15
+roof_shape_confidence,Classifier confidence in roof_shape,,float,mean,61,,enrich,,single vintage,global,
+roof_shape_2,"Roof shape classification, second-ranked alternative",,categorical,first,62,,enrich,,single vintage,global,
+roof_shape_confidence_2,Classifier confidence in roof_shape_2,,float,mean,63,,enrich,,single vintage,global,
+roof_shape_3,"Roof shape classification, third-ranked alternative",,categorical,first,64,,enrich,,single vintage,global,
+roof_shape_confidence_3,Classifier confidence in roof_shape_3,,float,mean,65,,enrich,,single vintage,global,
+has_garage,Whether the building has a garage,,bool,first,66,,ingest,,single vintage,global,B-16
+height_unconfirmed,"True where the footprint's value per sq ft of footprint is high (a tall drawn height) and its measured floors do not explain it (value per sq ft of floor above the flag's threshold); missing where the footprint has no value",,bool,first,,footprint,curate,,single vintage,global,
+occupancy_type_base,Occupancy class before Multi-Family is split into height bands (pre-refinement occupancy_type),,categorical,first,14,,curate,,single vintage,global,
+occupancy_type_conflict,Occupancy evidence disagreement summary across all sources (e.g. 'nsi: X | fema: Y | parcel: Z'); null when the evidences agree,,categorical,first,71,,curate,,single vintage,global,
+occupancy_type_review,Flag where improvement value is a small nonzero share of total value (possible manufactured home for review),,bool,first,71,footprint,curate,,single vintage,global,
+p_manufactured_home,Probability of manufactured home classification,,float,mean,73,footprint,curate,,single vintage,global,
+manufactured_home_community,"Flag where the parcel is classified as a manufactured-home community/park; footprints get the same-named, richer refinement of it (per the final footprint occupancy, a parcel with 8 or more manufactured homes, or 3 or more with an aspect of 2.5 or more whose long-axis bearings fall inside one 15-degree window); the building imputation's park",,bool,first,82,,curate,,single vintage,global,
+n_manufactured_homes_per_parcel,Number of manufactured-home footprints on the footprint's parcel,,float,first,,footprint,curate,,single vintage,global,
+n_primary_manufactured_homes_per_parcel,Number of footprints on the footprint's parcel that are primary on it and that the first occupancy vote classed Manufactured Home; read by the second pass on small secondary footprints,,float,first,,footprint,curate,,single vintage,global,
+manufactured_home_rank_on_parcel,"Rank of a footprint the first occupancy vote classed Manufactured Home among its parcel's such footprints, 1 for the largest by area_m2 (ties by footprint id); missing on every other footprint",,float,first,,footprint,curate,,single vintage,global,
+n_manufactured_home_units,"Number of mobile or manufactured home units the appraisal roll or building record lists for the property (one per improvement or building of a mobile-home type); 0 where the record lists buildings but none of that type, missing where the source records no unit types",,float,sum,52.1,,ingest,,single vintage,global,
+n_travel_trailers,"Number of travel trailers the appraisal roll lists as improvements of the property (a towable RV assessed as a dwelling unit); 0 where the roll lists other units, missing where the source records no such class",,float,sum,52.2,,ingest,,single vintage,global,
+n_park_models,"Number of park-model RVs the appraisal roll lists as improvements of the property; 0 where the roll lists other units, missing where the source records no such class",,float,sum,52.3,,ingest,,single vintage,global,
+n_residential_buildings,"Number of residential buildings (main-area improvements of a residential class, mobile homes and RVs included) the appraisal roll lists for the property; a structure count, not a dwelling-unit count",,float,sum,52.4,,ingest,,single vintage,global,
+has_homestead_exemption,Whether the property carries a residence homestead exemption as the appraisal roll records it (Texas: the owner's principal residence),,bool,max,52.6,,ingest,,single vintage,US,
+land_use_class,"Parcel land-use class: rule-based classes (e.g. Manufactured Home Park, RV Park, Townhome, Condominium, Vacant) with defaults voted from group_parcel/group_building_nsi/group_footprint_fema",,categorical,first,15,parcel,curate,,single vintage,global,P-50;P-52;PR-14
+n_footprints_per_parcel,"Number of buildings on the footprint's parcel, carried per footprint; the footprint spine's and the footprint curate's name for n_buildings_per_parcel",,float,first,,parcel,harmonize,,single vintage,global,P-20;P-50
+n_buildings_per_parcel,"Number of buildings on the parcel: per parcel in the parcel geospine (summarize_footprint_morphology, renamed from n_footprints_per_parcel on 2026-10-26), and per building in the building spine for the building's own parcel",,float,first,,building,harmonize,,single vintage,global,B-21
+n_parcels_per_footprint,Number of parcels the footprint overlaps,,float,first,,footprint,harmonize,,single vintage,global,
+shared_wall_m,"Longest run of the footprint's boundary lying on or inside another footprint of at least 20 m2, found by strict intersection (no buffer, no distance tolerance); 0 where no such footprint touches it, missing on a synthetic geometry. A party wall of a drawn rowhouse; read by the Manufactured Home decision's guard",m,float,max,,footprint,curate,,single vintage,global,
+long_axis_bearing,"Bearing of the long side of the footprint's minimum rotated rectangle (the rectangle of its aspect ratio), clockwise from grid north of a local metric projection, modulo 180; meaningless on a square outline. A curate intermediate read by the manufactured-home park rule, not delivered",degrees,float,first,,footprint,curate,,single vintage,global,
+envelope_id,"Open Location Code of the envelope a footprint piece was cut from, where a building crossing a unit line was reconciled to one envelope and cut at the line; the pieces of one building share it",,string,first,,footprint,harmonize,,single vintage,global,
+n_parcels_per_building,Number of parcels the building overlaps; the building spine's name for n_parcels_per_footprint,,float,first,,building,harmonize,,single vintage,global,
+building_geometry,"What the building's polygon is: 'outline', a footprint outline left whole, or 'parcel_piece', the part of an outline on one parcel where the building geospine cut the outline at the parcel lines (split_outlines_at_parcel_lines); footprint_id names the outline either way",,categorical,first,,building,harmonize,,single vintage,global,
+n_buildings_per_footprint,"Number of buildings the footprint holds, by the footprint-to-building link: one while each building is one footprint, several where one footprint draws a row of townhomes",,float,sum,,footprint,curate,,single vintage,global,F-02
+n_small_elongated_buildings_per_parcel,Number of small elongated (manufactured-home-shaped) buildings on the parcel,,float,first,,parcel,harmonize,,single vintage,global,
+n_primary_buildings_per_parcel,Number of non-accessory buildings on the parcel (excludes secondary/accessory structures),,float,first,,parcel,harmonize,,single vintage,global,
+max_footprint_area_m2,Largest footprint area on the parcel,m2,float,max,,parcel,harmonize,,single vintage,global,
+footprint_area_m2_dominant,"Total real (non-synthetic) footprint area on the parcel, summed from footprints for which this parcel is the dominant (largest-overlap) parcel -- each footprint's FULL, unclipped area, not the portion actually inside this parcel; can exceed the parcel's own area. See footprint_area_m2_in_parcel for a coverage-safe alternative.",m2,float,sum,,parcel,harmonize,,single vintage,global,
+footprint_area_m2_in_parcel,"Real footprint area actually inside this parcel's own boundary: sum, per touching footprint, of its geometry clipped to this parcel (a real geometric intersection), across all footprints -- including non-dominant spillovers -- clearing min_overlap_m2 against this parcel. Bounded by the parcel's own area.",m2,float,sum,,parcel,harmonize,,single vintage,global,P-21
+footprint_area_m2_primary,"Total real (non-synthetic) footprint area on the parcel among non-secondary footprints, summed from footprints for which this parcel is the dominant parcel -- same unclipped-area caveat as footprint_area_m2_dominant.",m2,float,sum,,parcel,harmonize,,single vintage,global,
+footprint_area_share,Total footprint area as a share of the parcel's own total area,,float,mean,,parcel,curate,,single vintage,global,P-22
+footprint_primary_area_share,Total non-secondary (non-accessory) footprint area as a share of the parcel's own total area (can exceed 1.0 for footprints straddling a parcel line -- footprint_area_m2_primary is unclipped),,float,mean,,parcel,curate,,single vintage,global,
+max_parcels_per_footprint,"Maximum number of parcels linked to any dwelling-confirmed primary footprint on the parcel (from the real, non-FEMA footprint spine)",,float,max,,parcel,harmonize,,single vintage,global,
+max_dwellings_per_building,Maximum confirmed dwelling-unit count (Overture) on any single dwelling-confirmed primary building on the parcel,,float,max,,parcel,harmonize,,single vintage,global,
+n_properties_per_parcel,"Number of individual property/unit records grouped under this parcel, keyed by parcel_id_admin2. Exact where a native property-spine source exists (property_source='source' or 'shared_land_group'); estimated from confirmed footprint/dwelling multiplicity where none does (property_source='estimated')",,float,first,,parcel,harmonize,,single vintage,global,
+property_source,"Provenance of this parcel's property/unit count: 'source' (a real per-unit source table, e.g. MassGIS L3_ASSESS), 'shared_land_group' (geometrically inferred from a shared-land parcel group), 'estimated' (no per-unit source, but internal multiplicity evidence exists), or 'none'",,categorical,first,,parcel,harmonize,,single vintage,global,
+shared_land_parcel_id,"Index value of this parcel's shared-land group parcel (a near-zero-land-value parcel this one is entirely enclosed by, alongside >=1 other unit), where detect_shared_land_groups found one",,string,first,,parcel,harmonize,,single vintage,global,
+year_first_buildup_hisdac,First build-up year from HISDAC FBUY raster,,float,first,,,enrich,,single vintage,US,
+recorded_date,Date the deed was recorded at the registry,,datetime,first,,transaction,ingest,,series,global,T-02
+doc_type,Document/instrument type (e.g. deed warranty quitclaim),,categorical,first,,transaction,ingest,,series,global,T-10
+instrument_number,Registry instrument number,,string,first,,transaction,ingest,,series,global,
+book,Registry book number,,string,first,,transaction,ingest,,series,global,
+page,Registry page number,,string,first,,transaction,ingest,,series,global,
+grantor,Grantor (seller) name as recorded,,string,first,,transaction,ingest,,series,global,
+grantee,Grantee (buyer) name as recorded,,string,first,,transaction,ingest,,series,global,
+price,Transaction price,USD,float,first,,transaction,ingest,,series,global,T-01
+price_raw,Transaction price as provided by the source,,string,first,,transaction,ingest,,series,global,T-01
+sale_year,Year of the recorded sale,,float,first,,transaction,ingest,,series,global,T-02;TR-02
+sale_month,Month of the recorded sale,,float,first,,transaction,ingest,,series,global,T-02
+sale_date,"Date of the recorded sale or closing, where the source states the day; sale_year and sale_month carry the same date for comparison with sources that state only those",,datetime,first,,transaction,ingest,,series,global,T-02
+holding_agency,"Public agency that acquired and holds the land, in the source's codes (FL-SOLARIS AUTHORIZED_AGENCY_SHORT_NAME: DEP Department of Environmental Protection for the Board of Trustees, SFWMD, SWFWMD, SJRWMD, SRWMD, NWFWMD the five water management districts, FWCC Fish and Wildlife Conservation Commission, DACS Department of Agriculture and Consumer Services, COMM FloridaCommerce, DMA Department of Military Affairs, Citrus Department of Citrus)",,categorical,first,,transaction,ingest,,series,US-FL,T-21
+conservation_status,"Whether the source records the land as held for conservation, in its codes (FL-SOLARIS CONSERVATION_STATUS_IND: Y yes, N no, U unknown; a semicolon list where one land record holds several closings)",,categorical,first,,transaction,ingest,,series,US-FL,T-21
+sale_book,Official-record book of the recorded sale,,string,first,,transaction,ingest,,series,global,
+sale_page,Official-record page of the recorded sale,,string,first,,transaction,ingest,,series,global,
+sale_clerk_instrument,Clerk instrument number of the recorded sale,,string,first,,transaction,ingest,,series,global,
+sale_qualification_code,The source's qualification of the sale (arm's length or a disqualification reason),,categorical,first,,transaction,ingest,,series,global,
+sale_multi_parcel,The source's flag that the sale covered several parcels,,categorical,first,,transaction,ingest,,series,global,
+sale_vacant,Vacant or improved indicator at the sale,,categorical,first,,transaction,ingest,,series,global,T-11;S-17
+parcel_link_method,"Which rules linked the sale to its parcels, '+'-joined where several did (a deed of several parcels): parcel_id_local (the standardized parcel number, tried first), stacked_units (a unit reaching its lot), assessor_last_sale (a parcel row's own last-sale field), then address_id_local_city, address_id_local and address_range (exact address keys, tried only where the number found nothing); missing where no rule did. A summary of the transaction-to-parcel link table's link_method; the name of a rule, never a score",,categorical,first,,transaction,harmonize,,series,global,T-17;S-07
+address_points_check,"On a transaction-to-parcel link row, whether the sale's address key is the key of an address point inside the linked parcel's own polygon: agree; other_parcel (only of points in other parcels); no_point_match (of no point); no_points (the parcel holds no keyed point, as most vacant land); no_sale_address (the sale states none). A fact about the pair, never a score; it adds and removes no link",,categorical,first,,transaction,harmonize,,series,global,
+sale_party_relationship,"How the source says seller and buyer are related (e.g. Wisconsin RETR: No relationship, Financial, Shareholder/partner/member, Family, Other); a source field, never derived from names",,categorical,first,,transaction,ingest,,series,global,
+sale_change_code,The source's code for a change to the sale record,,categorical,first,,transaction,ingest,,series,global,
+transaction_id_source,The source's own identifier for the sale record,,string,first,,transaction,ingest,,series,global,S-05
+sale_document_id,"Identifier of the recorded document (deed) behind the sale, spelled per source: a clerk instrument number, else book and page. Rows sharing it are one sale.",,string,first,,transaction,curate,,series,global,T-05
+n_parcels_per_sale,Number of parcels the recorded document covered,,float,first,,transaction,curate,,series,global,T-04
+sale_arms_length_confidence,"Graded confidence that the sale was at arm's length, 0 to 1, from the signals the source supplies; a consumer sets its own cutoff",fraction (0-1),float,first,,transaction,curate,,series,global,T-06
+sale_qualification_group,"The source's qualification of the sale as a group: qualified, qualified_parcel_changed, qualified_multi_parcel, pending, removed, disqualified, related_parties (Florida: relatives or affiliated companies), government_transfer (Florida: to or from a government agency, conservation and right-of-way alike),related_parties_family / _business / _financial / _unspecified (Wisconsin: the parties' own statement), not_a_sale (a gift, exchange or other conveyance)",,categorical,first,,transaction,curate,,series,global,T-10
+sale_double_closing_earlier_leg,"1 where a second recorded document for the same parcel at the same price within a month follows this one (the earlier leg of a double closing), else 0; a consumer filters on it",,float,first,,transaction,curate,,series,global,T-18
+sale_record_kind,"Which source the sale came from: deed (the unit's deed feed) or assessor_last_sale (a roll's last-sale field, added only for months the deed feed does not cover)",,categorical,first,,transaction,curate,,series,global,T-08
+sale_matches_deed,"1 where an assessor last-sale row has the same parcel, sale year, sale month and price as a recorded deed in the same admin unit (the deed's echo), 0 where it has none, missing on deed rows; a consumer filters on it",,float,first,,transaction,curate,,series,global,T-18
+sale_duplicate_of,"The transaction_id of the row to keep instead of this one, where an exact rule found both rows describe one sale (sale_duplicate_reason says which); missing on a kept row and on a row in no such pair. A consumer wanting one row per sale drops the rows that have it",,string,first,,transaction,curate,,series,global,T-18
+sale_duplicate_reason,"The rule that made this row a duplicate, by precedence where several did: deed_echo_document (a roll's last sale citing a deed's document), deed_echo_period_price (a last sale with a deed's thing sold, year, month and price), roll_restated (one last sale stated twice), double_closing (two deeds, one thing sold, one market price, same day or within a month; the earlier leg), restates_document (a return that a later return states it corrects); a fixed label, never a score",,categorical,first,,transaction,curate,,series,global,T-18
+sale_resale_within_window,"1 where another deed conveyed the same property within the double-closing window (same day where both state one, else 0 or 1 calendar month) at a different price, both above the nominal floor; two sales, not a duplicate; else 0",,float,first,,transaction,curate,,series,global,
+sale_price_to_assessed_ratio,Sale price over the assessed total value at the time of sale,,float,first,,transaction,curate,,series,global,T-09
+sale_nominal_price_floor,"The price at or below which this source records a nominal consideration rather than a price (Florida 100, North Carolina 0), read off the data as its largest low-price mass point",USD,float,first,,transaction,curate,,series,global,T-01
+single_family_sales_disclosure_share,"Share of single-family sales in the entity's admin unit with a disclosed price, a value for a consumer to threshold",fraction (0-1),float,first,,transaction,curate,,series,US,T-22
+parcel_id,Parcel identifier,,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_all,All overlapping parcel identifiers (pipe-joined; dominant parcel first by descending intersection area; missing when identical to parcel_id),,string,first,,parcel,curate,,single vintage,global,
+parcel_id_admin2,Parcel identifier unique within its admin-2 unit,,string,first,,parcel,ingest,,single vintage,global,S-05
+parcel_id_admin3,Parcel identifier unique within its admin-3 unit,,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_admin4,Parcel identifier unique within its admin-4 unit,,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_map,Parcel identifier from a secondary map/plat-based numbering system (e.g. VT's Grand List MAPID),,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_upi,"Parcel's Uniform Parcel Identifier (UPI), where the source assigns one separately from its primary parcel id",,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_cama,Computer-assisted mass appraisal (CAMA) system identifier for the parcel record,,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_tax,Tax-roll parcel identifier (assessor PIN),,string,first,,parcel,ingest,,single vintage,global,
+parcel_id_assessor,Raw parcel identifier as provided by the source,,string,first,,,ingest,,single vintage,global,T-17
+parcel_id_local,"Standardized, locally cross-comparable parcel matching key",,string,first,,,ingest,,single vintage,global,T-17;S-05
+property_id_assessor,Raw property/unit identifier as provided by the source,,string,first,,property,ingest,,single vintage,global,
+property_id_admin2,Property/unit identifier unique within its admin-2 unit,,string,first,,property,ingest,,single vintage,global,S-05
+lot_id_local,"parcel_id_local of the lot a unit sits on, on property rows split off a parcel table at ingest; the row's own parcel_id_local stays the unit's",,string,first,,property,harmonize,,single vintage,global,S-05
+property_id_cama,Computer-assisted mass appraisal (CAMA) system identifier for the property/unit record,,string,first,,property,ingest,,single vintage,global,
+address_id_local,"Standardized, town-scoped address matching key (no city component)",,string,first,,,harmonize,,single vintage,global,
+address_id_local_city,Standardized address matching key including city (only where city is available),,string,first,,,harmonize,,single vintage,global,
+n_transactions,Number of recorded transactions on the parcel,,float,sum,,parcel,harmonize,,single vintage,global,
+type,Record or unit type or class,,categorical,first,,,ingest,,single vintage,global,
+address_number,Street address number,,string,first,,,ingest,,single vintage,global,
+address_street_name,Street name,,string,first,,,ingest,,single vintage,global,
+address_street_type,Street type (St Ave Rd etc.),,string,first,,,ingest,,single vintage,global,
+address_street_directional,Street directional prefix or suffix (N S E W),,string,first,,,ingest,,single vintage,global,
+address_street,Street name with type and directional,,string,first,,,ingest,,single vintage,global,
+address_unit_type,Address unit type (Apt Suite Unit etc.),,string,first,,,ingest,,single vintage,global,
+address_unit,Address unit or suite,,string,first,,,ingest,,single vintage,global,
+city,City or place name,,string,first,,,ingest,,single vintage,global,
+admin3_name,Raw admin-3 (county) name as given by the source,,string,first,,,ingest,,single vintage,global,
+school_district_name,School district name,,string,first,,,ingest,,series,US,
+school_district_id,School district identifier or code,,string,first,,,ingest,,series,US,P-89
+school_district_id_nces,"NCES local education agency id (LEAID, 7 digits: 2-digit state FIPS plus a 5-digit agency code); equals the TIGER school district GEOID",,string,first,,,ingest,,series,US,
+school_id_nces,"NCES public school id (NCESSCH, 12 digits: the school's 7-digit LEAID plus a 5-digit school number)",,string,first,,,ingest,,series,US,
+school_name,School name as the source records it,,string,first,,,ingest,,series,US,
+school_level,"School level as NCES reports it (Elementary, Middle, High, Secondary, Prekindergarten, Ungraded, Other)",,categorical,first,,,ingest,,series,US,
+school_type,"School type as NCES reports it (Regular, Special Education, Career and Technical, Alternative Education)",,categorical,first,,,ingest,,series,US,
+school_status,"Operational status in the school year as NCES reports it (Open, New, Future, Inactive, Changed Boundary/Agency)",,categorical,first,,,ingest,,series,US,
+grade_lowest,"Lowest grade offered or served, in NCES codes (PK, KG, 01-13, UG ungraded, AE adult)",,categorical,first,,,ingest,,series,US,
+grade_highest,"Highest grade offered or served, in NCES codes (PK, KG, 01-13, UG ungraded, AE adult)",,categorical,first,,,ingest,,series,US,
+postal_code,Postal (ZIP) code,,string,first,,,ingest,,single vintage,global,P-86
+legal_description,Legal description of the property,,string,first,,,ingest,,single vintage,global,
+subdivision,Subdivision name,,string,first,,parcel,ingest,,single vintage,global,
+subdivision_code,Subdivision code,,string,first,,parcel,ingest,,single vintage,global,
+plat_id_local,"Reference of the recorded plat the parcel lies on, as the roll states it (Maryland SDAT PLAT); together with subdivision_code it names one plat, the key on which a plat's lots and its common areas are linked",,string,first,,parcel,ingest,,single vintage,global,
+is_common_area,"Whether the roll's legal description names the parcel a common area or open space of its plat; read from the text at ingest, none of which is kept",,bool,max,,parcel,ingest,,single vintage,global,
+common_land_share_ha,"On a lot of a townhouse or condominium plat, its share of the plat's common areas, divided among the plat's lots in proportion to lot area; land the roll counts in the lots' values. An area, never a value",ha,float,sum,,parcel,curate,,single vintage,global,
+common_land_lots_area_ha,"On a common area linked to its plat's lots, the summed area of those lots",ha,float,first,,parcel,curate,,single vintage,global,
+n_lots_per_plat,"On a common area linked to its plat's lots, the number of those lots",,float,first,,parcel,curate,,single vintage,global,
+common_land_plat_id,"Plat key shared by a common area and the lots it is linked to (admin unit, subdivision code and plat reference); written only on rows the plat key link reached",,string,first,,parcel,curate,,single vintage,global,
+owner_name,Owner name as recorded,,string,first,,parcel,ingest,,single vintage,global,
+owner_name_2,Second owner name as recorded,,string,first,,parcel,ingest,,single vintage,global,
+owner_name_january_1,Owner of record as of January 1 (the tax-roll assessment date),,string,first,,parcel,,,single vintage,global,
+owner_address,Owner mailing street address,,string,first,,parcel,ingest,,single vintage,global,
+owner_address_2,Owner mailing street address continuation line,,string,first,,parcel,ingest,,single vintage,global,
+owner_city,Owner mailing city,,string,first,,parcel,ingest,,single vintage,global,
+owner_state,Owner mailing state or region (raw; use owner_admin2_id_admin1 when resolvable),,string,first,,parcel,ingest,,single vintage,global,
+owner_admin2_id_admin1,Owner mailing state/region as the level-2 admin id coded within admin1 (in-country),,string,first,,parcel,ingest,,single vintage,global,
+owner_postal_code,Owner mailing postal (ZIP) code,,string,first,,parcel,ingest,,single vintage,global,
+owner_relationship,"Owner's relationship to the property as coded by the source (e.g. joint owner, trustee); explains multiple ownership rows per parcel in a property-entity source",,categorical,first,,property,ingest,,single vintage,global,
+clean_and_green,"Flag/code for enrollment in a preferential-use farm/forest assessment program (e.g. Pennsylvania Act 319 ""Clean and Green"")",,categorical,first,,property,ingest,,single vintage,US-PA,
+zoning_code,Zoning classification code,,categorical,first,,parcel,ingest,,single vintage,global,P-88
+tax_district,Tax district code,,categorical,first,,parcel,ingest,,single vintage,global,
+tax_year,Assessment or tax year,,float,first,,parcel,ingest,,single vintage,global,PR-04;S-02
+tax_neighborhood_code,Assessor neighborhood or market-area code,,categorical,first,,,ingest,,single vintage,global,
+deed_reference,Recorder of Deeds reference number for the parcel's governing deed,,string,first,,parcel,ingest,,single vintage,global,
+use_group_code,Source land-use code paired with use_group,,categorical,first,,,ingest,,single vintage,global,PR-06;PR-14
+use_subgroup_code,Source land-use code paired with use_subgroup,,categorical,first,,,ingest,,single vintage,global,
+land_use_group,Source land-use group classification,,categorical,first,,parcel,ingest,,single vintage,global,
+total_value,"Total assessed value: land plus structures. Named in full because a bare `value` reads as ambiguous on an entity that also carries land_value, improvement_value and structure_value",USD,float,sum,23,,ingest,,single vintage,global,PR-03
+tax_value_gross,Gross property tax amount billed before credits/reductions (a tax bill amount not an assessed value),USD,float,sum,,,ingest,,single vintage,global,
+tax_value_net,Net property tax amount billed after credits/reductions (a tax bill amount not an assessed value),USD,float,sum,,,ingest,,single vintage,global,
+market_value,Market (just) value,USD,float,sum,,parcel,ingest,,single vintage,global,PR-03
+special_feature_value,Assessed value of special features,USD,float,sum,,parcel,ingest,,single vintage,global,
+current_use_value,"The land's value under a current-use (present-use) assessment program: farm, forest or horticultural land valued at its use rather than at market. The market-basis land value stays in land_value; no use-basis total is carried",USD,float,sum,,parcel,ingest,,single vintage,global,
+personal_property_value,Assessed value of taxable personal property,USD,float,sum,,parcel,,,single vintage,global,
+classified_market_value,Classified (present-use) market value,USD,float,sum,,parcel,,,single vintage,global,
+last_sale_price,Price of the most recent recorded sale,USD,float,first,,parcel,ingest,,single vintage,global,T-25
+last_sale_year,Year of the most recent recorded sale,,float,first,,parcel,ingest,,single vintage,global,T-25
+last_sale_month,Month of the most recent recorded sale,,float,first,,parcel,ingest,,single vintage,global,T-25
+last_sale_date,Date of the most recent recorded sale,,datetime,first,,parcel,ingest,,single vintage,global,T-25
+last_sale_qualification_code,Qualification code of the most recent recorded sale,,categorical,first,,parcel,ingest,,single vintage,global,
+last_sale_vacant,Vacant or improved indicator at the most recent sale,,categorical,first,,parcel,ingest,,single vintage,global,T-25
+last_sale_doc_type,Deed or instrument type of the most recent sale,,categorical,first,,parcel,ingest,,single vintage,global,
+last_sale_book_page,Registry book and page of the most recent sale,,string,first,,parcel,ingest,,single vintage,global,
+n_sales,Number of recorded sales,,float,sum,,parcel,,,single vintage,global,
+n_buildings,Number of buildings on the parcel,,float,sum,,parcel,ingest,,single vintage,global,PR-09
+n_land_units,Number of land units,,float,sum,,parcel,ingest,,single vintage,global,
+has_structure,Whether the parcel has a structure,,bool,first,,parcel,ingest,,single vintage,global,
+geometry_source,Dataset the footprint or parcel geometry came from,,categorical,first,,,harmonize,,single vintage,global,
+polygon_type,"The cadastre's own polygon type (MassGIS POLY_TYPE: FEE, TAX, ROW, PRIV_ROW, RAIL_ROW, WATER); a right-of-way or water type marks a polygon that is not a tax lot",,categorical,first,,parcel,ingest,,single vintage,global,
+spine_resolution,"Why resolve_spine took this footprint from a later source over the earlier ones it overlaps (fragment replaced); missing where the source ranking decided",,categorical,first,,,harmonize,,single vintage,global,
+geometry_source_id,Identifier of the reference entity whose geometry seeded this row (e.g. the parcel a parcel-inferred footprint copies); missing for rows from the entity's own sources,,string,first,,,harmonize,,single vintage,global,
+source_date,Source last-update date,,datetime,first,,,ingest,,single vintage,global,
+priority_on_parcel,Building priority on its dominant parcel (primary secondary or unknown),,categorical,first,,footprint,harmonize,,single vintage,global,
+parcel_id_secondary,"The parcels on which the building is secondary (pipe-joined; missing where there are none): it takes no share of those parcels' improvement value or dwellings, and keeps its share of the parcels where it is primary",,string,first,,building,harmonize,,single vintage,global,
+area_m2,Footprint area,m2,float,sum,,,curate,,single vintage,global,F-01
+area_ha,Parcel lot area,ha,float,sum,,,harmonize,,single vintage,global,P-01;T-03
+area_ac,Parcel lot area,ac,float,sum,,,curate,,single vintage,global,
+area_ha_log,Natural log of parcel lot area in hectares,,float,mean,,parcel,enrich,,single vintage,global,
+centroid_x,Centroid x coordinate in the spine CRS,,float,first,,parcel,enrich,,single vintage,global,
+centroid_y,Centroid y coordinate in the spine CRS,,float,first,,parcel,enrich,,single vintage,global,
+n_buildings_per_ha,Buildings per hectare of parcel lot area,,float,mean,,parcel,enrich,,single vintage,global,
+lat,Centroid latitude (WGS84),degrees,float,first,,,harmonize,,single vintage,global,P-02
+long,Centroid longitude (WGS84),degrees,float,first,,,harmonize,,single vintage,global,P-02
+area_km2,"Area of the row's own polygon in km2 (an admin unit; a waterbody, as its source states it)",km2,float,sum,,,ingest,,constant,global,W-03
+area_sqmi,Admin area,sqmi,float,sum,,,curate,,single vintage,global,
+elevation,Average elevation,m,float,mean,,,enrich,,constant,global,P-03
+slope,Average slope of a parcel or surface,deg,float,mean,,,enrich,,constant,global,P-04
+precipitation_summer,"Average precipitation, Jun-Aug (30yr normal)",mm,float,mean,,,enrich,,constant,global,P-05
+precipitation_winter,"Average precipitation, Dec-Feb (30yr normal)",mm,float,mean,,,enrich,,constant,global,P-06
+temperature_mean_summer,"Average temperature, Jun-Aug (30yr normal)",C,float,mean,,,enrich,,constant,global,P-07
+temperature_mean_winter,"Average temperature, Dec-Feb (30yr normal)",C,float,mean,,,enrich,,constant,global,P-08
+coastal_water_share,Share of coastal waters within a radius,fraction (0-1),float,mean,,,enrich,,constant,global,P-33;P-34
+lake_distance,"Distance from the parcel's primary building to the nearest lake at or above a size floor (4 ha by default; the recipe states it). Earlier values from the places model were a parcel-average raster distance",m,float,mean,,,enrich,,constant,global,P-37
+lake_frontage,"Lake shoreline length the parcel holds: shoreline segments allocated to the nearest parcel within a tolerance (earlier places values: buffer-ring area divided by its width)",m,float,sum,,parcel,enrich,,constant,global,P-35
+river_frontage,"River shoreline length the parcel holds, allocated like lake_frontage",m,float,sum,,parcel,enrich,,constant,global,P-36
+lake_distance_parcel,"Distance from the parcel's edge to the nearest lake at or above the size floor, 0 for a parcel touching one: the best building site, before setbacks",m,float,mean,,parcel,enrich,,constant,global,P-38
+lake_id,NHD waterbody id of the largest lake the parcel fronts,,string,first,,parcel,enrich,,constant,US,P-39
+lake_area_ha,Area of the largest lake the parcel fronts (NHD AreaSqKm),ha,float,max,,parcel,enrich,,constant,global,P-39
+lake_id_nearest,NHD waterbody id of the lake nearest the parcel's primary building (or its edge),,string,first,,parcel,enrich,,constant,US,P-40
+lake_area_ha_nearest,Area of the lake nearest the parcel's primary building (NHD AreaSqKm),ha,float,mean,,parcel,enrich,,constant,global,P-40
+river_distance,Distance from the parcel's primary building to the nearest river polygon,m,float,mean,,parcel,enrich,,constant,global,P-41
+river_distance_parcel,"Distance from the parcel's edge to the nearest river polygon, 0 for a parcel touching one",m,float,mean,,parcel,enrich,,constant,global,P-41
+waterbody_area_share,"Share of the parcel's area inside NHD waterbody or area polygons (lakes, reservoirs, pools, swamps, rivers)",fraction (0-1),float,mean,,parcel,enrich,,constant,US,
+waterbody_id_nhd,"Permanent_Identifier of an NHD High Resolution waterbody or area feature: a numeric string or a braced GUID, kept as text",,string,first,,,ingest,,constant,US,W-01
+waterbody_id_nhdplusv2,NHDPlus V2 (medium resolution) waterbody COMID,,string,first,,,ingest,,constant,US,W-02
+waterbody_id_hydrolakes,HydroLAKES lake identifier (Hylak_id),,string,first,,,ingest,,constant,global,W-02
+waterbody_id_lagos,LAGOS-US lake identifier (lagoslakeid),,string,first,,,ingest,,constant,US,W-02
+gnis_id,Geographic Names Information System (GNIS) feature identifier,,string,first,,,ingest,,constant,US,
+gnis_name,Feature name as the Geographic Names Information System (GNIS) records it,,string,first,,,ingest,,constant,US,W-05
+road_id_tiger,"Census TIGER/Line road edge id (LINEARID)",,str,first,,,ingest,,single vintage,US,
+feature_code_tiger,"Census MAF/TIGER feature class code (MTFCC), e.g. S1400 local road, S1500 vehicular trail",,categorical,first,,,ingest,,single vintage,US,
+feature_code_nhd,"NHD five-digit feature code (FCode): the feature type plus its characteristics, e.g. 39004 perennial lake or pond",,categorical,first,,,ingest,,constant,US,W-04
+feature_type_nhd,"NHD three-digit feature type (FType), e.g. 390 lake or pond, 436 reservoir",,categorical,first,,,ingest,,constant,US,W-04
+reach_code_nhd,NHD 14-digit reach code of the feature; its first eight digits are the HU8 basin,,string,first,,,ingest,,constant,US,
+wetland_share,Share of area covered by wetland polygons,fraction (0-1),float,mean,,,enrich,,constant,global,P-18
+public_land_acquisition_share,Share of area overlapping a public land acquisition,fraction (0-1),float,mean,,,enrich,,series,global,P-49
+conservation_easement_share,Share of area under a conservation easement,fraction (0-1),float,mean,,,enrich,,series,global,P-48;P-87
+protected_land_share,"Share of area under fee/easement protection, given year and radius",fraction (0-1),float,mean,,,enrich,,series,global,P-47
+protected_open_space_share,"Share of the parcel's area inside protected or recreational open space polygons (MassGIS OpenSpace in Massachusetts), whatever their level of protection",fraction (0-1),float,mean,,parcel,enrich,,series,US-MA,
+protected_open_space_id,"Source id of a protected or recreational open space polygon (MassGIS OS_ID: town id and polygon id); on a parcel, the polygon covering most of it",,string,first,,,ingest,,series,US-MA,
+protected_open_space_site,"Site name of a protected or recreational open space polygon (MassGIS SITE_NAME); a site a town line splits keeps one name in each town",,string,first,,,ingest,,series,US-MA,
+protected_open_space_level,"Level of protection of an open space polygon, in the source's codes (MassGIS LEV_PROT: P in perpetuity, T term limited, L limited, N none, X unknown)",,categorical,first,,,ingest,,series,US-MA,
+protected_open_space_owner_type,"Kind of owner of an open space polygon, in the source's codes (MassGIS OWNER_TYPE: F federal, S state, C county, M municipal, N private nonprofit, P private for profit, B public nonprofit, L land trust, G conservation organization, O other, X unknown, I inholding)",,categorical,first,,,ingest,,series,US-MA,
+protected_open_space_purpose,"Primary purpose for which open space was protected, in the source's codes (MassGIS PRIM_PURP: R recreation, C conservation, B both, H historical or cultural, A agriculture, W water supply, S scenic, F flood control, U underwater, O other, X unknown)",,categorical,first,,,ingest,,series,US-MA,
+protected_open_space_public_access,"Legal public access to an open space polygon, in the source's codes (MassGIS PUB_ACCESS: Y yes, N no, L limited to members, X unknown)",,categorical,first,,,ingest,,series,US-MA,
+protected_area_category,"Category of a protected area polygon, in the source's own codes or words (PAD-US Category, the protection mechanism: Fee, Easement, Other, Designation, Marine, Proclamation; RUNAP, the area type: Parque Nacional Natural, Reserva Natural de la Sociedad Civil, ...); on a parcel, of the polygon covering most of it",,categorical,first,,,ingest,,series,global,P-72
+protected_area_owner_type,"Kind of owner of a protected area polygon, in the source's codes (PAD-US Own_Type: FED federal, TRIB American Indian lands, STAT state, DIST regional agency special district, LOC local government, TERR territorial, NGO non-governmental organization, PVT private, JNT joint, UNK unknown)",,categorical,first,,,ingest,,series,US,
+protected_area_manager_type,"Kind of manager of a protected area polygon, in the source's codes (PAD-US Mang_Type, same codes as protected_area_owner_type)",,categorical,first,,,ingest,,series,US,
+protected_area_designation_type,"Designation type of a protected area polygon, in the source's codes (PAD-US Des_Tp, e.g. NWR national wildlife refuge, SP state park, LP local park, CONE conservation easement, AGRE agricultural easement, FORE forest easement)",,categorical,first,,,ingest,,series,US,
+protected_area_gap_status,"GAP status of a protected area polygon, the intent to manage it for biodiversity (PAD-US GAP_Sts: 1 permanent protection, natural disturbance allowed; 2 permanent protection, managed for a natural state; 3 protected from conversion, open to extractive uses; 4 no known mandate against conversion)",,categorical,first,,,ingest,,series,US,
+protected_area_public_access,"Public access to a protected area polygon, in the source's codes (PAD-US Pub_Access: OA open, RA restricted, XA closed, UK unknown)",,categorical,first,,,ingest,,series,US,
+protected_area_year_established,"Year a protected area polygon was established, as the source records it (PAD-US Date_Est; not populated on every record)",,float,min,,,ingest,,series,global,P-72
+conservation_easement_holder_type,"Kind of holder of an easement polygon, in the source's codes (PAD-US EHoldTyp: the protected_area_owner_type codes, plus REG regional agency)",,categorical,first,,,ingest,,series,US,
+protected_area_share,"Share of the parcel's area inside protected area fee polygons (land owned outright, any owner; PAD-US Fee), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich,,series,global,P-87
+public_land_share,"Share of the parcel's area inside fee polygons held by a government owner (PAD-US Fee with Own_Type FED, STAT, DIST, LOC or TERR), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich,,series,US,
+has_public_land,"Whether public_land_share reaches the threshold the recipe states",,bool,max,,parcel,enrich,,series,global,
+has_conservation_easement,"Whether conservation_easement_share reaches the threshold the recipe states",,bool,max,,parcel,enrich,,series,global,
+conservation_easement_id,"Source id of an easement polygon; on a parcel, the easement covering most of it",,string,first,,,enrich,,series,global,
+conservation_easement_category,"Protection mechanism of the easement covering most of the parcel (see protected_area_category)",,categorical,first,,parcel,enrich,,series,global,
+conservation_easement_designation_type,"Designation type of the easement covering most of the parcel (see protected_area_designation_type; PAD-US easement codes CONE, AGRE, FORE, RANE, RECE, HCAE, OTHE, UNKE)",,categorical,first,,parcel,enrich,,series,US,
+conservation_easement_manager_type,"Kind of manager of the easement covering most of the parcel (see protected_area_manager_type)",,categorical,first,,parcel,enrich,,series,US,
+conservation_easement_gap_status,"GAP status of the easement covering most of the parcel (see protected_area_gap_status)",,categorical,first,,parcel,enrich,,series,US,
+conservation_easement_public_access,"Public access to the easement covering most of the parcel (see protected_area_public_access)",,categorical,first,,parcel,enrich,,series,US,
+conservation_easement_year_established,"Year the easement covering most of the parcel was established, as the source records it (see protected_area_year_established)",,float,min,,parcel,enrich,,series,global,
+soil_farmland_local_share,Share classified as locally-important farmland soil,fraction (0-1),float,mean,,,enrich,,constant,US,P-58
+soil_farmland_prime_share,Share classified as prime farmland soil,fraction (0-1),float,mean,,,enrich,,constant,US,P-56
+soil_farmland_statewide_share,Share classified as statewide-important farmland soil,fraction (0-1),float,mean,,,enrich,,constant,US,P-57
+soil_farmland_unique_share,Share classified as farmland of unique importance soil (the fourth NRCS class),fraction (0-1),float,mean,,,enrich,,constant,US,P-59
+land_cover_barren_share,Land cover share: barren,fraction (0-1),float,mean,,,enrich,,series,global,P-14
+land_cover_cropland_share,Land cover share: cultivated cropland,fraction (0-1),float,mean,,,enrich,,series,global,P-10
+land_cover_forest_deciduous_share,Land cover share: deciduous forest,fraction (0-1),float,mean,,,enrich,,series,global,P-09
+land_cover_forest_evergreen_share,Land cover share: evergreen forest,fraction (0-1),float,mean,,,enrich,,series,global,P-09
+land_cover_forest_mixed_share,Land cover share: mixed forest,fraction (0-1),float,mean,,,enrich,,series,global,P-09
+land_cover_forest_share,"Land cover share: all forest, the sum of the deciduous, evergreen and mixed shares",fraction (0-1),float,mean,,,enrich,,series,global,P-09
+land_cover_grassland_share,Land cover share: grassland/herbaceous,fraction (0-1),float,mean,,,enrich,,series,global,P-12
+land_cover_pasture_share,Land cover share: pasture/hay,fraction (0-1),float,mean,,,enrich,,series,global,P-11
+land_cover_shrubland_share,Land cover share: shrub/scrub,fraction (0-1),float,mean,,,enrich,,series,global,P-13
+building_footprint_share,Share of area within a radius covered by building footprints,fraction (0-1),float,mean,,,enrich,,single vintage,global,P-23;P-24
+footprint_area_m2,Total building footprint area on the parcel,m2,float,sum,,parcel,enrich,,single vintage,global,
+n_footprints,Count of building footprints on the parcel,,float,sum,,parcel,enrich,,single vintage,global,
+flood_depth_fluvial,"Average fluvial flood inundation depth, given return period",m,float,mean,,,enrich,,constant,global,P-45
+flood_depth_pluvial,"Average pluvial flood inundation depth, given return period",m,float,mean,,,enrich,,constant,global,P-46
+highway_distance,Minimum distance to nearest highway,m,float,mean,,,enrich,,single vintage,global,P-30
+paved_road_distance,Minimum distance to nearest paved road,m,float,mean,,,enrich,,single vintage,global,P-30
+travel_time_to_city,Travel time to nearest major city,min,float,mean,,,enrich,,single vintage,global,P-27
+household_income_median,Median household income,USD,float,mean,,,enrich,,series,US,P-61
+population_asian_share,Population share: Asian,fraction (0-1),float,mean,,,enrich,,series,US,P-62
+population_black_share,Population share: Black/African-American,fraction (0-1),float,mean,,,enrich,,series,US,P-62
+population_hispanic_share,Population share: Hispanic,fraction (0-1),float,mean,,,enrich,,series,US,P-62
+population_mixed_race_share,Population share: mixed race,fraction (0-1),float,mean,,,enrich,,series,US,P-62
+population_native_american_share,Population share: American Indian/Alaska Native,fraction (0-1),float,mean,,,enrich,,series,US,P-62
+population_pacific_islander_share,Population share: Native Hawaiian/Pacific Islander,fraction (0-1),float,mean,,,enrich,,series,US,P-62
+population_gravity_index,Population gravity: decay-weighted residential population density from a building-footprint-distributed population raster,,float,mean,,,enrich,,single vintage,global,P-25
+census_tract_id,Census tract identifier,,string,first,,,harmonize,,series,US,P-55
+county_fips,"County FIPS code (5-digit state+county). On an entity table it is read as the `county` segment of the unit's own national code rather than stored: outside New England it IS admin3_id_admin1, and in New England it is that column's first five characters. A county-level federal reference table (the FHFA house price index) carries it as its key, since New England counties have no admin id. A federal identifier, so unlike admin3_id it survives an openplaces admin-id re-mint and stays joinable to Census, FEMA and other federal products",,string,first,,,curate,,single vintage,US,F-05;S-05
+year,"Calendar year a published statistic refers to: the period key of a reference table (a price index), not an event on an entity",,float,first,,,ingest,,series,global,AD-02
+house_price_index_base_2000,"Published house price index with the year 2000 as base (2000 = 100); a ratio of two years gives the published price change between them",index (2000 = 100),float,mean,,,ingest,,series,US,AD-02
+house_price_index,"Published house price index as its publisher bases it, which can differ by series (FHFA's county index is 100 in each county's own first year); only a ratio of two years within one series is meaningful",index,float,mean,,,ingest,,series,US,AD-02
+house_price_index_annual_change,Published percent change of a house price index from the previous year,percent,float,mean,,,ingest,,series,US,AD-02
+series_id_bls,"Bureau of Labor Statistics time-series identifier (CUUR0000SA0: CPI-U, US city average, all items, not seasonally adjusted)",,string,first,,,ingest,,series,US,AD-01
+period_bls,"Bureau of Labor Statistics period code: M01 to M12 a month, M13 the annual average",,string,first,,,ingest,,series,US,AD-01
+consumer_price_index,"Published consumer price index level (CPI-U, 1982-84 = 100); a ratio of two periods gives the published change in consumer prices between them",index (1982-84 = 100),float,mean,,,ingest,,series,US,AD-01
+census_blockgroup_id,Census block group identifier,,string,first,,,harmonize,,series,US,P-54
+census_subdivision_id,Raw Census county subdivision (COUSUB) identifier for the containing admin4 unit,,string,first,,,harmonize,,series,US,
+census_block_id,Census block identifier (2020 TIGER vintage),,string,first,,,harmonize,,series,US,P-85
+census_place_id,"Census place identifier (7-digit state+place FIPS) of the incorporated place or census-designated place holding the entity; null outside every place",,string,first,,,harmonize,,series,US,
+census_place_geoid,"Census place code (7-digit state+place FIPS, TIGER GEOID) on a place tile row of US_tile-census-2025_place; the value link steps copy into census_place_id",,string,first,,,ingest,,series,US,
+census_block_geoid,"Census 2020 tabulation block code (15-digit state+county+tract+block, GEOID20) on a block tile row of US_tile-census-2025_block or a block row of the 2020 Census P.L. 94-171 counts; the value link steps copy into census_block_id",,string,first,,,ingest,,series,US,
+n_people,"Number of people in the census block, 2020 Census P.L. 94-171 table P2 total (P0020001); carries the Census Bureau's disclosure-avoidance noise at block level",,float,sum,,,ingest,,series,US,
+n_people_white,"Number of people in the census block who are not Hispanic or Latino and White alone (2020 Census P.L. 94-171, P0020005)",,float,sum,,,ingest,,series,US,
+n_people_black,"Number of people in the census block who are not Hispanic or Latino and Black or African American alone (2020 Census P.L. 94-171, P0020006)",,float,sum,,,ingest,,series,US,
+n_people_asian,"Number of people in the census block who are not Hispanic or Latino and Asian alone (2020 Census P.L. 94-171, P0020008)",,float,sum,,,ingest,,series,US,
+n_people_hispanic,"Number of people in the census block who are Hispanic or Latino, of any race (2020 Census P.L. 94-171, P0020002)",,float,sum,,,ingest,,series,US,
+n_people_other,"Number of people in the census block who are not Hispanic or Latino and American Indian and Alaska Native alone, Native Hawaiian and Other Pacific Islander alone, Some Other Race alone, or of two or more races (2020 Census P.L. 94-171, P0020007 + P0020009 + P0020010 + P0020011); with the four other n_people_ groups it sums to n_people",,float,sum,,,ingest,,series,US,
+zcta5_id,"ZIP Code Tabulation Area (5-digit) identifier -- a Census statistical approximation of ZIP code service areas, not the authoritative ZIP code (see postal_zip5)",,string,first,,,harmonize,,series,US,P-86
+postal_code_conflict,ZIP-code evidence disagreement summary across sources feeding postal_zip5 (e.g. address-parsed vs. zcta5_id); null when sources agree,,string,first,,,harmonize,,single vintage,global,
+land_value_per_ha_log_region_nb,"Predicted land value per hectare (natural log, real USD, deflated to a reference date); 'region-nb' model",ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb2,Same; 'region-nb2' model (alternate neighborhood-region spec),ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_county,Same; 'county' model (sales from the parcel's county),ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_county_nb,Same; 'county-nb' model (sales from the county and counties within 10 km),ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region,Same; 'region' model (sales from the parcel's core-based region),ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_bare,"Same; 'region-nb' model on the Fathom-free 'bare' predictor set (location, date, size, building footprints)",ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_people,Same; 'region-nb_bare' predictors plus population gravity,ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_buildings,Same; 'region-nb_bare' predictors plus building footprint shares (500 m and 5000 m),ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_wealth,Same; 'region-nb_bare' predictors plus block-group median household income,ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_peoplewealth,Same; 'region-nb_bare' predictors plus population gravity and median household income,ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_peoplebuildings,Same; 'region-nb_bare' predictors plus population gravity and building footprint shares,ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+land_value_per_ha_log_region_nb_popbldwealth,"Same; 'region-nb_bare' predictors plus population gravity, building footprint shares and median household income",ln(USD/ha),float,mean,,parcel,enrich,,single vintage,global,P-81
+dissimilarity_index,"Dissimilarity of an observation to a model's training sales in importance-weighted predictor space (Meyer & Pebesma 2021), before division by the area-of-applicability threshold",unitless,float,mean,,,enrich,,single vintage,global,P-82
+aoa,"Area of Applicability: rescaled dissimilarity to a model's training feature space (<=0 within domain, >0 extrapolation)",unitless,float,mean,,,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_bare,"Area of applicability of land_value_per_ha_log_region_nb_bare: the parcel's dissimilarity index divided by the threshold from cross-validation folds blocked by census block group; at most 1 is inside the area of applicability, above 1 the prediction extrapolates",unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_people,Same; for land_value_per_ha_log_region_nb_people,unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_buildings,Same; for land_value_per_ha_log_region_nb_buildings,unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_wealth,Same; for land_value_per_ha_log_region_nb_wealth,unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_peoplewealth,Same; for land_value_per_ha_log_region_nb_peoplewealth,unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_peoplebuildings,Same; for land_value_per_ha_log_region_nb_peoplebuildings,unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+area_of_applicability_region_nb_popbldwealth,Same; for land_value_per_ha_log_region_nb_popbldwealth,unitless,float,mean,,parcel,enrich,,single vintage,global,P-82
+effective_year_built,"Assessor's effective year built: the construction year implied by condition after improvements, not the actual one. Distinct from year_built and from renovation_year, and often the better-populated of the three",,float,mean,31,,ingest,0,single vintage,global,PR-08;B-22
+renovation_year,Year of the most recent recorded remodel or renovation,,float,max,32,,ingest,0,single vintage,global,
+n_rooms,Number of rooms in the building,,float,mean,54,,ingest,,single vintage,global,
+n_bedrooms,Number of bedrooms in the building,,float,mean,55,,ingest,,single vintage,global,PR-11
+n_bathrooms,"Number of bathrooms, each half bath counted as 0.5 (two full baths and one half bath read 2.5). A source that records quarter or three-quarter baths keeps them as 0.25 and 0.75. Where a source publishes full baths only, this is the full count; n_half_bathrooms carries the half count where the source separates it",,float,mean,58,,ingest,,single vintage,global,PR-12
+n_half_bathrooms,"Number of half bathrooms (a toilet and sink, no bath or shower), where the source records them separately. Each is already counted as 0.5 in n_bathrooms",,float,mean,58,,ingest,,single vintage,global,
+heating_type,Heating system type as described by the source,,categorical,first,59,,ingest,,single vintage,global,
+has_basement,Whether the building has a basement,,bool,max,67,,ingest,,single vintage,global,
+building_style,"Architectural or construction style of the building as described by the source (e.g. ranch, conventional, double-wide). A structure descriptor, not a land use: do not map it to use_group",,categorical,join_nonnull,68,,ingest,,single vintage,global,
+building_type_code,"The source's code for what the building is used as (e.g. a code meaning garden apartments, low-rise office or distribution warehouse), kept as the source writes it; curate translates it. Unlike building_style it names a use, and unlike use_group_code it describes the building, not the account's tax class",,categorical,first,68.1,,ingest,,single vintage,global,
+conveyance_type,"What a recorded sale conveyed (e.g. land only vs land plus improvements), or what kind of transfer it was (e.g. Wisconsin RETR: Sale, Gift, Exchange; public land acquisitions: acquisition (bought), donation, exchange, agency_transfer (from another public body), use_rights_lease). Distinct from doc_type, which is the instrument; the transaction-side counterpart of the parcel attribute last_sale_vacant",,categorical,first,,transaction,ingest,,series,global,T-10
+living_area_sqft,"Finished, heated living area of the building as the assessor reports it (living, heated or finished area). Excludes garages, unfinished basements, porches and decks. Distinct from gross_floor_area_sqft (all enclosed floor area) and from area_sqft (the row's own 2D area seen from above, not a floor area)",sqft,float,sum,49,,ingest,,single vintage,global,PR-07;B-05
+gross_floor_area_sqft,"Gross floor area: all enclosed floor area on all floors, including unfinished and non-living space (garage, unfinished basement), as the source reports it",sqft,float,sum,49.5,,ingest,,single vintage,global,B-05
+quality_grade,"Assessor's construction quality grade in the source's own codes (a letter or numeric class, e.g. 'C+' or '4'); not harmonized across sources",,categorical,first,62,,ingest,,single vintage,global,PR-10;B-17
+condition,"Assessor's rating of the building's physical condition in the source's own codes (e.g. poor, fair, average, good); not harmonized across sources",,categorical,first,63,,ingest,,single vintage,global,
+exterior_wall,"Exterior wall material as described by the source (e.g. brick, vinyl siding, stucco, frame)",,categorical,first,57.5,,ingest,,single vintage,global,
+roof_material,"Roof covering material as described by the source (e.g. asphalt shingle, metal, tile); distinct from roof_shape",,categorical,first,60.5,,ingest,,single vintage,global,
+heating_fuel,"Heating fuel as described by the source (e.g. gas, electric, oil, wood); distinct from heating_type, the system",,categorical,first,59.1,,ingest,,single vintage,global,
+has_central_air,Whether the building has central air conditioning,,bool,max,59.2,,ingest,,single vintage,global,
+garage_type,"Garage type as described by the source (e.g. attached, detached, built-in, basement)",,categorical,first,66.1,,ingest,,single vintage,global,
+n_garage_spaces,Number of garage parking spaces (car capacity),,float,sum,66.2,,ingest,,single vintage,global,
+garage_area_sqft,Garage floor area,sqft,float,sum,66.3,,ingest,,single vintage,global,
+detached_garage_area_sqft,"Floor area of detached garages, kept out of gross_floor_area_sqft (a detached garage is usually its own footprint) so curate can add it back where no separate footprint exists for it",sqft,float,sum,66.35,,ingest,,single vintage,global,
+has_carport,Whether the property has a carport,,bool,max,66.4,,ingest,,single vintage,global,
+n_parking_spaces,"Number of off-street parking spaces as the source reports them (garage, carport, driveway or deeded spaces); common for urban lots and condominium units",,float,sum,66.5,,ingest,,single vintage,global,
+basement_area_sqft,"Basement floor area, finished and unfinished",sqft,float,sum,67.1,,ingest,,single vintage,global,
+basement_finished_area_sqft,Finished part of the basement floor area,sqft,float,sum,67.2,,ingest,,single vintage,global,
+has_pool,Whether the property has a swimming pool as the source records it,,bool,max,69,,ingest,,single vintage,global,
+n_fireplaces,Number of fireplaces as the source counts them (openings or stacks),,float,sum,69.1,,ingest,,single vintage,global,
+porch_area_sqft,"Porch floor area, open and enclosed",sqft,float,sum,69.2,,ingest,,single vintage,global,
+deck_area_sqft,Deck and patio area,sqft,float,sum,69.3,,ingest,,single vintage,global,
+has_elevator,Whether the building has a passenger elevator,,bool,max,69.4,,ingest,,single vintage,global,
+n_outbuildings,"Number of detached accessory structures the source records (sheds, barns, detached garages)",,float,sum,69.5,,ingest,,single vintage,global,
+has_solar,Whether the property has solar panels as the source records it,,bool,max,69.6,,ingest,,single vintage,global,
+has_accessory_dwelling,"Whether the property has a secondary dwelling unit (accessory dwelling, in-law unit, garage apartment)",,bool,max,52.5,,ingest,,single vintage,global,
+unit_floor,"Floor a condominium or apartment unit sits on, numbered as the source numbers it",,float,first,53,,ingest,,single vintage,global,
+sewer_type,"Sewage disposal as described by the source (e.g. public sewer, septic)",,categorical,first,,,ingest,,single vintage,global,
+water_source,"Water supply as described by the source (e.g. public, private well)",,categorical,first,,,ingest,,single vintage,global,
+frontage_ft,Lot frontage along the street,ft,float,first,,,ingest,,single vintage,global,
+has_waterfront,Whether the lot fronts on a water body as the source records it,,bool,max,,,ingest,,single vintage,global,PR-13
+view_rating,"Assessor's view rating in the source's own codes (for a condominium unit, the unit's view); not harmonized across sources",,categorical,first,,,ingest,,single vintage,global,
+topography,"Lot topography as described by the source (e.g. level, rolling, steep)",,categorical,first,,,ingest,,single vintage,global,
+construction_description,"Structural construction or frame type in the source's own words or codes (e.g. frame, masonry, wood; a county's class letters). Kept as the county defines it; curate translates it into construction_type",,categorical,first,57.1,,ingest,,single vintage,global,
+foundation_description,"Foundation type in the source's own words or codes (e.g. slab, crawl space, full basement). Kept as the county defines it; curate translates it into foundation_type",,categorical,first,56.1,,ingest,,single vintage,global,
+dwelling_type_description,"Dwelling or unit type in the source's own words or codes (e.g. standard, end unit, garden condo, mobile home, parking space). Kept as the county defines it; curate translates it into occupancy and attachment indicators",,categorical,first,68.1,,ingest,,single vintage,global,
+transaction_year_end,Year a use-rights contract (e.g. a PES agreement) ended; missing while it runs,,float,first,,transaction,ingest,,series,global,T-24
+price_real,Transaction price re-expressed in base-year currency with a consumer price index; the base year and currency are stated by the recipe that wrote it (deflate_values),,float,first,,transaction,harmonize,,series,global,T-19
+price_real_per_ha_log,Natural log of price_real per hectare of the transacted polygon,,float,mean,,transaction,curate,,series,global,T-20
+price_period,Period a price refers to: total (a lump sum) or year (a recurring payment),,categorical,first,,transaction,ingest,,series,global,T-24
+area_ha_nominal,"Area as stated in the transaction record, as opposed to area_ha measured from the polygon",ha,float,sum,,transaction,ingest,,series,global,T-23
+area_ratio,Ratio of stated to measured area (area_ha_nominal / area_ha); a sanity check on the polygon a record was joined to,,float,mean,,transaction,curate,,series,global,T-23
+source_list,Semicolon-separated list of the agencies or documents a compiled record was assembled from,,string,first,,transaction,ingest,,series,global,T-23
+exclude,"Analyst flag (1) marking a record to leave out of every analysis, with the reason in the source's own notes",,float,first,,transaction,ingest,,series,global,T-23
+exclude_area,Analyst flag (1) marking a record whose polygon area disagrees with its stated area beyond tolerance,,float,first,,transaction,ingest,,series,global,T-23
+funding_type,Who funds a use-rights contract: public or private,,categorical,first,,transaction,ingest,,series,global,T-24
+program_dropped,Whether a use-rights contract ended by the participant leaving the program (1) rather than running to term (0),,float,first,,transaction,ingest,,series,global,T-24
+geometry_source_file,Name of the spatial source a compiled record's polygon was taken from,,string,first,,transaction,ingest,,series,global,
+subregion_id,"Identifier of a sub-national planning subregion the entity lies in (e.g. a regional environmental authority's subregions), assigned by link_geographic_ids from a reference polygon layer",,string,first,,,harmonize,,constant,global,P-64
+travel_time_nelson,"Travel time to the nearest city of 50,000 or more, Nelson et al. 2019 surface",min,float,mean,,,enrich,,single vintage,global,P-28
+travel_time_weiss,"Travel time to the nearest city, Weiss et al. 2018 accessibility surface",min,float,mean,,,enrich,,single vintage,global,P-29
+built_share,Share of the polygon classified as built-up in the named source raster,fraction (0-1),float,mean,,,enrich,,single vintage,global,P-75
+road_distance_osm,Distance to the nearest OpenStreetMap road,m,float,mean,,,enrich,,single vintage,global,P-31
+road_distance_groads,Distance to the nearest gROADS road,m,float,mean,,,enrich,,single vintage,global,P-31
+road_distance,Distance to the nearest road in a regional road layer named by the recipe,m,float,mean,,,enrich,,single vintage,global,P-31
+stream_distance,Distance to the nearest stream or water body in a regional water layer named by the recipe,m,float,mean,,,enrich,,constant,global,P-32
+lights_dmsp,DMSP-OLS stable nighttime lights (digital number),,float,mean,,,enrich,,single vintage,global,P-76
+biomass_aboveground,Aboveground woody biomass density,Mg/ha,float,mean,,,enrich,,single vintage,global,P-77
+tree_cover_share,Share of the polygon under tree cover in the named source raster,fraction (0-1),float,mean,,,enrich,,single vintage,global,P-78
+agricultural_rent,Modelled agricultural land rent per square kilometre,,float,mean,,,enrich,,single vintage,global,P-79
+protected_strict_share,Share of the polygon inside strictly protected areas (the categories are named by the recipe),fraction (0-1),float,mean,,,enrich,,series,global,P-73
+protected_share,Share of the polygon inside any protected area of the named registry,fraction (0-1),float,mean,,,enrich,,series,global,P-72
+protected_area_id,Identifier of the protected area covering the largest share of the polygon,,string,first,,,enrich,,series,global,P-72
+protected_area_year,"Year a protected area took effect: its declaration, or, where the source states only a later date (RUNAP's registration), that later year as an upper bound",,float,min,,,ingest,,series,global,
+indigenous_reserve_share,Share of the polygon inside formally constituted indigenous reserves (resguardos) of the named source,fraction (0-1),float,mean,,,enrich,,series,CO,
+indigenous_reserve_year,"Year an indigenous reserve (resguardo) was constituted, or, where the source states only its latest administrative act, that act's year as an upper bound",,float,min,,,ingest,,series,CO,
+population_density,Resident population per square kilometre of the containing admin unit,per km2,float,mean,,,enrich,,series,global,AD-08
+displaced_share,Persons forcibly displaced from the containing admin unit as a share of its resident population,fraction,float,mean,,,enrich,,series,global,AD-09
+transaction_group_id,Identifier shared by the records of one transaction that the source split across several polygons (e.g. a multi-parcel purchase recorded per parcel),,string,first,,transaction,ingest,,series,global,
+admin2_name,Name of the containing admin level 2 unit as written by the source,,string,first,,,ingest,,single vintage,global,
+structure_value_adjusted,"structure_value moved from the roll's appraisal date to a common year with a published county house price index; the common year is stated in the delivery's notice",USD,float,sum,22.1,building,curate,,single vintage,US,PR-05;B-07
+appraisal_year,"Year of the appraisal date a county roll's values reflect (its latest revaluation effective on or before the roll year)",,float,first,22.2,,curate,,single vintage,US,PR-05
+index_year,Year an index value refers to,,float,first,,,ingest,,series,global,AD-02
+land_value_region_id,"Core-based land-value region an entity lies in: PLACES lab regions grown from high-value cores (CBSA centers, resorts, secondary cities) over the 2010 land value gradient, meeting at its local minima",,string,first,,,ingest,,constant,US,AD-04
+land_value_region_type,"Kind of core that defines the land-value region: metro, micro (CBSA centers), city (secondary city) or rec (resort)",,categorical,first,,,ingest,,constant,US,
+distance_to_land_value_core_km,Straight-line distance from an entity's centroid to the core of its land-value region,km,float,mean,,,enrich,,constant,US,
+land_value_per_ha_log_2010,"Estimated 2010 land value at an entity's centroid, natural log of 2017 USD per hectare (Nolte 2020, PNAS; model on vacant and non-vacant sales)",,float,mean,,,enrich,,single vintage,US,
+structure_value_full,"NSI's replacement cost new of the structure (fullrep), at NSI's August 2025 prices, without depreciation; evidence for replacement_cost, never mixed into structure_value",USD,float,sum,,building,ingest,,single vintage,US,
+depreciated_replacement_cost,"Depreciated replacement cost of the building on NSI's basis (national cost curves, a tract income term, depreciation by age) at August 2025 prices: NSI's val_struct, imputed where NSI has no point; a different measure from structure_value (market value) and not interchangeable with it",USD,float,sum,22.2,building,curate,,single vintage,US,B-09
+replacement_cost,"Replacement cost new of the building on NSI's basis (national cost curves, a tract income term, no depreciation) at August 2025 prices: NSI's fullrep, imputed where NSI has no point; what rebuilding would cost, a different measure from structure_value (market value)",USD,float,sum,22.3,building,curate,,single vintage,US,B-08;B-10
+structure_value_zero_reason,"Why structure_value is 0, set only there: secondary (a shed or garage valued with the main house), personal_property (a manufactured home off the real-property roll), exempt, included_elsewhere (another building of the lot holds its roll value), not_on_roll (a house the footprint and NSI or the roll's record show on a lot the roll calls vacant, often removed since the footprint was drawn) or no_value (the roll's statement about the building)",,categorical,first,22.4,building,curate,,single vintage,global,B-20;S-07
+improvement_value_parcel_whole,"The parcel's whole recorded improvement value, before it is shared among the parcel's buildings",USD,float,first,,building,curate,,single vintage,global,
+land_value_parcel_whole,"The parcel's whole recorded land value, as the roll states it for the lot",USD,float,first,,building,curate,,single vintage,global,
+improvement_value_imputed_parcel_whole,"The parcel's whole improvement value as structure_value is apportioned from it (the roll's figure, or its total less an estimated land value), before it is shared among the parcel's buildings",USD,float,first,,building,curate,,single vintage,global,
+land_value_imputed_parcel_whole,"The parcel's whole land value as land_value is apportioned from it (the roll's figure or an estimate), for the lot",USD,float,first,,building,curate,,single vintage,global,
+n_dwellings_parcel_whole,"The parcel's whole dwelling count as the curated parcel states it, before it is shared among the parcel's buildings",,float,first,,building,curate,,single vintage,global,
+n_dwellings_preliminary,"A dwelling count before the step that decides n_dwellings, never a curated value: on a building, the count the evidence lanes chose before its class was decided; on a lot in the parcel geospine, the parcel layer's own count",,float,sum,,,harmonize,,single vintage,global,
+section_keyword_class,"Number of sections (single-wide 1, double-wide 2, triple-wide 3) that the assessor's own use description states for a manufactured home, where it states one",,string,first,,building,curate,,single vintage,global,
+habitable_size_ratio,"Footprint area divided by a size typical of a home in the county (half the mean area of NSI's manufactured homes there, at least 25 m2): at 1.0 or above, large enough to be lived in rather than a shed",,float,first,,building,curate,,single vintage,US,
+use_group_combined_labeled,"The roll's use description as text, without the raw use codes some rolls give instead; the column the assessor-keyword rules read",,string,join_nonnull,,,curate,,single vintage,global,
+area_intersection_m2,"Area in m2 where the footprint overlaps the linked entity",m2,float,first,,,harmonize,,single vintage,global,
+overlap_fraction,"Share of the footprint's area that lies on the linked entity",,float,first,,,harmonize,,single vintage,global,
+year_built_block_median,"Year built as NSI assigns it: the median year of the Census block the point lies in, not a record of the building",,float,first,,building,harmonize,,single vintage,US,
+source,"The record's own source field, as the source states it (for NSI, the database the point was built from)",,string,first,,,harmonize,,single vintage,global,
+occupancy_statement,"The roll's own occupancy class where it names Single-Family or Multi-Family, else missing: the roll's statement that the building is site-built, read by the Manufactured Home vote's shape guard, kept apart so a county whose roll states no building type can withdraw it alone",,string,first,,building,curate,,single vintage,global,

@@ -23,7 +23,9 @@ changes included, and keeps the changed files the job depends on:
 
 Nearly every merge edits the registry, which every stage reads, so a
 registry change counts for a job only when a changed row names a
-column of the job's output or inputs (`job_changes`).
+column of the job's output or inputs (`job_changes`). The registry's
+needs-register columns (time_class, scope, need) are read by no step
+and never count.
 
 A change can also be cleared by a sample rerun (`--verify N`): N units
 of each listed (stage, recipe) group rerun in place with
@@ -69,6 +71,7 @@ from functools import cache
 from pathlib import Path
 
 import openplaces
+from openplaces.core.attribute_registry import DESCRIPTIVE_COLUMNS
 from openplaces.core.constants import RECIPE_STAGES
 from openplaces.flow.dag import STAGES, node_key, rule_name
 
@@ -339,7 +342,11 @@ def _registry_rows(text: str) -> tuple[tuple, dict] | None:
     rows = list(csv.reader(io.StringIO(text)))
     if not rows:
         return None
-    return tuple(rows[0]), {row[0]: tuple(row) for row in rows[1:] if row}
+    # The needs-register columns are read by no step, so they are left
+    # out: adding them, or editing one, changes no job's output.
+    keep = [i for i, c in enumerate(rows[0]) if c not in DESCRIPTIVE_COLUMNS]
+    rows = [tuple(row[i] if i < len(row) else '' for i in keep) for row in rows]
+    return rows[0], {row[0]: row for row in rows[1:] if any(row)}
 
 
 @cache
