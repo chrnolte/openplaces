@@ -599,6 +599,10 @@ def park_value_factor(
     :func:`measure_park_factor` returns the same factor with the homes
     and counties it rests on.
 
+    The factor is fit on the drawn fill values it is then applied to,
+    so the typical filled park home matches the typical listed one on
+    the roll; fit on the model's expected values it would be lower.
+
     The factor has known weak points:
 
     - The value model for manufactured homes learns only from single
@@ -606,15 +610,30 @@ def park_value_factor(
     - The value of every manufactured home in a park is the model's
       value times one factor per region, also where the roll lists a
       value.
-    - The factor is the middle ratio of roll value to model value over
+    - The factor is the middle ratio of roll value to filled value over
       park homes the assessors list. Those homes are mostly rentals
       owned by the park, while most park homes are owner-occupied on a
       rented lot and were never compared.
     - One factor per region hides differences between counties.
     - It was tested in eastern North Carolina only.
 
+    The out-of-sample test that motivated the factor compared roll
+    values with the model's expected values; the factor has been fit on
+    drawn values since v0.5 (2026-10-24), so this figure does not
+    describe what ships.
+
     Measured 2026-10-18 on cheer-eastern-nc: median 0.531 over 14,421 homes in
     26 counties, middle half 0.378 to 0.723; rental clusters of 2-4 homes 0.942.
+
+    The same fit measured both ways, on a v0.8 capture with the park
+    flag joined from the cached bundle (hence not the shipped v0.8
+    factor of 0.607):
+
+    Measured 2026-11-27 on cheer-eastern-nc: 0.625 against drawn values,
+    0.556 against expected values, over 15,306 listed park homes in 26 counties.
+
+    Measured 2026-11-27 on cheer-eastern-nc: standard deviation 0.009 over
+    20 redraws of the fill values.
     """
     return measure_park_factor(observed, predicted, county, min_homes)[0]
 
@@ -1955,8 +1974,11 @@ class Imputer:
 
         *current* holds structure values on the common-year scale, the
         filled ones included. The factor compares the roll values of
-        park homes the roll lists with the model's prediction for them,
-        then applies to every filled home in a park.
+        park homes the roll lists with their drawn fill values in
+        *current*, then applies to every filled home in a park. It is
+        fit on the drawn fill values it is then applied to, so the
+        typical filled park home matches the typical listed one; fit on
+        the model's expected values it would be lower.
         """
         frame = self.frame
         is_mh = applies_to(MANUFACTURED_VALUE, frame)
