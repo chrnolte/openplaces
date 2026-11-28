@@ -121,6 +121,7 @@ def test_a_secondary_building_other_than_the_largest_has_no_dwellings():
     )
     assert out.loc['shed', 'n_dwellings'] == 0
     assert _imputed(out.loc['shed', 'n_dwellings_source'])
+    assert out.loc['shed', 'n_dwellings_source'] == 'imputed from occupancy type'
     # The largest building keeps today's count, Secondary or not: which
     # building is the house there is open (question 5).
     assert out.loc['barn', 'n_dwellings'] == 2
@@ -168,9 +169,7 @@ def test_the_largest_secondary_building_on_a_guarded_lot(lot_class, guarded):
     assert out.loc['small', 'n_dwellings'] == 0
     if guarded:
         assert out.loc['big', 'n_dwellings'] == 0
-        assert out.loc['big', 'n_dwellings_source'] == (
-            'secondary_nonresidential_lot+imputed'
-        )
+        assert out.loc['big', 'n_dwellings_source'] == 'imputed from occupancy type'
         assert _imputed(out.loc['big', 'n_dwellings_source'])
     else:
         assert out.loc['big', 'n_dwellings'] == 2
@@ -217,6 +216,7 @@ def test_a_single_family_house_with_a_roll_share_of_two_counts_one():
     )
     assert out.loc['share', 'n_dwellings'] == 1
     assert _imputed(out.loc['share', 'n_dwellings_source'])
+    assert out.loc['share', 'n_dwellings_source'] == 'imputed from occupancy type'
     # The roll's share stays where it was, as evidence.
     assert out.loc['share', 'n_dwellings_preliminary'] == 2.4
     # A share that ships as 1, a count from address points (not ruled)

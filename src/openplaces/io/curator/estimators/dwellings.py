@@ -7,14 +7,14 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from openplaces.core.provenance import ImputationMethod
 from openplaces.io.curator import CurateState, _register
 
-#: Tokens of the counts this step sets from the class, not from a
-#: source. Each is written with the imputed marker.
-SECONDARY_TOKEN = 'secondary'
-SINGLE_FAMILY_TOKEN = 'single_family'
-#: The largest building of a guarded lot, kept Secondary with 0.
-GUARD_TOKEN = 'secondary_nonresidential_lot'
+#: The method of the counts this step sets from the class, not from a
+#: source: one rule on the class column, whose label names that
+#: column (`imputed from occupancy type`). The three rules share it;
+#: the verbose counts tell them apart.
+CLASS_RULE = ImputationMethod.COLUMN_RULE
 
 
 def _has_token(tokens: pd.Series, token: str) -> pd.Series:
@@ -95,7 +95,9 @@ def decide_dwellings(
        share and rounds to 2 or more has 1 dwelling, marked imputed.
        The roll's share stays in its own column as evidence.
 
-    Every other row keeps its preliminary count and its token.
+    Every other row keeps its preliminary count and its token. Rules 2
+    and 3 label their cells by the column they read, `imputed from
+    occupancy type` for the default *class_column*.
 
     Parameters
     ----------
@@ -208,9 +210,12 @@ def decide_dwellings(
     side = source_column(output)
     curated[side] = tokens.copy()
     record_source(curated, output, stated_zero, roll_token)
-    record_source(curated, output, secondary, mark_imputed(SECONDARY_TOKEN))
-    record_source(curated, output, guarded, mark_imputed(GUARD_TOKEN))
-    record_source(curated, output, single, mark_imputed(SINGLE_FAMILY_TOKEN))
+    record_source(
+        curated,
+        output,
+        secondary | guarded | single,
+        mark_imputed(None, CLASS_RULE, column=class_column),
+    )
     state.curated = curated
 
     if state.verbose:

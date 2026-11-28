@@ -17,32 +17,47 @@ from openplaces.table import summarize_conflicts
 def _source_token(col: str, default: str | None = None) -> str:
     """Return the provenance token for *col*: its source suffix, or *default*.
 
-    An imputed-evidence column (e.g. ``land_value_imputed_parcel``) would
-    otherwise have its ``_imputed`` marker swallowed by the registered
-    ``_parcel`` suffix strip, losing the real/imputed distinction in the
-    provenance sidecar. A column with no provenance suffix at all (e.g. a
-    bare canonical name like ``structure_value``) falls back to *default*
-    when given, else to *col* itself.
-
-    The ``_imputed`` branch is a **coarse, name-based** guess, and it
-    over-marks: a column such as ``land_value_imputed`` is a passthrough of
-    the source's real value on most rows and an estimate only on the rest
-    (see :func:`~openplaces.io.curator.land_value.impute_land_value`), so
-    labeling every row from the column's *name* marks assessed values as
-    imputed. Where the column carries a real per-row ``{col}_source``
-    sidecar, callers write that over this token afterwards
-    (:func:`~openplaces.io.curator.provenance.record_sources`) and the guess
-    never survives. No shipping recipe currently reaches this branch; prefer
-    propagating the sidecar to relying on it.
+    A column with no provenance suffix at all (e.g. a bare canonical name
+    like ``structure_value``) falls back to *default* when given, else to
+    *col* itself. An imputed-evidence column (``land_value_imputed_parcel``)
+    has no single token: :func:`pick_first_value` carries its own per-row
+    sidecar instead (:func:`_imputed_column_tokens`).
     """
     from openplaces.io.curator.formatters import _split_source
 
-    if '_imputed' in col:
-        return 'imputed'
     token = _split_source(col)[1]
     if token is not None:
         return token
     return col if default is None else default
+
+
+def _imputed_column_tokens(curated, col: str) -> pd.Series:
+    """The per-row tokens of an imputed-evidence column *col*.
+
+    A column such as ``land_value_imputed`` is a passthrough of the
+    source's real value on most rows and an estimate only on the rest
+    (see :func:`~openplaces.io.curator.land_value.impute_land_value`), so
+    only its own ``{col}_source`` sidecar says which rows were filled and
+    how. Its *name* says neither: a token read from the name marked
+    assessed values imputed, and named no method. No shipping recipe
+    lists such a column in a priority.
+
+    Raises
+    ------
+    ValueError
+        If *col* has no sidecar.
+    """
+    from openplaces.io.curator.provenance import source_column
+
+    side = source_column(col)
+    if side not in curated.columns:
+        raise ValueError(
+            f'pick_first_value: {col!r} holds estimates but has no {side!r}, '
+            'so the rows it supplies cannot say whether, or how, they were '
+            'filled. Carry the sidecar onto the frame, or list a column '
+            'that has one.'
+        )
+    return curated[side].astype(object)
 
 
 @_register(
@@ -83,7 +98,7 @@ def pick_first_value(
         assessor roll's year_built of 1 or 1000 meaning "unknown"), and
         provenance credits the source that actually supplied the value.
     """
-    from openplaces.io.curator.provenance import record_source
+    from openplaces.io.curator.provenance import record_source, record_sources
 
     curated = state.curated
     for feature, source_cols in priority.items():
@@ -104,7 +119,17 @@ def pick_first_value(
         winning = notnull.idxmax(axis=1)
         for col in cols:
             mask = has_value & winning.eq(col)
-            if mask.any():
+            if not mask.any():
+                continue
+            if '_imputed' in col:
+                record_sources(
+                    curated,
+                    feature,
+                    _imputed_column_tokens(curated, col),
+                    mask=mask,
+                    clear_missing=True,
+                )
+            else:
                 record_source(curated, feature, mask, _source_token(col))
     state.curated = curated
     return state

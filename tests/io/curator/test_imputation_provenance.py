@@ -52,8 +52,12 @@ class TestVocabulary:
 
     @pytest.mark.parametrize('empty', [None, pd.NA, ''])
     def test_derived_value_with_no_known_route_still_reports_derived(self, empty):
-        # Better a bare 'imputed' than a null that reads as "not decided".
-        assert mark_imputed(empty) == 'imputed'
+        # Better the method alone than a null that reads as "not
+        # decided"; the bare marker, which says nothing of how, is
+        # never written (M9 a, 2026-11-27).
+        assert mark_imputed(empty, 'class_lookup') == 'imputed from class'
+        with pytest.raises(ValueError):
+            mark_imputed(empty)
 
     def test_marker_is_matched_as_a_whole_part_not_a_substring(self):
         # A source legitimately named 'imputed_rates' is an original source.
@@ -182,6 +186,52 @@ class TestApportionmentPropagation:
         )
         assert is_imputed(out['structure_value_source']).loc['F1']
 
+    def test_the_estimated_contributors_method_is_named(self, monkeypatch, tmp_path):
+        # As above, with P2's token naming its method: F1's token keeps
+        # P1's route and says how P2's share was estimated. The value
+        # is the same whatever the tokens say.
+        footprints = self._footprints(['P1'], ['F1'])
+        sidecar = pd.DataFrame(
+            {
+                'footprint_id': ['F1', 'F1'],
+                'parcel_id': ['P1', 'P2'],
+                'area_intersection_m2': [300.0, 100.0],
+                'link': ['ok', 'ok'],
+            }
+        )
+        values = [100000.0, 200000.0]
+
+        def ref(second):
+            return pd.DataFrame(
+                {
+                    'parcel_id': ['P1', 'P2'],
+                    'improvement_value_imputed': values,
+                    'improvement_value_imputed_source': ['improvement_value', second],
+                }
+            )
+
+        new = self._apportion(
+            monkeypatch,
+            tmp_path,
+            footprints.copy(),
+            sidecar,
+            ref('imputed from area rate (peers by use)'),
+        )
+        old = self._apportion(
+            monkeypatch,
+            tmp_path,
+            footprints.copy(),
+            sidecar,
+            ref('_is_residential+imputed'),
+        )
+        assert new.loc['F1', 'structure_value_source'] == (
+            'imputed from area rate (improvement_value, via parcel)'
+        )
+        assert old.loc['F1', 'structure_value_source'] == (
+            'parcel.improvement_value+imputed'
+        )
+        assert new.loc['F1', 'structure_value'] == old.loc['F1', 'structure_value']
+
     def test_a_sub_threshold_sliver_does_not_contaminate_the_token(
         self, monkeypatch, tmp_path
     ):
@@ -247,7 +297,7 @@ class TestGroupStatisticImputer:
         ).curated
 
         assert out.loc[0, 'group_parcel'] == 'RES1'
-        assert out.loc[0, 'group_parcel_source'] == 'group_statistic+imputed'
+        assert out.loc[0, 'group_parcel_source'] == 'imputed from group value'
         assert is_imputed(out['group_parcel_source']).iloc[0]
         # Row 2's cohort had nothing to learn from: no value, no token.
         assert pd.isna(out.loc[2, 'group_parcel_source'])

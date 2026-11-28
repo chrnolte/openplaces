@@ -113,9 +113,9 @@ which building is the house there is open
 exception is a lot whose class is one of the recipe's `guard_classes`
 (Vacant, Mostly Vacant, Retail, Commercial, Office, Industrial,
 Institutional, Recreation): no building there is the house, so its
-largest Secondary building stays Secondary and has 0 dwellings, token
-`secondary_nonresidential_lot+imputed`. A lot without a class is not
-guarded.
+largest Secondary building stays Secondary and has 0 dwellings, labeled
+`imputed from occupancy type` as the other class rules are. A lot
+without a class is not guarded.
 Measured 2026-11-22 on US-TX-LAV: simulated on the stored curate, the guard reaches 119 lots, changes 43 buildings and removes 13 dwellings.
 Measured 2026-11-22 on US-MA-SOM: simulated on the stored curate of 2026-10-31 with the stated-zero rule off, 2,292 secondary buildings changed to 0 (225 dwellings), 1 house set to 1, 39,113 dwellings to 38,887.
 
@@ -228,7 +228,8 @@ Steps are organized by the nature of the transformation:
   drawn piece stands on the account's lots; a parcel-shaped stand-in
   never weighs), by lot area where no lot has any; a stated total in
   proportion to each lot's parts,
-  the sum of the parts where none is stated (marked imputed). A value
+  the sum of the parts where none is stated (labeled
+  `imputed from account total (<parts' sources>)`). A value
   the account does not state, which the parcel layer repeats on each
   of its lots, is taken once and divided over the lots where the
   layer states it (`layer_columns`). It replaces every cell a stating
@@ -418,15 +419,46 @@ aggregates may leave memory: permit modes per footprint are restricted
 row-level data.
 
 `provenance.py` carries one invariant worth knowing before writing any step
-that produces a value: **a cell openplaces itself filled must say so**, by
-carrying the `imputed` marker in its `{col}_source`. Tokens are therefore
-composite, joined by `+` (`parcel+imputed`, and the harmonize stage's
-`parcel+usaddress`) — never assume a token equals a bare source name.
-`mark_imputed` is the only place the marker is written and `is_imputed` the
-only place it is read (it matches whole `+`-separated parts, so a source named
-`imputed_rates` is not swept up); `record_sources` writes a per-row token
-series, which is what a step carrying an upstream sidecar forward needs rather
-than `record_source`'s one-token-per-mask.
+that produces a value: **a cell openplaces itself filled must say so, and
+how**, in its `{col}_source`, in plain words (maintainer, 2026-11-27):
+`imputed from <phrase>` or `imputed from <phrase> (<source>, <detail>, via
+<lane>, open values only)`. The phrase names the method; the bracket names
+the source where there is one, the peer group a rate was learned on, the
+entity the value was carried through, and whether it was learned from open
+values only. A source the phrase already says is left out (`imputed from
+zip`, not `(zipcodes)`). Every method, its phrase and its one-line
+definition are one list, `core.provenance.IMPUTATION_METHODS`
+(`describe_imputation_methods` returns label and definition for pages).
+`mark_imputed(route, method)` is the only writer of the word: it refuses a
+method outside the list and never writes the word alone. `is_imputed`,
+`read_label` (methods, sources, lanes, open) and `is_carried_through`
+(`startswith('parcel')` for both forms) are the readers; never parse a
+label yourself. Labels of observed values are unchanged (`fldor`,
+`parcel.massgis`, `nsi/fema/parcel`), and `+` still joins whole labels in a
+union of rows. Files curated or exported before 2026-11-27 carry the
+earlier form (`fldor+imputed`, `<version>+open+imputed`); the readers take
+both. The delivery's building imputation writes `imputed from model
+(<version>, open values only)`. `record_source(...,
+method=)` and `record_sources(..., method=)` write a label; `record_sources`
+writes a per-row series, which is what a step carrying an upstream sidecar
+forward needs rather than `record_source`'s one-label-per-mask.
+
+| label | method | written by |
+|---|---|---|
+| `imputed from class` | `class_lookup` | `impute_n_dwellings` |
+| `imputed from group value`, `imputed from manual correction` | `group_statistic`, `override` | `impute_from_group_statistic` |
+| `imputed from area rate (peers by ...)`, `imputed from value share (peers by ...)`, `imputed from total minus improvement`, `imputed from total minus land` | `area_rate`, `value_share`, `total_minus_*` | `impute_land_value` |
+| `imputed from account total (<sources>)` | `sum_of_parts` | `divide_account_values` |
+| `imputed from different year (fldor)` | `other_year` | `join_temporal_snapshot` |
+| `imputed from next year (fldor)` | `next_year` | `take_next_roll_when_built` |
+| `imputed from zip` | `place_lookup` | `impute_postal_city` (harmonize) |
+| `imputed from <column>`: `imputed from occupancy type` for all three class rules (Secondary below the lot's largest, largest Secondary on a guarded lot, Single-Family share of 2 or more) | `column_rule` (with the column read) | `decide_dwellings` |
+| `imputed from model (<version>, open values only)` | `model` | delivery imputation (`io/building_imputation.py`); open to connectors |
+
+A value apportioned from a parcel to its buildings carries the methods of
+every estimated lot it drew on (`imputed from area rate (massgis, via
+parcel)`). `pick_first_value` carries an `_imputed` column's own sidecar
+and raises where it has none.
 
 **The marker means openplaces filled the cell, not that the number is
 modeled.** A value read from a dataset keeps that dataset's name even when the

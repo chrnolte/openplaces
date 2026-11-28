@@ -249,7 +249,7 @@ def test_impute_records_imputed_token():
     df = pd.DataFrame({'occupancy_type': ['Manufactured Home'], 'n_dwellings': [None]})
     out = impute_n_dwellings(_state(df)).curated
     assert out['n_dwellings'].iloc[0] == 1.0
-    assert out['n_dwellings_source'].iloc[0] == 'imputed'
+    assert out['n_dwellings_source'].iloc[0] == 'imputed from class'
 
 
 def test_impute_records_evidence_source(monkeypatch):

@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from openplaces.core.provenance import read_label
 from openplaces.core.schema import AdminId
 from openplaces.io.curator import CurateState
 from openplaces.io.curator.evidence import _apportioned_sources
@@ -112,7 +113,8 @@ def test_a_restricted_donor_is_never_used():
 def test_an_open_estimate_carries_the_open_token_and_survives_redaction():
     result = _impute(_rows(DONORS + CANDIDATES), open_only=True)
     token = result.loc['open_candidate', 'land_value_imputed_source']
-    assert token.split('+')[-2:] == [redaction.OPEN, 'imputed']
+    assert token.endswith(', open values only)')
+    assert read_label(token).open
 
     frame = pd.DataFrame(result)
     frame['admin3_id'] = UNIT
@@ -185,4 +187,39 @@ def test_the_open_token_survives_apportionment_only_when_every_estimate_is_open(
     assert tokens.tolist() == [
         'parcel.city__is_residential+open+imputed',
         'parcel.city__is_residential+imputed',
+    ]
+
+
+def test_the_open_label_survives_apportionment_in_words():
+    # As above, with labels in words: the lane goes into the bracket.
+    pairs = pd.DataFrame(
+        {
+            'footprint_id': ['f1', 'f2', 'f2'],
+            'parcel_id': ['p1', 'p1', 'p2'],
+            'area_intersection_m2': [5.0, 9.0, 1.0],
+        }
+    )
+    ref = pd.DataFrame(
+        {
+            'parcel_id': ['p1', 'p2'],
+            'improvement_value_imputed': [10.0, 20.0],
+            'improvement_value_imputed_source': [
+                'imputed from area rate (peers by city, open values only)',
+                'imputed from value share (peers by city)',
+            ],
+        }
+    )
+    index = pd.Index(['f1', 'f2'], name='footprint_id')
+    tokens = _apportioned_sources(
+        pairs,
+        ref,
+        'parcel_id',
+        ['improvement_value_imputed'],
+        'footprint_id',
+        index,
+    )['improvement_value_imputed']
+
+    assert tokens.tolist() == [
+        'imputed from area rate (peers by city, via parcel, open values only)',
+        'imputed from area rate and value share (peers by city, via parcel)',
     ]

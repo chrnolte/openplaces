@@ -190,11 +190,15 @@ def _apportioned_sources(
     reference's value was derived, because a sum containing one estimated
     dollar is itself an estimate. Erring toward marking is the safe
     direction: a value wrongly called original is a false claim, a value
-    wrongly called derived is only a lost guarantee.
+    wrongly called derived is only a lost guarantee. The marked label
+    names the method of every derived reference the entity drew on,
+    so an entity whose dominant reference was read, and another one
+    estimated, still says how: `imputed from area rate (massgis, via
+    parcel)`. An observed value keeps `parcel.<source>`.
 
-    The open marker (an estimate learned only from values a public
+    Open values only (an estimate learned only from values a public
     bundle may carry, `impute_land_value`'s *open_only*) is kept only
-    where **every** contributing reference that was derived carries it,
+    where **every** contributing reference that was derived says it,
     and added where they all do: one estimate learned from restricted
     values makes the sum one too.
 
@@ -212,7 +216,7 @@ def _apportioned_sources(
         Per-entity token for every *ref_cols* entry that has a sidecar on
         *ref*, aligned to *index*. Columns with no sidecar are absent.
     """
-    from openplaces.io.curator.provenance import is_imputed, mark_imputed, source_column
+    from openplaces.io.curator.provenance import is_imputed, source_column
 
     sides = {col: source_column(col) for col in ref_cols}
     sides = {col: side for col, side in sides.items() if side in ref.columns}
@@ -252,13 +256,14 @@ def _apportioned_sources(
             .fillna(first_known.reindex(index))
         )
         # Record the entity-crossing hop the same way geometry_source
-        # does (`parcel.pamlicocounty`): the token names the lane and
+        # does (`parcel.pamlicocounty`): the label names the lane and
         # the dataset it carried, so `parcel.floridagio` and the flat
         # `parcel` fallback read as one lane instead of two vocabularies
-        # in one column. The `+imputed` marker splits on `+`, so the dot
-        # is invisible to is_imputed. Each token is mapped once per
-        # distinct value (map_distinct): an entity column holds a
-        # handful of tokens, and a call per entity cost seconds.
+        # in one column. A filled cell's label says it in its bracket
+        # instead (`via parcel`, _cross_labels). Each label is mapped
+        # once per distinct value (map_distinct): an entity column holds
+        # a handful of labels, and a call per entity cost seconds.
+        raw = tokens
         tokens = map_distinct(
             tokens,
             lambda t: t if pd.isna(t) or str(t).startswith(lane) else f'{lane}.{t}',
@@ -267,24 +272,144 @@ def _apportioned_sources(
         contributed = is_imputed(pair_tokens)
         closed = contributed & ~_has_open_marker(pair_tokens)
 
-        def _by_entity(flags):
-            return (
-                pd.Series(flags.to_numpy())
-                .groupby(pairs[spine_id_col].to_numpy())
-                .any()
-                .reindex(index)
-                .fillna(False)
-                .astype(bool)
-            )
-
-        any_imputed = _by_entity(contributed)
-        any_closed = _by_entity(closed)
-        tokens = tokens.where(~any_imputed, map_distinct(tokens, _strip_open_marker))
-        marked = map_distinct(tokens, mark_imputed)
-        out[col] = tokens.where(
-            ~any_imputed,
-            marked.where(any_closed, map_distinct(marked, _with_open_marker)),
+        # Per entity, in one grouping: whether any contributing lot was
+        # derived, whether any was derived from closed values, and each
+        # method a derived lot names, so a label whose dominant lot was
+        # read, not filled, still says how the estimated part was
+        # (`imputed from area rate (massgis, via parcel)`).
+        method_flags = _pair_method_flags(pair_tokens, contributed)
+        flags = pd.DataFrame(
+            {
+                '_imputed': contributed.to_numpy(),
+                '_closed': closed.to_numpy(),
+                **method_flags,
+            }
         )
+        by_entity = (
+            flags.groupby(pairs[spine_id_col].to_numpy())
+            .any()
+            .reindex(index)
+            .fillna(False)
+            .astype(bool)
+        )
+        any_imputed = by_entity['_imputed']
+        any_closed = by_entity['_closed']
+        methods = _joined_methods(by_entity[list(method_flags)])
+        out[col] = tokens.where(
+            ~any_imputed, _cross_labels(raw, methods, any_imputed, ~any_closed, lane)
+        )
+    return out
+
+
+def _pair_method_flags(pair_tokens, contributed) -> dict[str, np.ndarray]:
+    """Per pair, whether its derived lot's token names each method.
+
+    One boolean array per method that any derived lot names, in
+    vocabulary order; a lot curated before methods were named
+    (`<tier>+imputed`) names none. Decided once per distinct label.
+    """
+    from openplaces.core.provenance import ImputationMethod, find_imputation_methods
+
+    codes, uniques = pd.factorize(pd.Series(pair_tokens.to_numpy(), dtype=object))
+    named = [set(find_imputation_methods(t)) for t in uniques]
+    derived = contributed.to_numpy() & (codes >= 0)
+    flags = {}
+    for method in ImputationMethod:
+        has = np.array([str(method) in n for n in named] + [False], dtype=bool)
+        column = has[codes] & derived
+        if column.any():
+            flags[str(method)] = column
+    return flags
+
+
+def _joined_methods(present: pd.DataFrame) -> pd.Series:
+    """Each row's methods joined in column order, missing where none.
+
+    *present* holds one boolean column per method; rows sharing a set
+    of methods share one joined string.
+    """
+    from openplaces.core.provenance import TOKEN_SEPARATOR
+
+    if present.shape[1] == 0:
+        return pd.Series(pd.NA, index=present.index, dtype=object)
+    names = list(present.columns)
+    weights = np.left_shift(1, np.arange(len(names), dtype=np.int64))
+    keys = present.to_numpy(dtype=np.int64) @ weights
+    sets, inverse = np.unique(keys, return_inverse=True)
+    joined = np.array(
+        [
+            TOKEN_SEPARATOR.join(n for j, n in enumerate(names) if s >> j & 1) or pd.NA
+            for s in sets
+        ],
+        dtype=object,
+    )
+    return pd.Series(joined[inverse], index=present.index, dtype=object)
+
+
+def _cross_label(raw, names, is_open: bool, lane: str):
+    """The label of a value carried from a reference with a derived part.
+
+    *raw* is the dominant reference's own label, *names* the methods of
+    every derived reference drawn on (joined by `+`, or missing). The
+    result keeps *raw*'s source and details, names every method, says
+    the lane in its bracket and is open only where *is_open*:
+    `imputed from area rate (massgis, via parcel)`. Where no reference
+    names a method (all curated before methods were named), the earlier
+    form is kept: `parcel.<raw>+imputed`, `+open` before the marker.
+    """
+    from dataclasses import replace
+
+    from openplaces.core.provenance import TOKEN_SEPARATOR
+    from openplaces.io.curator.provenance import mark_imputed, read_label
+
+    read = read_label(raw)
+    extra = [] if pd.isna(names) else str(names).split(TOKEN_SEPARATOR)
+    methods = list(dict.fromkeys([*read.methods, *extra]))
+    if not methods:
+        token = raw if str(raw).startswith(lane) else f'{lane}.{raw}'
+        marked = mark_imputed(_strip_open_marker(token))
+        return _with_open_marker(marked) if is_open else marked
+    label = replace(
+        read,
+        open=False,
+        sources=tuple(s for s in read.sources if s != lane),
+        lanes=tuple(x for x in read.lanes if x != lane),
+    )
+    for method in methods:
+        label = mark_imputed(label, method, lane=lane, open_only=is_open)
+    return label
+
+
+def _cross_labels(raw, methods, rows, is_open, lane) -> pd.Series:
+    """`_cross_label` for each *rows* entity, each distinct case once.
+
+    Entities are keyed by the factorized codes of their reference's
+    label and methods and their open flag, not by a Python step per
+    entity. Rows outside *rows* are missing.
+    """
+    out = pd.Series(pd.NA, index=raw.index, dtype=object)
+    at = np.flatnonzero(rows.to_numpy())
+    if not len(at):
+        return out
+    raw_codes, raw_values = pd.factorize(raw.iloc[at].astype(object))
+    method_codes, method_values = pd.factorize(methods.iloc[at].astype(object))
+    opened = is_open.to_numpy()[at].astype(np.int64)
+    width = len(method_values) + 1
+    keys = ((raw_codes.astype(np.int64) + 1) * width + method_codes + 1) * 2 + opened
+    cases, inverse = np.unique(keys, return_inverse=True)
+    labels = []
+    for key in cases:
+        rest, flag = divmod(int(key), 2)
+        r, m = divmod(rest, width)
+        labels.append(
+            _cross_label(
+                raw_values[r - 1] if r else pd.NA,
+                method_values[m - 1] if m else pd.NA,
+                bool(flag),
+                lane,
+            )
+        )
+    out.iloc[at] = np.array(labels, dtype=object)[inverse]
     return out
 
 
@@ -295,14 +420,18 @@ def _token_parts(token) -> list[str]:
 
 
 def _has_open_marker(tokens) -> pd.Series:
-    """True where a token carries the open marker as a whole part."""
+    """True where a label says it was learned from open values only.
+
+    Reads both forms (`<tier>+open+imputed`, `... (open values only)`)
+    through `label_parts`.
+    """
+    from openplaces.core.provenance import label_parts
     from openplaces.io.delivery.redaction import OPEN
 
-    return pd.Series(
-        [OPEN in _token_parts(t) for t in pd.Series(tokens).astype(object)],
-        index=pd.Series(tokens).index,
-        dtype=bool,
-    )
+    # Once per distinct label: a pair table holds a handful of labels
+    # over a million rows.
+    series = pd.Series(tokens).astype(object)
+    return map_distinct(series, lambda t: OPEN in label_parts(t)).astype(bool)
 
 
 def _strip_open_marker(token):

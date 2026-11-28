@@ -240,7 +240,8 @@ def _token_functions():
     return [
         lambda t: t if pd.isna(t) or str(t).startswith(lane) else f'{lane}.{t}',
         _strip_open_marker,
-        mark_imputed,
+        # A method, since a missing token is never marked alone.
+        lambda t: mark_imputed(t, 'area_rate'),
         _with_open_marker,
     ]
 

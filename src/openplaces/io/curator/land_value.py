@@ -20,6 +20,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from openplaces.core.provenance import ImputationMethod, mark_imputed, mark_open
 from openplaces.io.curator import CurateState, _register
 
 _DEFAULT_RESIDENTIAL_CLASSES = [
@@ -63,16 +64,33 @@ def _incoming_source(curated, column: str) -> pd.Series:
     return pd.Series(column, index=curated.index, dtype=object)
 
 
-def _open_token(token: str) -> str:
-    """*token* with the open marker, as in `<tier>+open` (marked imputed
-    when written). The marker is the one delivery-time imputation writes
-    and `io.delivery.redaction` reads, so an estimate carrying it may
-    ship where the unit's restricted values are withheld."""
-    from openplaces.core.provenance import TOKEN_SEPARATOR
-    from openplaces.io.delivery.redaction import OPEN
+#: Peer-group columns in words, for a label's bracket, short enough to
+#: read in a table: `use` is residential or not, `class` the land use
+#: class. A column not listed reads as its name without underscores.
+_PEER_WORDS = {
+    'address_street': 'street',
+    'land_use_class': 'class',
+    '_is_residential': 'use',
+    '_size_band': 'lot size',
+    '_coverage_band': 'coverage',
+    'use_group_combined': 'use group',
+}
 
-    parts = str(token).split(TOKEN_SEPARATOR)
-    return token if OPEN in parts else f'{token}{TOKEN_SEPARATOR}{OPEN}'
+
+def _peer_words(tier_cols, other_classes: bool = False) -> str:
+    """The peer group of a tier, in words (`peers by street and city`).
+
+    *other_classes* says the peers are of other classes than the
+    record's (a class taken off the share learns from its neighbors):
+    `other-class peers by city and use`. Commas are left out, since
+    they separate the bracket's items.
+    """
+    words = [
+        _PEER_WORDS.get(c, ' '.join(c.replace('_', ' ').split())) for c in tier_cols
+    ]
+    joined = words[0] if len(words) == 1 else f'{" ".join(words[:-1])} and {words[-1]}'
+    head = 'other-class peers by' if other_classes else 'peers by'
+    return f'{head} {joined}'
 
 
 def _open_rows(state: CurateState, curated, columns) -> pd.Series:
@@ -572,12 +590,17 @@ class _TierLearner:
                 return None
         return pd.DataFrame(data, index=self.curated.index)
 
-    def learn(self, tiers, is_donor, donor_value, wanted, prefix=''):
+    def learn(
+        self, tiers, is_donor, donor_value, wanted, method=None, other_classes=False
+    ):
         """Estimate per wanted row from the first tier with enough donors.
 
-        *prefix* marks the tokens of an estimator whose tier names
-        another estimator also uses. Returns the estimate and the tier
-        token per row, missing where no tier reached the row.
+        Returns the estimate and the label per row, missing where no
+        tier reached the row. The label names *method* and, in words,
+        the peer group (`imputed from area rate (peers by street and
+        city)`); *other_classes* says the peers are of other classes
+        than the record's. Without *method* (a scoring run whose labels
+        are dropped) none is written.
         """
         curated = self.curated
         estimate = pd.Series(np.nan, index=curated.index)
@@ -605,14 +628,12 @@ class _TierLearner:
             )['_estimate']
             mapped.index = curated.index
 
-            token = (
-                '_'.join(tier_cols)
-                if tier_cols != [self.fallback_group_column]
-                else tier_cols[0]
-            )
             fill = still_needed & key_present & mapped.notna()
             estimate.loc[fill] = mapped.loc[fill]
-            tier_used.loc[fill] = prefix + token
+            if method is not None:
+                tier_used.loc[fill] = mark_imputed(
+                    None, method, detail=_peer_words(tier_cols, other_classes)
+                )
         return estimate, tier_used
 
 
@@ -707,6 +728,7 @@ def _estimate_by_rate(learner: _TierLearner, inputs: _Inputs, group_tiers):
         inputs.rate_donor,
         inputs.per_area,
         inputs.candidate & inputs.has_area,
+        method=ImputationMethod.AREA_RATE,
     )
     # rate * area is the value of the LOT, which is not the same
     # thing as the value of the parcel record when several records
@@ -750,7 +772,7 @@ def _estimate_by_share(
         clean_donor,
         inputs.land_share,
         inputs.candidate & ~in_share_class,
-        prefix='share_',
+        method=ImputationMethod.VALUE_SHARE,
     )
     # The candidate's improvement value already holds its land (that
     # is what makes it a candidate), and a recorded total equal to it
@@ -775,7 +797,11 @@ def _estimate_by_share(
         inputs.rate_donor & ~in_share_class,
         inputs.per_area,
         inputs.candidate & in_share_class & inputs.has_area,
-        prefix='share_class_',
+        # A per-area rate, not a share, learned from peers of other
+        # classes: the class was routed off the share onto its
+        # neighbors' rate.
+        method=ImputationMethod.AREA_RATE,
+        other_classes=True,
     )
     by_class = _share_of_lot(
         curated, class_rate * inputs.parcel_area.pow(inputs.exponent), improvement_value
@@ -805,17 +831,21 @@ def _write_outputs(
 ) -> pd.Series:
     """Write the two coalesced outputs and their provenance; return the
     mask of rows this step estimated. With *open_estimate*, every
-    estimate's token also carries the open marker (`_open_token`).
-    With *improvement_from_total*, a 0 improvement under a larger total
+    estimate's label also says it was learned from open values only
+    (`mark_open`), which `io.delivery.redaction` reads, so it may ship
+    where the unit's restricted values are withheld. With
+    *improvement_from_total*, a 0 improvement under a larger total
     takes the remainder."""
     from openplaces.io.curator.provenance import record_sources
 
-    recorded_token = 'total_minus_improvement'
-    recorded_improvement_token = 'total_minus_land'
+    # The arithmetic is the method itself, with no source in brackets
+    # (`imputed from total minus improvement`).
+    recorded_token = mark_imputed(None, ImputationMethod.TOTAL_MINUS_IMPROVEMENT)
+    recorded_improvement_token = mark_imputed(None, ImputationMethod.TOTAL_MINUS_LAND)
     if open_estimate:
-        tier_used = tier_used.map(_open_token, na_action='ignore')
-        recorded_token = _open_token(recorded_token)
-        recorded_improvement_token = _open_token(recorded_improvement_token)
+        tier_used = tier_used.map(mark_open, na_action='ignore')
+        recorded_token = mark_open(recorded_token)
+        recorded_improvement_token = mark_open(recorded_improvement_token)
     land_value, improvement_value = inputs.land_value, inputs.improvement_value
     has_recorded_land = inputs.has_recorded_land
     has_estimate = inputs.candidate & shared.notna() & ~has_recorded_land
@@ -906,6 +936,8 @@ def _write_outputs(
         _incoming_source(curated, land_value_column),
         mask=has_real_land & ~has_estimate,
     )
+    # The labels name their method and peers already
+    # (`imputed from area rate (peers by city)`, _TierLearner.learn).
     record_sources(
         curated, output_land_value, tier_used, mask=has_estimate, imputed=True
     )
@@ -916,9 +948,9 @@ def _write_outputs(
     record_sources(
         curated,
         output_land_value,
-        pd.Series(recorded_token, index=curated.index),
+        pd.Series(recorded_token, index=curated.index, dtype=object),
         mask=has_recorded_land,
-        imputed=True,
+        method=ImputationMethod.TOTAL_MINUS_IMPROVEMENT,
     )
 
     # improvement_value_imputed is the parcel's own improvement figure
@@ -944,9 +976,9 @@ def _write_outputs(
     record_sources(
         curated,
         output_improvement_value,
-        pd.Series(recorded_improvement_token, index=curated.index),
+        pd.Series(recorded_improvement_token, index=curated.index, dtype=object),
         mask=has_recorded_improvement,
-        imputed=True,
+        method=ImputationMethod.TOTAL_MINUS_LAND,
     )
     return has_estimate
 
@@ -1392,8 +1424,8 @@ def impute_land_value(
         and under a larger total the roll's own figures contradict it.
     improvement_from_total : bool, optional
         Under a total larger than land and other value, take the
-        remainder as the improvement value (token total_minus_land,
-        marked imputed) instead of leaving it missing (default False).
+        remainder as the improvement value (label `imputed from total
+        minus land`) instead of leaving it missing (default False).
         Off by default because the remainder is usually not a
         structure value: on primary buildings in NC and TX, compared
         per m2 with their county's median structure value,
@@ -1420,9 +1452,14 @@ def impute_land_value(
         improvement value by it, which on a candidate already holds the
         land (a recorded total equal to it is the same figure, and a
         larger one takes the recorded-total route above instead). Its
-        provenance tokens carry a ``share_`` prefix, because the rate
-        and the share end in the same two fallback tiers and a bare
-        tier name could not say which estimator priced the row.
+        provenance labels name the method and the peers
+        (`imputed from value share (peers by city and use)`, against
+        `imputed from area rate (...)` for the rate),
+        because the rate and the share end in the same two fallback
+        tiers and a peer group alone could not say which estimator
+        priced the row. A class taken off the share (*share_classes*)
+        gets the rate (`imputed from area rate (other-class peers by
+        city and use)`).
         A share lies below 1, so the estimate never
         exceeds the recorded value and never erases a structure value,
         and each record prices only its own value, so the shared-lot
@@ -1514,7 +1551,8 @@ def impute_land_value(
         delivery's redaction rules withhold none of the columns this
         step reads on it (its values, area, class, street and city,
         and its outline). Every estimate then carries the open marker
-        (`share_city_land_use_class+open+imputed`), which the
+        (`imputed from value share (peers by city and class, open
+        values only)`), which the
         delivery's rule 5 exempts, so it ships where the unit's
         restricted values are withheld. A candidate that is not open,
         or whose open peer groups are too small, stays missing; a row

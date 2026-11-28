@@ -137,6 +137,53 @@ def test_manufactured_home_listing_follows_the_roll():
     assert pd.isna(listing.iloc[6])
 
 
+def test_a_value_via_the_parcel_reads_alike_in_both_label_forms():
+    # The same fabricated listed home (alone on its lot, $400/m2), its
+    # value read from the parcel (`parcel`), or estimated on the lot
+    # and carried over, in the earlier and the current label form.
+    labels = [
+        'parcel',
+        'parcel.class_city+imputed',
+        'imputed from area rate (peers by city, via parcel)',
+        'imputed from zip',
+    ]
+    frame = _homes().iloc[[0] * 4].reset_index(drop=True)
+    frame['structure_value_source'] = labels
+    listing = bi.manufactured_home_listing(frame)
+    assert listing.tolist() == ['listed', 'listed', 'listed', 'unlisted']
+
+
+def test_the_park_factor_reads_a_via_parcel_label_in_both_forms():
+    # As the park factor test above, with the roll values labeled in
+    # both forms (PARK_FACTOR_MIN_HOMES observed homes).
+    n = 3 * bi.PARK_FACTOR_MIN_HOMES
+    sources = (
+        ['parcel'] * (n // 3)
+        + ['parcel.city+imputed'] * (n // 3)
+        + ['imputed from area rate (peers by city, via parcel)'] * (n // 3)
+    )
+    frame = pd.DataFrame(
+        {
+            'admin3_id': ['US-XX-AAA'] * (n + 1),
+            'occupancy_type': ['Manufactured Home'] * (n + 1),
+            'structure_value': [20000.0] * n + [np.nan],
+            'structure_value_source': sources + [None],
+            'area_m2': [100.0] * (n + 1),
+            'n_manufactured_homes_per_parcel': [40] * (n + 1),
+            'manufactured_home_community': [True] * (n + 1),
+        }
+    )
+    imputer = object.__new__(bi.Imputer)
+    imputer.frame = frame
+    imputer.value_scale = pd.Series(1.0, index=frame.index)
+    current = pd.Series(40000.0, index=frame.index)
+    missing = pd.Series(True, index=frame.index)
+    # drop_imputed_cells keeps the filled values out of the fit, in
+    # either form: only the observed `parcel` homes are fit on.
+    imputer._apply_park_factor(current, missing, lambda message: None)
+    assert imputer.park_fit_homes == n // 3
+
+
 def test_a_low_value_with_a_building_record_is_kept():
     # Fabricated: $30/m2 on a parcel that records the home's year built
     # is a listed home valued cheaply; a zero stays unlisted either way.
@@ -615,6 +662,27 @@ def test_team_overlay_restores_only_what_the_public_twin_withheld():
     assert out['structure_value_adjusted'].tolist() == [100_000.0, 18.0, 140_000.0]
     assert out['appraisal_year'].tolist() == [2020.0] * 3
     assert bi.imputed_cells(out, 'm')['structure_value'] == 1
+
+
+def test_the_model_label_names_version_and_open_and_is_counted():
+    label = bi._model_label('building-imputation-v0.9')
+    assert label == 'imputed from model (building-imputation-v0.9, open values only)'
+    clipped = bi._model_label('building-imputation-v0.9', clipped=True)
+    assert clipped.endswith('open values only, clipped to bound)')
+    frame = pd.DataFrame(
+        {
+            'structure_value_source': [
+                label,
+                clipped,
+                'building-imputation-v0.9+open+imputed',
+                'building-imputation-v0.8+open+imputed',
+                'imputed from model (building-imputation-v0.8, open values only)',
+                'parcel',
+                None,
+            ]
+        }
+    )
+    assert bi.imputed_cells(frame, 'building-imputation-v0.9') == {'structure_value': 3}
 
 
 def test_an_excluded_location_input_takes_its_county_summary_with_it():

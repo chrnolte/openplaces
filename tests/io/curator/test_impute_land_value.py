@@ -12,6 +12,10 @@ from openplaces.io.curator import CurateState
 from openplaces.io.curator.land_value import impute_land_value
 from openplaces.io.curator.provenance import is_imputed
 
+#: The label of an estimate from the last-resort peer group.
+RESIDENTIAL_RATE = 'imputed from area rate (peers by use)'
+TOTAL_MINUS_IMPROVEMENT = 'imputed from total minus improvement'
+
 
 def _state(df: pd.DataFrame) -> CurateState:
     return CurateState(
@@ -296,7 +300,7 @@ def test_zero_improvement_under_a_larger_total_is_the_remainder():
     ).curated
     assert out['improvement_value_imputed'].iloc[0] == 70_000
     source = out['improvement_value_imputed_source'].iloc[0]
-    assert 'total_minus_land' in source
+    assert source == 'imputed from total minus land'
     assert is_imputed(pd.Series([source])).iloc[0]
     assert out['improvement_value_imputed'].iloc[1:].isna().all()
 
@@ -407,7 +411,10 @@ def test_tier1_street_city_wins_over_broader_fallback():
     out = impute_land_value(_state(df), min_group_size=2).curated
 
     assert out['land_value_imputed'].iloc[-1] == 500 * 100
-    assert out['land_value_imputed_source'].iloc[-1] == 'address_street_city+imputed'
+    assert (
+        out['land_value_imputed_source'].iloc[-1]
+        == 'imputed from area rate (peers by street and city)'
+    )
 
 
 def test_city_tier_wins_over_county_wide_fallback():
@@ -451,7 +458,10 @@ def test_city_tier_wins_over_county_wide_fallback():
     out = impute_land_value(_state(df), min_group_size=5).curated
 
     assert out['land_value_imputed'].iloc[-1] == 50_000
-    assert out['land_value_imputed_source'].iloc[-1] == 'city__is_residential+imputed'
+    assert (
+        out['land_value_imputed_source'].iloc[-1]
+        == 'imputed from area rate (peers by city and use)'
+    )
 
 
 def test_tier1_gracefully_skipped_when_city_missing():
@@ -479,7 +489,7 @@ def test_tier1_gracefully_skipped_when_city_missing():
     out = impute_land_value(_state(df), min_group_size=3).curated
 
     assert out['land_value_imputed'].iloc[-1] == 1_000 * 100
-    assert out['land_value_imputed_source'].iloc[-1] == '_is_residential+imputed'
+    assert out['land_value_imputed_source'].iloc[-1] == RESIDENTIAL_RATE
 
 
 def test_improvement_value_imputed_clipped_at_zero():
@@ -571,7 +581,7 @@ def test_provenance_distinguishes_imputed_rows_from_passthrough_rows():
     out = impute_land_value(_state(df), min_group_size=3).curated
 
     sources = out['land_value_imputed_source']
-    assert sources.iloc[-1] == '_is_residential+imputed'
+    assert sources.iloc[-1] == RESIDENTIAL_RATE
 
     # The 'untouched' row's real land_value passes through into the final
     # column, and now says so: a passthrough carries the incoming column's
@@ -608,7 +618,7 @@ def test_derived_improvement_value_is_marked_imputed():
     # value on a candidate row -- derived from a derived number -- and is
     # what reaches a footprint as structure_value.
     sources = out['improvement_value_imputed_source']
-    assert sources.iloc[-1] == '_is_residential+imputed'
+    assert sources.iloc[-1] == RESIDENTIAL_RATE
     assert is_imputed(sources).iloc[-1]
     assert sources.iloc[-2] == 'improvement_value'
     assert not is_imputed(sources).iloc[-2]
@@ -822,9 +832,7 @@ def test_a_total_repeated_on_every_unit_of_a_lot_is_not_the_units_own():
 
     shares = out['land_value_imputed'].iloc[-4:]
     assert shares.sum() == pytest.approx(200)
-    assert (
-        out['land_value_imputed_source'].iloc[-4:] != 'total_minus_improvement+imputed'
-    ).all()
+    assert (out['land_value_imputed_source'].iloc[-4:] != TOTAL_MINUS_IMPROVEMENT).all()
 
 
 def test_a_units_own_total_on_a_shared_lot_still_gives_its_land():
@@ -936,9 +944,7 @@ def test_a_recorded_total_recovers_land_directly_without_a_rate():
     ).curated
 
     assert out['land_value_imputed'].iloc[-1] == 70_000
-    assert (
-        out['land_value_imputed_source'].iloc[-1] == 'total_minus_improvement+imputed'
-    )
+    assert out['land_value_imputed_source'].iloc[-1] == TOTAL_MINUS_IMPROVEMENT
     assert is_imputed(out['land_value_imputed_source']).iloc[-1]
 
 
@@ -960,9 +966,7 @@ def test_a_totals_other_value_is_not_read_as_land():
     )
     out = impute_land_value(_state(_frame([*donors, condo])), min_group_size=3).curated
     assert out['land_value_imputed'].iloc[-1] == 200
-    assert (
-        out['land_value_imputed_source'].iloc[-1] != 'total_minus_improvement+imputed'
-    )
+    assert out['land_value_imputed_source'].iloc[-1] != TOTAL_MINUS_IMPROVEMENT
 
 
 def test_land_beyond_the_other_value_is_still_recovered():
@@ -1024,7 +1028,7 @@ def test_an_estimate_is_capped_at_the_parcels_own_total_value():
         _state(_frame([*donors, candidate])), min_group_size=3
     ).curated
     assert out['land_value_imputed'].iloc[-1] == 90_000
-    assert out['land_value_imputed_source'].iloc[-1].endswith('+imputed')
+    assert is_imputed(out['land_value_imputed_source']).iloc[-1]
 
 
 def test_no_recorded_total_leaves_the_rate_uncapped():
@@ -1061,9 +1065,7 @@ def test_a_total_below_the_improvement_value_is_left_to_the_rate():
     )
     out = impute_land_value(_state(_frame([*donors, odd])), min_group_size=3).curated
     assert out['land_value_imputed'].iloc[-1] >= 0
-    assert (
-        out['land_value_imputed_source'].iloc[-1] != 'total_minus_improvement+imputed'
-    )
+    assert out['land_value_imputed_source'].iloc[-1] != TOTAL_MINUS_IMPROVEMENT
 
 
 def test_nullable_dtypes_do_not_break_the_lot_split():
@@ -1197,7 +1199,7 @@ def test_a_share_class_learns_from_other_classes_not_its_own():
     # share, which would have given 1,000.
     assert out['land_value_imputed'].iloc[-1] == pytest.approx(100_000)
     token = out['land_value_imputed_source'].iloc[-1]
-    assert token.startswith('share_class_city__is_residential')
+    assert token == 'imputed from area rate (other-class peers by city and use)'
 
 
 def test_a_lot_keeps_the_whole_estimate_however_many_units_share_it():
@@ -1237,7 +1239,8 @@ def test_a_lot_keeps_the_whole_estimate_however_many_units_share_it():
     on_the_lot = out['land_value_imputed'].iloc[3:]
     assert on_the_lot.sum() == pytest.approx(100_000)
     assert on_the_lot.tolist() == pytest.approx([25_000] * 4)
-    assert out['land_value_imputed_source'].iloc[-1].startswith('share_class_')
+    token = out['land_value_imputed_source'].iloc[-1]
+    assert token.startswith('imputed from area rate (other-class peers by')
 
 
 def test_a_share_class_does_not_feed_another_classs_estimate():
@@ -1321,7 +1324,8 @@ def test_the_size_band_tier_prices_a_candidate_by_its_own_lot_size():
         estimator='land_share',
     ).curated
     assert out['land_value_imputed'].iloc[-1] == pytest.approx(0.2 * 100_000)
-    assert out['land_value_imputed_source'].iloc[-1].startswith('share_city__size_band')
+    token = out['land_value_imputed_source'].iloc[-1]
+    assert token.startswith('imputed from value share (peers by city and lot size')
 
 
 def test_a_density_bin_is_no_longer_in_the_default_share_tiers():
@@ -1434,8 +1438,9 @@ def test_share_and_rate_tokens_differ_on_the_tier_they_share():
 
     rate_token = by_rate['land_value_imputed_source'].iloc[-1]
     share_token = by_share['land_value_imputed_source'].iloc[-1]
-    assert rate_token.startswith('city__is_residential')
-    assert share_token.startswith('share_city__is_residential')
+    peers = '(peers by city and use)'
+    assert rate_token == f'imputed from area rate {peers}'
+    assert share_token == f'imputed from value share {peers}'
 
 
 def test_land_share_keeps_the_recorded_total_route():
@@ -1510,7 +1515,8 @@ def test_a_condominium_takes_the_neighbouring_rate_over_its_own_lot():
         estimator='hybrid',
     ).curated
     assert out['land_value_imputed'].iloc[-1] == pytest.approx(20_000)
-    assert out['land_value_imputed_source'].iloc[-1].startswith('share_class_')
+    token = out['land_value_imputed_source'].iloc[-1]
+    assert token.startswith('imputed from area rate (other-class peers by')
 
 
 def test_hybrid_uses_the_share_where_the_rate_would_erase_the_structure():
@@ -1697,7 +1703,7 @@ def test_a_unit_whose_donors_favor_the_share_leads_with_it():
     out = _hybrid(df, choose_estimator_by_admin_unit=True, choice_min_donors=4)
     # 0.4 of the record's own value, not a rate times its 7 ha lot.
     assert out['land_value_imputed'].iloc[-1] == pytest.approx(0.4 * 1_000)
-    assert 'share_' in out['land_value_imputed_source'].iloc[-1]
+    assert 'value share' in out['land_value_imputed_source'].iloc[-1]
 
 
 def test_the_per_unit_choice_is_off_unless_asked_for():
@@ -1705,7 +1711,7 @@ def test_the_per_unit_choice_is_off_unless_asked_for():
     out = _hybrid(df)
     estimate = out['land_value_imputed'].iloc[-1]
     assert estimate != pytest.approx(0.4 * 1_000)
-    assert 'share_' not in out['land_value_imputed_source'].iloc[-1]
+    assert 'value share' not in out['land_value_imputed_source'].iloc[-1]
 
 
 def test_a_unit_with_too_few_donors_keeps_the_rate():
@@ -1730,7 +1736,7 @@ def test_a_unit_that_keeps_the_rate_still_hands_over_an_erasing_row():
     out = _hybrid(df, choose_estimator_by_admin_unit=True, choice_min_donors=4)
     estimate = out['land_value_imputed'].iloc[-1]
     assert estimate < 1_000
-    assert 'share_' in out['land_value_imputed_source'].iloc[-1]
+    assert 'value share' in out['land_value_imputed_source'].iloc[-1]
 
 
 def test_the_share_takes_over_only_at_the_whole_recorded_value():
@@ -1755,6 +1761,6 @@ def test_the_share_takes_over_only_at_the_whole_recorded_value():
     )
     out = _hybrid(_frame([*donors, near]))
     assert out['land_value_imputed'].iloc[-1] == pytest.approx(950)
-    assert 'share_' not in out['land_value_imputed_source'].iloc[-1]
+    assert 'value share' not in out['land_value_imputed_source'].iloc[-1]
     out_09 = _hybrid(_frame([*donors, near]), share_when_rate_reaches=0.9)
-    assert 'share_' in out_09['land_value_imputed_source'].iloc[-1]
+    assert 'value share' in out_09['land_value_imputed_source'].iloc[-1]

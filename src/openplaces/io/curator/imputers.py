@@ -89,7 +89,7 @@ def impute_n_dwellings(
     mapping from Lochhead et al. (2026, Table 3). That mapping is keyed on
     the NSI occupancy vocabulary, so the column has to carry it: a column
     holding a coarsened class or a raw source code matches no key and
-    imputes nothing.
+    imputes nothing. A filled cell's label is `imputed from class`.
 
     Parameters
     ----------
@@ -121,10 +121,17 @@ def impute_n_dwellings(
         if subgroup_col is not None:
             inferred = curated.loc[null_mask, subgroup_col].map(_OCC_UNITS)
             curated.loc[null_mask, target] = inferred
-            from openplaces.io.curator.provenance import record_source
+            from openplaces.io.curator.provenance import (
+                ImputationMethod,
+                record_source,
+            )
 
+            # No route: the count comes from the published table, not
+            # from a source of this unit (`imputed from class`).
             filled = null_mask & curated[target].notna()
-            record_source(curated, target, filled, 'imputed')
+            record_source(
+                curated, target, filled, None, method=ImputationMethod.CLASS_LOOKUP
+            )
 
     state.curated = curated
     return state
@@ -241,12 +248,23 @@ def impute_from_group_statistic(
     # token stays distinguishable from the learned one: they fail in
     # different ways, and a reader chasing a wrong group mapping needs
     # to know which produced it.
-    from openplaces.io.curator.provenance import record_source
+    from openplaces.io.curator.provenance import ImputationMethod, record_source
 
-    record_source(curated, output, mapped.notna(), 'group_statistic', imputed=True)
+    # The method is the whole label (`imputed from group value`).
+    record_source(
+        curated,
+        output,
+        mapped.notna(),
+        None,
+        method=ImputationMethod.GROUP_STATISTIC,
+    )
     if overrides:
         record_source(
-            curated, output, has_override & mapped.notna(), 'override', imputed=True
+            curated,
+            output,
+            has_override & mapped.notna(),
+            None,
+            method=ImputationMethod.OVERRIDE,
         )
 
     state.curated = curated
