@@ -333,6 +333,26 @@ flag, or with homes whose unit's curated file lacked it, raises
 `MissingParkFlagError` naming the units: a count of homes standing in
 would be a second park rule. Donor weights are untouched by it.
 
+**The park factor is one number per region, and every export records
+what it rests on** (`park_value_factor`, `measure_park_factor`;
+maintainer, 2026-11-27). The value model for manufactured homes learns
+only from single homes on their owner's lot. The value of every
+manufactured home in a park is the model's value times one factor per
+region, also where the roll lists a value. The factor is the middle
+ratio of roll value to model value over park homes the assessors list,
+taken per county and then across the counties with at least
+`PARK_FACTOR_MIN_HOMES` such homes. The homes it is fit on are mostly
+rentals owned by the park, while most park homes are owner-occupied on
+a rented lot and were never compared. One factor per region hides
+differences between counties. The imputation counts hold
+`park_factor`, `park_factor_fit_homes` and `park_factor_fit_counties`
+(the listed park homes and the counties it was fit on) and
+`park_factor_homes` (the park homes it was applied to), and the bundle
+notice states them in one sentence. The factor was tested in eastern
+North Carolina only.
+Measured 2026-10-18 on cheer-eastern-nc: median 0.531 over 14,421 homes
+in 26 counties, middle half 0.378 to 0.723.
+
 **A cell curate filled trains no building-imputation model**
 (`drop_imputed_cells`; maintainer, 2026-11-27). Where a column's
 `_source` carries the `imputed` marker, the cell is no label, in its own

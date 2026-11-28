@@ -78,3 +78,40 @@ def test_the_notice_names_a_commit_without_a_branch():
     }
     notice = format_notice('US_footprint-cheer-2026', terms)
     assert 'Model code: openplaces commit 2e55b58c.' in notice
+
+
+def test_the_notice_states_the_park_factor_and_its_totals():
+    # Fabricated counts.
+    terms = bundle_terms('US_footprint-cheer-2026', None)
+    terms['imputation'] = {
+        'version': 'm',
+        'common_year': 2025,
+        'filled': {},
+        'park_factor': 0.6,
+        'park_factor_fit_homes': 2345,
+        'park_factor_fit_counties': 7,
+        'park_factor_homes': 12345,
+    }
+    notice = format_notice('US_footprint-cheer-2026', terms)
+    flat = ' '.join(notice.split())
+    assert (
+        'Each of the 12,345 manufactured homes in parks is valued at the model '
+        'value times one factor for the region, 0.60, also where the roll lists '
+        'a value. The factor is the middle ratio of roll value to model value '
+        'over 2,345 park homes the assessors list in 7 counties: mostly rentals '
+        'owned by the park, while most park homes are owner-occupied on a '
+        'rented lot and were never compared.'
+    ) in flat
+
+
+def test_a_notice_from_an_older_cache_goes_without_the_totals():
+    terms = bundle_terms('US_footprint-cheer-2026', None)
+    terms['imputation'] = {
+        'version': 'm',
+        'common_year': 2025,
+        'filled': {},
+        'park_factor': 0.6,
+    }
+    flat = ' '.join(format_notice('US_footprint-cheer-2026', terms).split())
+    assert 'Every manufactured home in a park is valued' in flat
+    assert 'over the park homes the assessors list: mostly' in flat

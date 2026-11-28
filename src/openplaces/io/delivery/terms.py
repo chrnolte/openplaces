@@ -1147,6 +1147,37 @@ def _withheld_lines(entries) -> list[str]:
     return lines
 
 
+def _park_factor_lines(imputation: dict) -> list[str]:
+    """The notice's lines on the park factor and the totals it rests on.
+
+    From the imputation counts (building_imputation.impute_delivery). A
+    cache written before the totals existed lacks them, and the
+    sentence then goes without them.
+    """
+    factor = imputation['park_factor']
+    homes = imputation.get('park_factor_homes')
+    fit_homes = imputation.get('park_factor_fit_homes')
+    fit_counties = imputation.get('park_factor_fit_counties')
+    subject = (
+        f'Each of the {homes:,} manufactured homes in parks'
+        if homes
+        else 'Every manufactured home in a park'
+    )
+    listed = (
+        f'{fit_homes:,} park homes the assessors list in {fit_counties} counties'
+        if fit_homes and fit_counties
+        else 'the park homes the assessors list'
+    )
+    text = (
+        f'{subject} is valued at the model value times one factor for the '
+        f'region, {factor:.2f}, also where the roll lists a value. The factor '
+        f'is the middle ratio of roll value to model value over {listed}: '
+        'mostly rentals owned by the park, while most park homes are '
+        'owner-occupied on a rented lot and were never compared.'
+    )
+    return textwrap.wrap(text, 70)
+
+
 def format_notice(recipe, terms: dict, admin_id=None) -> str:
     """Render the notice text shipped alongside a bundle.
 
@@ -1309,11 +1340,7 @@ def format_notice(recipe, terms: dict, admin_id=None) -> str:
             "county's listed manufactured homes of the same size and age.",
         ]
         if imputation.get('park_factor') not in (None, 1.0):
-            lines += [
-                'Homes in parks are scaled by '
-                f'{imputation["park_factor"]:.2f}, the ratio at which the',
-                'assessors value park homes they list to other listed homes.',
-            ]
+            lines += _park_factor_lines(imputation)
         if imputation.get('credit'):
             lines += [
                 '',
