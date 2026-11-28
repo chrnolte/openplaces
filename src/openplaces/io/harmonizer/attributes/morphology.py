@@ -144,11 +144,31 @@ def summarize_footprint_morphology(
 
     ``n_buildings_per_parcel`` counts every footprint row that clears
     *min_overlap_m2* (its overlap with this parcel, via *overlap_column*, when
-    present), including a parcel-derived synthetic fallback geometry
-    (``geometry_source`` containing ``.``, set by :func:`infer_spine_additions`)
-    regardless of overlap size when that is the parcel's only footprint — a
-    fallback's geometry is the parcel boundary, so its "overlap" is trivially the
-    whole parcel and it needs no floor. ``n_small_elongated_buildings_per_parcel``,
+    present), including a parcel-derived synthetic fallback geometry (a
+    stand-in, `geometry_source` 'parcel.<source>', set by
+    :func:`infer_spine_additions`; synthetic as
+    `core.schema.is_synthetic_geometry` defines it) regardless of overlap
+    size: a fallback's geometry is the parcel boundary, so its "overlap"
+    is trivially the whole parcel and it needs no floor. A lot whose only
+    building is a stand-in therefore reads a count of 1 and missing
+    areas: the roll implies a building there and no outline was
+    measured (`footprint_area_m2_in_parcel` holds a neighbor's outline
+    where one reaches *min_overlap_m2* into the lot).
+
+    A condominium cluster outline ('condo_cluster.<source>') is one
+    drawn shape over several lots. Its part inside a lot is that lot's
+    building area and counts toward `footprint_area_m2_in_parcel`. Its
+    total size is not the size of any one lot's building, so in every
+    other column it is handled like a stand-in: it counts toward
+    `n_buildings_per_parcel` without the overlap floor, and stays out of
+    the size and shape columns below. A lot under a cluster outline
+    alone thus reads a count of 1, its clipped area in
+    `footprint_area_m2_in_parcel`, and missing `max_footprint_area_m2`,
+    `footprint_area_m2_dominant` and `footprint_area_m2_primary`, which
+    keeps the cluster's full area out of the parcel curate's size
+    comparison among lots (`footprint_area_log_zscore`).
+
+    ``n_small_elongated_buildings_per_parcel``,
     ``max_footprint_area_m2``, and ``footprint_area_m2_dominant`` additionally
     exclude synthetic rows entirely: a fallback's area/aspect ratio are not
     meaningful size/shape evidence. Like ``max_footprint_area_m2``,
@@ -173,9 +193,10 @@ def summarize_footprint_morphology(
     neighboring one but that still spill a real sliver onto this parcel), it
     sums that footprint's geometry clipped to this parcel's own boundary (a
     real geometric intersection, via :func:`openplaces.geo.polygon.overlay_polygons`).
-    It is bounded by construction to at most this parcel's own area, and
-    (like the two sums above) excludes synthetic rows and stays ``NaN`` for a
-    parcel with no real footprint coverage at all.
+    It is bounded by construction to at most this parcel's own area,
+    excludes stand-ins (but, unlike the two sums above, includes cluster
+    outlines), and stays ``NaN`` for a parcel with no drawn footprint
+    coverage at all.
 
     Parameters
     ----------
@@ -230,7 +251,9 @@ def summarize_footprint_morphology(
     """
     import geopandas as gpd
 
+    from openplaces.core.schema import is_synthetic_geometry
     from openplaces.geo.polygon import local_metric_crs, overlay_polygons
+    from openplaces.io.harmonizer.links.condo_clusters import CLUSTER_SOURCE_PREFIX
     from openplaces.io.harmonizer.spine import get_oriented_dims
     from openplaces.io.readers import get_entities
 
@@ -257,21 +280,45 @@ def summarize_footprint_morphology(
     aspect = length / width
     small_elong = (area <= small_area_max_m2) & (aspect >= elongated_aspect_min)
 
-    # Parcel-derived synthetic fallback geometries (geometry_source containing
-    # '.', set by infer_spine_additions) are the parcel boundary, not a building
-    # outline, so their area/aspect are excluded from the size/shape aggregates
-    # (max_footprint_area_m2, n_small_elongated_buildings_per_parcel). They
-    # still count toward n_buildings_per_parcel below: that count exists
-    # because independent value evidence already implied a building is there.
+    # A stand-in (geometry_source 'parcel.<source>', set by
+    # infer_spine_additions) is the lot boundary, not a building
+    # outline, so its area and aspect stay out of the size and shape
+    # aggregates. It still counts toward n_buildings_per_parcel below:
+    # it exists because the roll's value implies a building there.
+    # core.schema.is_synthetic_geometry is the one definition, the one
+    # the building curate measures area by. A condominium cluster
+    # ('condo_cluster.<source>') is a drawn outline kept whole and is
+    # not synthetic; a test for any '.' dropped its area here (stored
+    # parcel table of 2026-11-01, US-FL-LA: 11,922 cluster lots).
+    # The read recipe's own entity type is excluded from the match, as
+    # in the curate (recipe id '<admin>_<entity>-<source>-<version>').
+    parts = footprint_recipe_id.split('_')
+    own_type = parts[1].split('-')[0] if len(parts) > 1 else None
+    is_synthetic = is_synthetic_geometry(
+        footprints, {'entity_type': own_type}
+    ).to_numpy()
+    # A cluster outline is one drawn shape over several lots. Its part
+    # inside a lot is that lot's building area, so it counts toward
+    # footprint_area_m2_in_parcel below. Its total size is not the
+    # size of any one lot's building, so it is kept out of the
+    # largest-building columns and out of the shape count, and with
+    # them out of the size comparison among lots (the parcel curate's
+    # footprint_area_log_zscore). Everywhere but the clipped area it
+    # is handled like a stand-in, so is_synthetic below covers both.
+    # With its full area in that comparison, measured on US-FL-LA on
+    # 2026-11-27, the z-score of -1.5 or below fired on 2,881 instead
+    # of 8,986 other lots.
     if 'geometry_source' in footprints.columns:
-        is_synthetic = (
+        is_cluster = (
             footprints['geometry_source']
             .astype('string')
-            .str.contains(r'\.', regex=True, na=False)
-            .to_numpy()
+            .str.startswith(CLUSTER_SOURCE_PREFIX, na=False)
+            .to_numpy(dtype=bool)
         )
     else:
-        is_synthetic = np.zeros(len(footprints), dtype=bool)
+        is_cluster = np.zeros(len(footprints), dtype=bool)
+    is_drawn = ~is_synthetic
+    is_synthetic = is_synthetic | is_cluster
     real_area = np.where(is_synthetic, np.nan, area)
     real_small_elong = small_elong & ~is_synthetic
 
@@ -440,7 +487,8 @@ def summarize_footprint_morphology(
     # most this parcel's own area -- computed independently of the id-join
     # vs. spatial-fallback branch above, since it needs every touching
     # parcel, not just each footprint's single assigned one.
-    non_synth = footprints.loc[~is_synthetic]
+    # Cluster outlines included: their clipped part is the lot's.
+    non_synth = footprints.loc[is_drawn]
     if len(non_synth) == 0:
         in_parcel_sum = pd.Series(np.nan, index=spine.index)
     else:

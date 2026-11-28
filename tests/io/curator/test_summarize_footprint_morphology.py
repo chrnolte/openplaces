@@ -474,6 +474,159 @@ def test_in_parcel_sum_excludes_a_sub_floor_sliver_on_a_non_dominant_parcel(
     assert state.spine.loc['C', 'footprint_area_m2_in_parcel'] == 0.0
 
 
+def _four_lot_kinds(monkeypatch):
+    """Run the step on lots A to F, one per kind of building cover.
+
+    A has one drawn outline. B and C lie under one condominium cluster
+    outline kept whole. D's only building is a stand-in (its own lot
+    polygon). E has a drawn outline, and F, beside it, a stand-in.
+    """
+    lots = ['A', 'B', 'C', 'D', 'E', 'F']
+    state = _parcel_spine_m(
+        lots, [box(i * 20, 0, i * 20 + 20, 20) for i in range(len(lots))]
+    )
+    footprints = _footprints(
+        [
+            {
+                'parcel_id': 'A',
+                'parcel_id_all': 'A',
+                'geometry': box(5, 5, 15, 15),
+            },
+            {
+                'parcel_id': 'B',
+                'parcel_id_all': 'B|C',
+                'geometry_source': 'condo_cluster.obm',
+                'area_intersection_m2_parcel': 300.0,
+                'n_parcels_per_building': 2,
+                'geometry': box(25, 5, 55, 15),
+            },
+            {
+                'parcel_id': 'D',
+                'parcel_id_all': None,
+                'geometry_source': 'parcel.floridagio',
+                'area_intersection_m2_parcel': None,
+                'geometry': box(60, 0, 80, 20),
+            },
+            {
+                'parcel_id': 'E',
+                'parcel_id_all': 'E',
+                'geometry': box(85, 5, 95, 15),
+            },
+            {
+                'parcel_id': 'F',
+                'parcel_id_all': None,
+                'geometry_source': 'parcel.floridagio',
+                'area_intersection_m2_parcel': None,
+                'geometry': box(100, 0, 120, 20),
+            },
+        ]
+    )
+    monkeypatch.setattr(readers, 'get_entities', lambda *a, **k: footprints)
+    return attrs.summarize_footprint_morphology(
+        state, footprint_recipe_id='US_building-spine-2026', min_overlap_m2=10.0
+    ).spine
+
+
+def test_drawn_outline_counts_with_its_area(monkeypatch):
+    spine = _four_lot_kinds(monkeypatch)
+    assert spine.loc['A', 'n_buildings_per_parcel'] == 1
+    in_parcel = spine.loc['A', 'footprint_area_m2_in_parcel']
+    assert in_parcel == pytest.approx(100.0, rel=1e-2)
+    assert spine.loc['A', 'footprint_area_m2_dominant'] == pytest.approx(
+        100.0, rel=1e-2
+    )
+
+
+def test_condo_cluster_outline_is_measured_on_each_of_its_lots(monkeypatch):
+    # Each lot under a cluster outline carries the part of the
+    # outline inside it. The outline's full size is no lot's building
+    # size, so the largest and dominant areas stay empty, as on main.
+    spine = _four_lot_kinds(monkeypatch)
+    for lot in ('B', 'C'):
+        assert spine.loc[lot, 'n_buildings_per_parcel'] == 1, lot
+        in_parcel = spine.loc[lot, 'footprint_area_m2_in_parcel']
+        assert in_parcel == pytest.approx(150.0, rel=1e-2), lot
+        for column in (
+            'max_footprint_area_m2',
+            'footprint_area_m2_dominant',
+            'footprint_area_m2_primary',
+        ):
+            assert pd.isna(spine.loc[lot, column]), (lot, column)
+        assert spine.loc[lot, 'n_small_elongated_buildings_per_parcel'] == 0
+
+
+def test_cluster_lot_leaves_the_cohort_z_score_of_other_lots(monkeypatch):
+    # The parcel curate scores each lot's largest building against
+    # its use group (footprint_area_log_zscore). A cluster's full
+    # area must not enter that cohort, or ordinary houses read small.
+    from types import SimpleNamespace
+
+    from openplaces.io.curator.inferers import _derive_group_statistic
+
+    lots = ['A', 'B', 'C', 'D']
+    drawn = [
+        {'parcel_id': 'A', 'parcel_id_all': 'A', 'geometry': box(5, 5, 15, 15)},
+        {'parcel_id': 'B', 'parcel_id_all': 'B', 'geometry': box(23, 3, 37, 17)},
+    ]
+    cluster = {
+        'parcel_id': 'C',
+        'parcel_id_all': 'C|D',
+        'geometry_source': 'condo_cluster.obm',
+        'area_intersection_m2_parcel': 300.0,
+        'n_parcels_per_building': 2,
+        'geometry': box(45, 5, 75, 15),
+    }
+
+    def z_scores(rows):
+        state = _parcel_spine_m(
+            lots, [box(i * 20, 0, i * 20 + 20, 20) for i in range(len(lots))]
+        )
+        footprints = _footprints(rows)
+        monkeypatch.setattr(readers, 'get_entities', lambda *a, **k: footprints)
+        spine = attrs.summarize_footprint_morphology(
+            state, footprint_recipe_id='US_building-spine-2026', min_overlap_m2=10.0
+        ).spine
+        spine['use_group_combined'] = 'residential'
+        spec = {
+            'group_column': 'use_group_combined',
+            'value_column': 'max_footprint_area_m2',
+            'transform': 'log1p',
+            'statistic': 'zscore',
+        }
+        return _derive_group_statistic(SimpleNamespace(curated=spine), spec)
+
+    without = z_scores(drawn)
+    with_cluster = z_scores(drawn + [cluster])
+    assert without[['A', 'B']].notna().all()
+    pd.testing.assert_series_equal(
+        with_cluster[['A', 'B']], without[['A', 'B']], check_names=False
+    )
+
+
+def test_stand_in_lot_counts_one_building_with_no_area(monkeypatch):
+    # The roll implies a building on D and no outline was found: a
+    # count of 1 and missing areas, never 0 and 0.
+    spine = _four_lot_kinds(monkeypatch)
+    assert spine.loc['D', 'n_buildings_per_parcel'] == 1
+    assert spine.loc['D', 'n_primary_buildings_per_parcel'] == 1
+    for column in (
+        'footprint_area_m2_in_parcel',
+        'footprint_area_m2_dominant',
+        'footprint_area_m2_primary',
+        'max_footprint_area_m2',
+    ):
+        assert pd.isna(spine.loc['D', column]), column
+
+
+def test_stand_in_beside_a_drawn_outline_stays_on_its_own_lot(monkeypatch):
+    spine = _four_lot_kinds(monkeypatch)
+    assert spine.loc['E', 'n_buildings_per_parcel'] == 1
+    in_parcel = spine.loc['E', 'footprint_area_m2_in_parcel']
+    assert in_parcel == pytest.approx(100.0, rel=1e-2)
+    assert spine.loc['F', 'n_buildings_per_parcel'] == 1
+    assert pd.isna(spine.loc['F', 'footprint_area_m2_in_parcel'])
+
+
 def test_parcel_with_no_footprints_has_zero_area_not_unknown(monkeypatch):
     # The count says 0 for a parcel with no footprints; the area sums
     # must agree. Measured on Lake County FL (2026-09-08), the sum was
