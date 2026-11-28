@@ -74,6 +74,12 @@ class LayerStyle:
     attr_scale: str | None
     # Display-unit label appended to each class ('$/sqft').
     attr_unit: str | None
+    # Show each attr_override value at the nearest multiple of this
+    # step, halves rounded up, and name each class by the step values
+    # it holds ('1', '1.5', '4.5 to 6'); attr_breaks then sit between
+    # step values (0.5 with bounds 0.75|1.25|... gives half-story
+    # classes). Classes take the ordered ramp of ordinal categories.
+    attr_step: str | None = None
 
 
 @cache
@@ -109,6 +115,7 @@ def _row_to_style(style_key: str, row: pd.Series) -> LayerStyle:
         attr_breaks=row.get('attr_breaks') or None,
         attr_scale=row.get('attr_scale') or None,
         attr_unit=row.get('attr_unit') or None,
+        attr_step=row.get('attr_step') or None,
     )
 
 
