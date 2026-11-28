@@ -1194,13 +1194,32 @@ def _apply_group(
         every row of a group gets the value with the largest summed
         weight (see `_weighted_mode`). An account's building type
         weighted by building value is the case it was added for.
+    count_distinct
+        ``inputs: [record key]`` and ``args: {by: <group column>}``:
+        every row of a group gets the number of distinct records the
+        group holds; a row with no group gets none. Distinct, not rows,
+        because a source may draw one record as several rows (a land
+        record as several polygons). An optional ``args: {no_group:
+        [...]}`` lists values of the group column that the source uses
+        for records belonging to no group (a catch-all); their rows get
+        none, matched on the whole value. Added for the number of
+        acquisitions in each acquisition project, a count that a source
+        whose project names are not carried can still give.
     """
     operation = config['operation']
-    if operation != 'weighted_mode':
-        raise ValueError(f'Unknown group operation: {operation}')
-    value_col, weight_col = config['inputs']
     by = config['args']['by']
-    return _weighted_mode(df[value_col], df[weight_col], df[by])
+    if operation == 'weighted_mode':
+        value_col, weight_col = config['inputs']
+        return _weighted_mode(df[value_col], df[weight_col], df[by])
+    if operation == 'count_distinct':
+        (record_col,) = config['inputs']
+        counts = df.groupby(by, dropna=True)[record_col].transform('nunique')
+        # transform leaves rows with no group key empty already; Float64
+        # keeps them missing rather than 0.
+        counts = counts.astype('Float64')
+        no_group = config['args'].get('no_group') or []
+        return counts.mask(df[by].isin(no_group))
+    raise ValueError(f'Unknown group operation: {operation}')
 
 
 def _apply_remap_conditional(
