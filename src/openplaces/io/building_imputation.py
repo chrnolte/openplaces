@@ -596,18 +596,57 @@ def park_value_factor(
     homes of each county's median ratio, or 1.0 where no county has
     enough. *observed* and *predicted* are on the same value scale and
     index the park homes whose roll value is in the listed range.
+    :func:`measure_park_factor` returns the same factor with the homes
+    and counties it rests on.
 
-    Measured 2026-10-18 on cheer-eastern-nc: out of sample, 0.531 across
-    26 counties (IQR 0.378-0.723); rental clusters of 2-4 homes 0.942.
+    The factor has known weak points:
+
+    - The value model for manufactured homes learns only from single
+      homes on their owner's lot.
+    - The value of every manufactured home in a park is the model's
+      value times one factor per region, also where the roll lists a
+      value.
+    - The factor is the middle ratio of roll value to model value over
+      park homes the assessors list. Those homes are mostly rentals
+      owned by the park, while most park homes are owner-occupied on a
+      rented lot and were never compared.
+    - One factor per region hides differences between counties.
+    - It was tested in eastern North Carolina only.
+
+    Measured 2026-10-18 on cheer-eastern-nc: median 0.531 over 14,421 homes in
+    26 counties, middle half 0.378 to 0.723; rental clusters of 2-4 homes 0.942.
+    """
+    return measure_park_factor(observed, predicted, county, min_homes)[0]
+
+
+def measure_park_factor(
+    observed: pd.Series,
+    predicted: pd.Series,
+    county: pd.Series,
+    min_homes: int = PARK_FACTOR_MIN_HOMES,
+) -> tuple[float, int, int]:
+    """The park factor and the homes and counties it rests on.
+
+    Same inputs and factor as :func:`park_value_factor`, computed once.
+
+    Returns
+    -------
+    factor : float
+        The park factor, 1.0 where no county has *min_homes* homes.
+    homes : int
+        Park homes the factor was fit on: those with a ratio in the
+        counties that count toward it.
+    counties : int
+        Counties with at least *min_homes* such homes.
     """
     ratio = observed / predicted.where(predicted > 0)
     frame = pd.DataFrame({'ratio': ratio, 'county': county}).dropna()
     counts = frame.groupby('county').size()
     keep = counts.index[counts >= min_homes]
     if len(keep) == 0:
-        return 1.0
+        return 1.0, 0, 0
     medians = frame[frame['county'].isin(keep)].groupby('county')['ratio'].median()
-    return float(medians.median())
+    return float(medians.median()), int(counts[keep].sum()), len(keep)
 
 
 def value_per_area_caps(
@@ -1933,11 +1972,15 @@ class Imputer:
             & source.str.startswith('parcel')
             & (value / area.where(area > 0)).ge(LISTED_MIN_VALUE_PER_M2)
         )
-        self.park_factor = park_value_factor(
-            value[on_roll] * self.value_scale[on_roll],
-            pd.to_numeric(current[on_roll], errors='coerce'),
-            frame.loc[on_roll, 'admin3_id'],
+        # The homes and counties it rests on go to the export's counts.
+        self.park_factor, self.park_fit_homes, self.park_fit_counties = (
+            measure_park_factor(
+                value[on_roll] * self.value_scale[on_roll],
+                pd.to_numeric(current[on_roll], errors='coerce'),
+                frame.loc[on_roll, 'admin3_id'],
+            )
         )
+        self.park_homes = int(park.sum())
         current = current.copy()
         current[park] = pd.to_numeric(current[park], errors='coerce') * self.park_factor
         log(
@@ -3156,7 +3199,10 @@ def impute_delivery(
     counts : dict
         Cells filled per column, cells voided, model version, and the
         appraisal 'scales' by county FIPS that :func:`overlay_delivery`
-        applies.
+        applies. 'park_factor' is the factor, 'park_factor_fit_homes'
+        and 'park_factor_fit_counties' the listed park homes and the
+        counties it was fit on (:func:`measure_park_factor`), and
+        'park_factor_homes' the park homes it was applied to.
     """
     from openplaces.core.provenance import mark_imputed
 
@@ -3234,6 +3280,9 @@ def impute_delivery(
         'voided': imputer.voided,
         'scale_fallback': sorted(scales.index[scales['fallback']].tolist()),
         'park_factor': round(float(getattr(imputer, 'park_factor', 1.0)), 3),
+        'park_factor_fit_homes': int(getattr(imputer, 'park_fit_homes', 0)),
+        'park_factor_fit_counties': int(getattr(imputer, 'park_fit_counties', 0)),
+        'park_factor_homes': int(getattr(imputer, 'park_homes', 0)),
         'value_clipped': int(getattr(imputer, 'clipped', pd.Series(dtype=bool)).sum()),
         'lot_value_elsewhere': getattr(imputer, 'lot_value_elsewhere', 0),
         'donors_only': imputer.donors_only,

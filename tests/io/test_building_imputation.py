@@ -117,6 +117,9 @@ def test_the_park_factor_scales_the_homes_the_curate_calls_park_homes():
     missing = pd.Series(True, index=frame.index)
     out = imputer._apply_park_factor(current, missing, lambda message: None)
     assert imputer.park_factor == pytest.approx(0.5)
+    # Recorded: the homes it was applied to and those it was fit on.
+    assert imputer.park_homes == n + 1
+    assert (imputer.park_fit_homes, imputer.park_fit_counties) == (n, 1)
     assert out.iloc[n] == pytest.approx(20000.0)
     assert out.iloc[n + 1] == pytest.approx(40000.0)
 
@@ -303,6 +306,58 @@ def test_park_factor_is_the_median_over_counties_with_enough_homes():
     factor = bi.park_value_factor(observed, predicted, county, min_homes=20)
     assert factor == pytest.approx(0.6)
     assert bi.park_value_factor(observed[:5], predicted[:5], county[:5]) == 1.0
+
+
+def _factor_before_the_record(observed, predicted, county, min_homes):
+    # park_value_factor as it was before the per-county record.
+    ratio = observed / predicted.where(predicted > 0)
+    frame = pd.DataFrame({'ratio': ratio, 'county': county}).dropna()
+    counts = frame.groupby('county').size()
+    keep = counts.index[counts >= min_homes]
+    if len(keep) == 0:
+        return 1.0
+    medians = frame[frame['county'].isin(keep)].groupby('county')['ratio'].median()
+    return float(medians.median())
+
+
+def _fabricated_park_homes(seed=0):
+    # Fabricated: counties A and B have enough park homes on the roll,
+    # C too few; some predictions are drawn zeros, some values missing.
+    rng = np.random.default_rng(seed)
+    county = pd.Series(['US-XX-AAA'] * 40 + ['US-XX-BBB'] * 25 + ['US-XX-CCC'] * 7)
+    predicted = pd.Series(rng.uniform(20_000, 60_000, len(county)))
+    predicted[[3, 50]] = 0.0
+    observed = pd.Series(rng.uniform(5_000, 50_000, len(county)))
+    observed[[10]] = np.nan
+    return observed, predicted, county
+
+
+@pytest.mark.parametrize('seed', [0, 1, 2])
+@pytest.mark.parametrize('min_homes', [5, 20, 100])
+def test_the_park_factor_record_leaves_the_factor_bit_identical(seed, min_homes):
+    observed, predicted, county = _fabricated_park_homes(seed)
+    before = _factor_before_the_record(observed, predicted, county, min_homes)
+    factor, _, _ = bi.measure_park_factor(observed, predicted, county, min_homes)
+    assert factor == before
+    assert bi.park_value_factor(observed, predicted, county, min_homes) == before
+    if min_homes == 100:
+        assert factor == 1.0
+
+
+@pytest.mark.parametrize(
+    ('min_homes', 'expected'),
+    [
+        # A drawn zero and a missing roll value leave their county:
+        # AAA keeps 38 homes, BBB 24, CCC 7.
+        (5, (38 + 24 + 7, 3)),
+        (20, (38 + 24, 2)),
+        (100, (0, 0)),
+    ],
+)
+def test_the_park_factor_counts_the_homes_and_counties_it_rests_on(min_homes, expected):
+    observed, predicted, county = _fabricated_park_homes()
+    _, homes, counties = bi.measure_park_factor(observed, predicted, county, min_homes)
+    assert (homes, counties) == expected
 
 
 def test_appraisal_year_falls_back_to_previous_revaluation():
