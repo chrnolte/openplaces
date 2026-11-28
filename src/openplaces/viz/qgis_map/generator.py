@@ -11,6 +11,7 @@ conda environment, not just inside QGIS.
 from __future__ import annotations
 
 import copy
+import math
 import os
 import random
 import re
@@ -654,6 +655,41 @@ def _regenerate_categories(
     return True
 
 
+def _label_step_class(
+    lower: float,
+    upper: float,
+    step: float,
+    *,
+    first: bool,
+    open_below: bool,
+    open_above: bool,
+) -> str | None:
+    """Name a class by the step values it holds.
+
+    A class holding one step value is named by it ('1.5'), one holding
+    several by its first and last ('4.5 to 6'). An open top class is
+    'N and more', and a first class stretched down to the data minimum
+    is 'N or less'. The lower bound belongs to the first class only, as
+    in the renderer. Returns None for a class that holds no step value.
+    """
+    # The tolerance absorbs float noise in a bound written as a decimal
+    # (0.75 / 0.5); bounds sit between step values, never on one.
+    if first:
+        k_lo = math.ceil(lower / step - 1e-9)
+    else:
+        k_lo = math.floor(lower / step + 1e-9) + 1
+    k_hi = math.floor(upper / step + 1e-9)
+    if k_lo > k_hi:
+        return None
+    if first and open_below:
+        return f'{k_hi * step:g} or less'
+    if open_above:
+        return f'{k_lo * step:g} and more'
+    if k_lo == k_hi:
+        return f'{k_lo * step:g}'
+    return f'{k_lo * step:g} to {k_hi * step:g}'
+
+
 def _retarget_graduated(
     clone: ET.Element,
     data_path: Path,
@@ -662,6 +698,7 @@ def _retarget_graduated(
     explicit_breaks: str | None = None,
     scale: str | None = None,
     unit: str | None = None,
+    step: str | None = None,
     verbose: bool,
 ) -> None:
     """Point *clone*'s graduated renderer at *attr_field*, breaks from data.
@@ -673,6 +710,17 @@ def _retarget_graduated(
     out of delivery maps. Quantile breaks over six classes; colors
     interpolate a light-to-dark ramp. Fails soft like
     :func:`_regenerate_categories`.
+
+    With *step* (a registry `attr_step`), the renderer classifies each
+    value shown at the nearest multiple of the step, halves rounded up
+    (a story count of 1.33 is shown as 1.5, 1.25 as 1.5, 1.2 as 1).
+    Explicit breaks then sit between step values, so a class holds
+    whole step values and is labeled by them ('1', '1.5', '4.5 to 6',
+    '6.5 and more'); the first class reaches down to the data minimum
+    and the last up to the data maximum, so every value is drawn.
+    Colors follow the ordered ramp of ordinal categories, spread over
+    the declared classes plus the open top one, so a class keeps its
+    color whatever the data of a run reach.
     """
     renderer = clone.find('.//renderer-v2')
     if renderer is None or renderer.get('type') != 'graduatedSymbol':
@@ -697,16 +745,28 @@ def _retarget_graduated(
         warnings.warn(f'{attr_field!r} is all-null in {data_path}.')
         return
     factor = float(scale) if scale else 1.0
+    step_size = float(step) if step else None
+    display_values = values * factor
+    if step_size:
+        # The same rounding as the renderer expression below, so the
+        # data range seen here is the one the renderer classifies.
+        display_values = ((display_values / step_size + 0.5) // 1) * step_size
+    open_below = False
+    n_declared = 0
     if explicit_breaks:
         # Declared class bounds, for count columns whose quantiles
         # degenerate (n_dwellings is 1 for most of any region) and for
         # locale-snapped value ladders. Bounds are in the DISPLAY unit
         # (post-scale); the data maximum closes the last class.
         breaks = sorted(float(b) for b in explicit_breaks.split('|'))
-        top = float(values.max()) * factor
+        n_declared = len(breaks)
+        top = float(display_values.max())
         open_ended = top > breaks[-1]
         if open_ended:
             breaks.append(top)
+        if step_size and float(display_values.min()) < breaks[0]:
+            open_below = True
+            breaks[0] = float(display_values.min())
     else:
         open_ended = False
         n_classes = 6
@@ -714,7 +774,6 @@ def _retarget_graduated(
         # the renderer classifies a scaled expression, so raw-unit
         # breaks put every feature outside every class and the layer
         # rendered empty.
-        display_values = values * factor
         qs = display_values.quantile(
             [i / n_classes for i in range(n_classes + 1)]
         ).tolist()
@@ -734,14 +793,19 @@ def _retarget_graduated(
     # every real class and give the sentinel its own grey 'No value'
     # class, so absence is visibly its own color.
     scaled = f'"{attr_field}" * {factor}' if factor != 1.0 else f'"{attr_field}"'
+    if step_size:
+        # Rounded in the expression, not in the data: the delivered
+        # column keeps its decimals, and a value between two classes
+        # (1.25 against a bound of 1.25) cannot fall on a bound.
+        scaled = f'floor({scaled} / {step} + 0.5) * {step}'
     sentinel = None
     if has_nulls:
-        sentinel = min(breaks[0], float(values.min()) * factor) - 1.0
+        sentinel = min(breaks[0], float(display_values.min())) - 1.0
         renderer.set('attr', f'coalesce({scaled}, {sentinel})')
     else:
         renderer.set(
             'attr',
-            f'"{attr_field}" * {factor}' if factor != 1.0 else attr_field,
+            scaled if factor != 1.0 or step_size else attr_field,
         )
     ranges_el = renderer.find('ranges')
     symbols_el = renderer.find('symbols')
@@ -782,21 +846,45 @@ def _retarget_graduated(
             if opt.get('name') == 'color':
                 opt.set('value', '189,189,189,140')
         symbols_el.append(sym)
+    # A stepped column is ordinal (story counts): the ordered ramp of
+    # _recolor_ordinal_categories at that view's opacity, spread over
+    # every declared class plus the open top one.
+    n_colors = n_declared if step_size and n_declared else n_ranges
     for i in range(n_ranges):
         lo, hi = breaks[i], breaks[i + 1]
-        r, g, b, _ = cmap((i + 0.5) / max(n_ranges, 1))
-        color = (round(r * 255), round(g * 255), round(b * 255))
+        last_open = open_ended and i == len(breaks) - 2
+        if step_size:
+            color = _ramp_rgb(i / max(n_colors - 1, 1))
+            alpha = 128
+        else:
+            r, g, b, _ = cmap((i + 0.5) / max(n_ranges, 1))
+            color = (round(r * 255), round(g * 255), round(b * 255))
+            alpha = 210
+        step_label = (
+            _label_step_class(
+                lo,
+                hi,
+                step_size,
+                first=i == 0,
+                open_below=open_below,
+                open_above=last_open,
+            )
+            if step_size
+            else None
+        )
+        if step_label is not None:
+            label = f'{step_label} {unit or ""}'.rstrip()
+        elif last_open:
+            label = f'{fmt(lo)}+ {unit or ""}'.rstrip()
+        else:
+            label = f'{fmt(lo)} - {fmt(hi)} {unit or ""}'.rstrip()
         ET.SubElement(
             ranges_el,
             'range',
             {
                 'lower': str(lo),
                 'upper': str(hi),
-                'label': (
-                    f'{fmt(lo)}+ {unit or ""}'.rstrip()
-                    if open_ended and i == len(breaks) - 2
-                    else f'{fmt(lo)} - {fmt(hi)} {unit or ""}'.rstrip()
-                ),
+                'label': label,
                 'symbol': str(i),
                 'render': 'true',
             },
@@ -804,7 +892,7 @@ def _retarget_graduated(
         sym = _random_fill_symbol(name=str(i), seed=f'{attr_field}{i}')
         for opt in sym.iter('Option'):
             if opt.get('name') == 'color':
-                opt.set('value', f'{color[0]},{color[1]},{color[2]},210')
+                opt.set('value', f'{color[0]},{color[1]},{color[2]},{alpha}')
         symbols_el.append(sym)
 
 
@@ -1940,6 +2028,7 @@ def generate_qgz(
                     explicit_breaks=variant.attr_breaks,
                     scale=variant.attr_scale,
                     unit=variant.attr_unit,
+                    step=variant.attr_step,
                     verbose=verbose,
                 )
             if not variant.dynamic_categorize_attr and not variant.attr_override:
