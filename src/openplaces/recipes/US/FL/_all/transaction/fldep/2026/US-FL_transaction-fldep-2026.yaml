@@ -119,20 +119,45 @@
 # Value' (`donation`), 'Exchange Value' and 'Settlement Agreement
 # Exchange' (`exchange`, land given for land), 'Agency Transfer'
 # (`agency_transfer`, from another public body). The fund's name is
-# not carried. Florida's curate patch grades the kinds
-# (US-FL_transaction-openplaces-2026): every one is a transfer to a
-# public agency, which the state's own sale qualification grades 0.
+# carried as `funding_program` (below). Florida's curate patch grades
+# the kinds (US-FL_transaction-openplaces-2026): every one is a
+# transfer to a public agency, which the state's own sale
+# qualification grades 0.
 # Per land id (2026-11-25, file of 2026-10-24): acquisition 40,107,
 # donation 2,145, exchange 171, agency_transfer 119, missing 21 (18
 # lists mixing kinds, 2 'Unknown', 1 empty). Price 0 on 923
 # acquisitions and 2,378 of the other kinds; empty on 2,346
 # acquisitions, nearly all 'Agency Funded-Other'.
 #
+# Funding program and agency, both as written and constant within
+# every land id (plans/florida-acquisitions-funding-program.md):
+#   funding_program: FUNDING_SOURCE_NAME, the fund or program that
+#     paid (45 names, among them the four kinds above, 'Unknown' and
+#     five 'Agency Funded-<level>' names). A deal paid from several
+#     names holds a semicolon list in one cell, in the source's order,
+#     repeats kept, as conservation_status and price_raw do: 2,474
+#     land ids, 2,437 of them with two to five distinct names.
+#   funding_agency: FUNDING_AGENCY_NAME, who provided the funding (58
+#     names; a list on 2,149 land ids, as long as the program list on
+#     2,080 of the 2,474 program lists). No field states the agency's
+#     level: EXTERNAL_AGENCY_IND (I 32,051, E 10,512) says whether the
+#     holding agency is DEP, not who paid.
+#   Measured 2026-11-28 on US-FL: counts per land id, file of
+#   2026-10-24.
+#
 # Unmapped, with the reason (plans/florida-acquisition-fields.md):
 # - PROJECT_NAME (1,290 values; DEP: "The Project Name(s) of major
 #   established boundaries that have parcels remaining to be purchased
 #   inside that boundary"): a few values are a person's name, so no
-#   name and no key derived from one is carried.
+#   name and no key derived from one is carried. Only the number of
+#   land ids sharing a deal's project cell is carried
+#   (`n_transactions_per_project`), empty on the 3,776 deals whose
+#   cell is exactly 'Non-Project Acquisition' (a catch-all, not a
+#   project); the 8 deals listing it beside a project keep their list
+#   cell as their group. Measured 2026-11-28 on US-FL (file of
+#   2026-10-24): count on 38,787 deals, 1 on 719, largest 12,610. A
+#   count names no project; it is a fact of the file at its
+#   extraction date, not of the deal's own document.
 # - RESERVATION_IND and REVERTER_IND (DEP: "whether there are any
 #   reservations" / "reverters on the land"): a state of the land's
 #   title today, not saying what is reserved, by whom, or whether this
@@ -141,7 +166,7 @@
 #   performed on the land"; Inventory 79,294 rows, disposition stages
 #   349, Deleted 2): the state's handling of its inventory today, not
 #   the acquisition.
-# - FUNDING_AGENCY_NAME (who paid), FUNDING_SOURCE_KEY,
+# - FUNDING_SOURCE_KEY (DEP's code for the program name),
 #   OTHER_FUNDING_SOURCE_NAME and FUNDING_AGENCY_OTHER (free text),
 #   FUND_SRC_CONTRIBUTION_AMT, SHARED_OWNER_*, PERCENT_OWNED (100 on
 #   all but one land id), MANAGING_AGENCY_NAME, LAND_INPUT_STATUS_NAME,
@@ -199,11 +224,15 @@ columns:
   price_raw: CLOSED_PURCHASE_PRICE_AMT
   holding_agency: AUTHORIZED_AGENCY_SHORT_NAME
   conservation_status: CONSERVATION_STATUS_IND
+  funding_program: FUNDING_SOURCE_NAME
+  funding_agency: FUNDING_AGENCY_NAME
 
 # Source codes kept as written; curate translates.
 columns_to_categorical:
   - holding_agency
   - conservation_status
+  - funding_program
+  - funding_agency
 
 transformations:
   # A semicolon list does not parse and stays empty (see header).
@@ -245,13 +274,14 @@ transformations:
     type: unary
     operation: to_datetime
     args: {format: "%m/%d/%Y"}
-  # The kind of conveyance, from FUNDING_SOURCE_NAME (see header):
+  # The kind of conveyance, from FUNDING_SOURCE_NAME (see header),
+  # read from funding_program, its name after the column mapping:
   # four of its values name a kind, every other value names the fund
   # that paid. Later patterns overwrite earlier ones. A list holding
   # one kind only takes it; a list mixing kinds, and 'Unknown', stay
   # missing.
   - output: conveyance_type
-    input: FUNDING_SOURCE_NAME
+    input: funding_program
     type: remap_pattern
     patterns:
       - {pattern: '.+', value: acquisition}
@@ -260,6 +290,21 @@ transformations:
       - pattern: '((Exchange Value|Settlement Agreement Exchange)(;|$))+$'
         value: exchange
       - {pattern: '(Agency Transfer(;|$))+$', value: agency_transfer}
+  # Acquisitions per project, counted over the whole statewide file
+  # (no process_by, so one chunk holds every land id) before the
+  # dissolve: distinct land ids, not polygon rows. The project name
+  # itself is not carried (see header). 'Non-Project Acquisition' is
+  # DEP's value for land bought outside any project (all 67 counties,
+  # 1927 to 2026), so its deals share no project and get no count. A
+  # list cell naming it beside a project stays its own group, as
+  # written; no list is split.
+  - output: n_transactions_per_project
+    type: group
+    operation: count_distinct
+    inputs: [transaction_id_source]
+    args:
+      by: PROJECT_NAME
+      no_group: ['Non-Project Acquisition']
   - output: price_period
     type: expression
     expression: "'total'"

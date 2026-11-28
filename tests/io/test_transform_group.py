@@ -54,6 +54,45 @@ def test_a_row_without_a_kind_gets_its_group_value_and_no_key_gets_none():
     assert pd.isna(out[2])
 
 
+def test_count_distinct_counts_records_not_rows_and_skips_rows_without_group():
+    df = pd.DataFrame(
+        {
+            'record': ['r1', 'r1', 'r2', 'r3', 'r4'],
+            'project': ['P', 'P', 'P', 'Q', None],
+        }
+    )
+    step = {
+        'type': 'group',
+        'operation': 'count_distinct',
+        'inputs': ['record'],
+        'args': {'by': 'project'},
+        'output': 'n_records_per_project',
+    }
+    out = apply_transformation(df, step, silent=True)['n_records_per_project']
+    assert out.iloc[:4].tolist() == [2, 2, 2, 1]
+    assert pd.isna(out.iloc[4])
+
+
+def test_count_distinct_gives_none_to_a_catch_all_value_only_when_whole():
+    df = pd.DataFrame(
+        {
+            'record': ['r1', 'r2', 'r3', 'r4'],
+            'project': ['No Group', 'No Group', 'No Group;P', 'P'],
+        }
+    )
+    step = {
+        'type': 'group',
+        'operation': 'count_distinct',
+        'inputs': ['record'],
+        'args': {'by': 'project', 'no_group': ['No Group']},
+        'output': 'n',
+    }
+    out = apply_transformation(df, step, silent=True)['n']
+    assert out.iloc[:2].isna().all()
+    # A list cell naming the catch-all is its own group, as written.
+    assert out.iloc[2:].tolist() == [1, 1]
+
+
 def test_unknown_group_operation_raises():
     df = pd.DataFrame({'account': ['A'], 'kind': ['x'], 'value': [1]})
     with pytest.raises(RuntimeError, match='Unknown group operation'):
