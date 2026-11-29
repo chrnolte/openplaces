@@ -426,6 +426,83 @@ def sample_exactextract(parcels_r, raster_path, raster_key, stat) -> pd.Series:
     return result[f'{raster_key}_{stat}']
 
 
+def compute_class_shares(polygons_r, raster_path, classes) -> pd.DataFrame:
+    """Per polygon, the area share of each class of a categorical raster.
+
+    One exactextract pass with the `unique` and `frac` operations
+    returns, for every polygon, each value it covers and that value's
+    share of the polygon's covered area, each cell weighted by the
+    fraction of it inside the polygon. The share is of the area covered
+    by cells with a value: nodata cells and the part of a polygon
+    beyond the raster's extent count in neither numerator nor
+    denominator. Every value the raster holds is in the denominator,
+    listed in *classes* or not (open water too, in a land-cover
+    product).
+
+    One pass serves every class, where a `mean` over a 0/1 layer per
+    class reads the raster once per class (22 times slower for 16
+    classes, plans/florida-predictors-land-cover-and-block-groups.md).
+    Area weights are used rather than burning polygons onto the grid
+    by cell center because a burn gives a polygon smaller than a cell
+    no cell at all, and gives a cell under two overlapping polygons to
+    one of them; exactextract measures each polygon on its own, so a
+    polygon's shares do not depend on which other polygons are in the
+    frame.
+
+    Parameters
+    ----------
+    polygons_r : geopandas.GeoDataFrame
+        Polygons already in the raster's CRS.
+    raster_path : str or Path
+        Single-band raster of integer class codes with its nodata value
+        set.
+    classes : iterable of int
+        The class codes to return a share for.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per polygon, on the index of *polygons_r* (repeated
+        labels kept), one float column per class code. A class the
+        polygon does not cover is 0. A polygon that covers no cell with
+        a value (all nodata, or off the raster) is missing in every
+        column.
+    """
+    codes = [int(c) for c in classes]
+    shares = np.full((len(polygons_r), len(codes)), np.nan)
+    if len(polygons_r):
+        vector = gpd.GeoDataFrame(
+            {'_row_position': np.arange(len(polygons_r))},
+            geometry=polygons_r.geometry.values,
+            crs=polygons_r.crs,
+        )
+        # No include_geom: the geometry is never read back, and copying
+        # it out cost about a third of a pass (benchmark in the plan
+        # cited above).
+        result = exact_extract(
+            rast=str(raster_path),
+            vec=vector,
+            ops=['unique', 'frac'],
+            include_cols=['_row_position'],
+            output='pandas',
+            strategy='raster-sequential',
+        )
+        rows = result['_row_position'].to_numpy()
+        counts = result['unique'].map(len).to_numpy()
+        covered = counts > 0
+        # A polygon with any valid cell starts at 0 in every class, so
+        # an absent class reads 0 and only an uncovered polygon NaN.
+        shares[rows[covered]] = 0.0
+        if covered.any():
+            values = np.concatenate(result['unique'].to_numpy()[covered])
+            fractions = np.concatenate(result['frac'].to_numpy()[covered])
+            owner = np.repeat(rows[covered], counts[covered])
+            for j, code in enumerate(codes):
+                hit = values == code
+                shares[owner[hit], j] = fractions[hit]
+    return pd.DataFrame(shares, index=polygons_r.index, columns=codes)
+
+
 def sample_rasterstats(parcels_r, raster_path, raster_key, stat) -> pd.Series:
     """Per-parcel zonal statistic via the ``rasterstats`` library."""
     from rasterstats import zonal_stats as rasterstats_zonal_stats

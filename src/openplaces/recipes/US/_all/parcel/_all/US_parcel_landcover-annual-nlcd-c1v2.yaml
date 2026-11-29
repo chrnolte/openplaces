@@ -1,0 +1,82 @@
+# Recipe: land cover class shares per parcel and year, from Annual NLCD
+# Collection 1.2 (US_landcover-annual-nlcd-c1v2), as predictors for the
+# valuation spoke and for description at now.
+#
+# A long table (series), one row per parcel and land cover year, written
+# only for the pairs requested: each sale linked to the parcel asks for
+# the year before the sale (period_rule before: a 2016 sale takes 2015,
+# a sale in 1985 or earlier takes none, a sale after 2025 takes 2025),
+# and every parcel asks for the latest year (now). The rule is about the
+# year a map describes, not the year it was published (maintainer's
+# decision 5a, 2026-11-27): every Annual NLCD year was produced in 2024
+# or later.
+#
+# A share is the parcel's area covered by cells of the class over its
+# area covered by cells with any class, each 30 m cell weighted by the
+# fraction of it inside the parcel (exactextract), so a parcel smaller
+# than one cell still gets its shares. Open water (11) counts in that
+# area like any class. Nodata cells count in neither part; a parcel with
+# no classified cell gets missing values. The listed columns with the
+# developed and wetland sums cover every class but perennial ice (12),
+# so they sum to 1 wherever the parcel holds no ice.
+#
+# Columns and sums follow section 2.2 of
+# plans/florida-predictors-land-cover-and-block-groups.md (the classes
+# and composites the places predictors used); the plain names are the native columns (decision
+# 1a), and the frozen places values move to a _placeslab suffix in curate.
+# Land cover classes are attributes extracted from imagery by USGS's
+# classifier: before the valuation spoke puts them into an area of
+# applicability, settle that with the maintainer (design limit L4).
+#
+# Method choice: plans/florida-predictors-land-cover-and-block-groups.md,
+# benchmark section (one exactextract pass for all classes).
+
+description: >-
+  Annual NLCD land cover class shares per parcel, for the year before each
+  linked sale and for the latest year, 1985-2025.
+
+stage: enrich
+admin_id: US
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: landcover-annual
+  source:
+    source_id: nlcd
+    license: "public-domain (US Government work, 17 U.S.C. 105)"
+    redistribution_restricted: false
+    terms_url: "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+  version: c1v2
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+series: true
+requests:
+  - recipe_id: US_transaction-spine-2026
+    date: sale_year
+  - from: spine
+    date: now
+
+pipeline:
+  - step: measure_class_shares
+    raster_recipe_id: US_landcover-annual-nlcd-c1v2
+    years: [1985, 2025]
+    period_rule: before
+    classes:
+      11: land_cover_water_share
+      21: land_cover_developed_open_share
+      31: land_cover_barren_share
+      41: land_cover_forest_deciduous_share
+      42: land_cover_forest_evergreen_share
+      43: land_cover_forest_mixed_share
+      52: land_cover_shrubland_share
+      71: land_cover_grassland_share
+      81: land_cover_pasture_share
+      82: land_cover_cropland_share
+    sums:
+      land_cover_forest_share: [41, 42, 43]
+      land_cover_developed_share: [22, 23, 24]
+      land_cover_wetland_share: [90, 95]

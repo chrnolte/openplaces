@@ -35,6 +35,18 @@ stored rows stand as the record of done. The cost stays small: the
 spine is burned onto a grid once per unit and reused by every period
 (`EnrichState.grid_cache`), and a further period is one pass over the
 window's pixels, nearly independent of how many entities it holds.
+
+The exception is a step that measures each entity on its own
+(`measures_each_entity_alone`, as `measure_class_shares` with its
+exactextract coverage fractions): there no value depends on the rest
+of the frame, so a period measures only the entities its requests name
+(`EnrichState.entities`). Its cost then follows the requests.
+Measured 2026-11-27 on US-FL-LA: 41 periods of 745,026 pairs take 108 s.
+Measured 2026-11-27 on US-FL-LA: one pass takes 24 s on all 210,198 parcels.
+
+A step may write several columns (one per class of a land-cover
+raster): a series step without `column` takes the columns its
+registration declares under `writes`, resolved from its arguments.
 """
 
 from __future__ import annotations
@@ -79,8 +91,9 @@ class SeriesLayer:
         Position of the step in the recipe's pipeline.
     step : dict
         The step's entry without `years` and the series control keys.
-    column : str
-        The variable's column in the long table.
+    columns : tuple of str
+        The step's columns in the long table: its `column`, or the
+        columns its registration declares it writes.
     periods : tuple of int
         The periods the step can extract, labeled by their end year.
     rule : str
@@ -91,7 +104,7 @@ class SeriesLayer:
 
     index: int
     step: dict
-    column: str
+    columns: tuple
     periods: tuple
     rule: str
     period_length_years: int
@@ -152,12 +165,7 @@ def series_layers(recipe) -> list[SeriesLayer]:
                 f'Step {index} ({name}) has no years; a series recipe holds '
                 'series steps only. Keep a constant layer in a wide recipe.'
             )
-        column = cfg.get('column')
-        if not column or '{year}' in column:
-            raise SeriesRecipeError(
-                f'Step {index} ({name}) needs a column without {{year}}: the '
-                'period is a row of the long table, not part of the name.'
-            )
+        columns = _step_columns(index, cfg)
         rule = cfg.get('period_rule', 'before')
         if rule not in PERIOD_RULES:
             raise SeriesRecipeError(
@@ -172,7 +180,7 @@ def series_layers(recipe) -> list[SeriesLayer]:
             SeriesLayer(
                 index=index,
                 step=step,
-                column=column,
+                columns=columns,
                 periods=tuple(range(int(first), int(last) + 1)),
                 rule=rule,
                 period_length_years=int(cfg.get('period_length_years', 1)),
@@ -180,7 +188,7 @@ def series_layers(recipe) -> list[SeriesLayer]:
         )
     if not layers:
         raise SeriesRecipeError('A series recipe needs at least one series step.')
-    columns = [layer.column for layer in layers]
+    columns = [column for layer in layers for column in layer.columns]
     if len(set(columns)) != len(columns):
         raise SeriesRecipeError(f'Series columns repeat: {columns}.')
     if len({layer.period_length_years for layer in layers}) > 1:
@@ -189,6 +197,42 @@ def series_layers(recipe) -> list[SeriesLayer]:
             'is one period, with one period_start.'
         )
     return layers
+
+
+def _step_columns(index: int, cfg: dict) -> tuple:
+    """The long-table columns of one series step.
+
+    A step's `column` names one. Without it, the columns are those the
+    step's registration declares it writes (`io.steps`), resolved from
+    the step's arguments: a class-share step writes one per class.
+
+    Raises
+    ------
+    SeriesRecipeError
+        For a column that carries `{year}`, a wildcard declaration, or
+        a step that names no column and declares none.
+    """
+    name = cfg.get('step')
+    if cfg.get('column'):
+        columns = (cfg['column'],)
+    else:
+        from openplaces.io.enricher import lookup_step
+        from openplaces.io.steps import resolve_step_columns
+
+        params = {k: v for k, v in cfg.items() if k not in ('step', 'enabled')}
+        resolved = resolve_step_columns(lookup_step(name), params) if name else None
+        columns = tuple(sorted(resolved.writes)) if resolved else ()
+        if any('*' in column for column in columns):
+            raise SeriesRecipeError(
+                f'Step {index} ({name}) declares wildcard columns; a series '
+                'step names every column it writes.'
+            )
+    if not columns or any('{year}' in column for column in columns):
+        raise SeriesRecipeError(
+            f'Step {index} ({name}) needs a column without {{year}}: the '
+            'period is a row of the long table, not part of the name.'
+        )
+    return columns
 
 
 def request_sources(recipe) -> list[RequestSource] | str:
@@ -431,20 +475,27 @@ def extract_pairs(enricher, state, missing: pd.DataFrame, layers) -> pd.DataFram
     columns = {}
     for layer in layers:
         fn = lookup_step(layer.step['step'])
-        values = np.full(len(index), np.nan)
+        alone = bool(getattr(fn, 'measures_each_entity_alone', False))
+        values = {column: np.full(len(index), np.nan) for column in layer.columns}
         available = set(layer.periods)
         periods = [p for p in by_period if p in available]
         for period in periods:
             # The whole spine, never the requested entities alone (see
             # the module docstring): a value must not depend on what
-            # else was requested.
+            # else was requested. A step that measures each entity on
+            # its own is the exception, and is told whom to measure.
             state.evidence = pd.DataFrame(index=spine.index)
-            state = _call(fn, layer, period, state)
-            column = pd.to_numeric(state.evidence[layer.column], errors='coerce')
-            values[positions[period]] = column.reindex(by_period[period]).to_numpy(
-                dtype='float64', na_value=np.nan
-            )
-        columns[layer.column] = values
+            state.entities = pd.Index(by_period[period]) if alone else None
+            try:
+                state = _call(fn, layer, period, state)
+            finally:
+                state.entities = None
+            for name, out in values.items():
+                column = pd.to_numeric(state.evidence[name], errors='coerce')
+                out[positions[period]] = column.reindex(by_period[period]).to_numpy(
+                    dtype='float64', na_value=np.nan
+                )
+        columns.update(values)
         if state.timer:
             state.timer.mark(
                 f'step {layer.index:02d} {layer.step["step"]} ({len(periods)} periods)'
@@ -507,7 +558,7 @@ def run_series(enricher, state, sub_admin_ids, reprocess: bool) -> None:
     if missing.empty:
         new = pd.DataFrame(
             index=pd.MultiIndex.from_arrays([[], []], names=[entity_name, 'period']),
-            columns=[layer.column for layer in layers],
+            columns=[column for layer in layers for column in layer.columns],
             dtype='float64',
         )
     else:
@@ -523,12 +574,13 @@ def run_series(enricher, state, sub_admin_ids, reprocess: bool) -> None:
                     int(p) for p in table.index.get_level_values('period').unique()
                 ),
                 'layers': {
-                    layer.column: {
+                    column: {
                         'periods': [layer.periods[0], layer.periods[-1]],
                         'rule': layer.rule,
                         'period_length_years': layer.period_length_years,
                     }
                     for layer in layers
+                    for column in layer.columns
                 },
             }
         ),

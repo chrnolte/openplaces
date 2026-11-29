@@ -505,6 +505,11 @@ class Ingester(_OutputMixin, _AdminScopeMixin, _PartitionMixin, _DownloadMixin):
         """Download, extract, process and clean up one download partition."""
         if self.recipe.get('dataset') and self.recipe['dataset'].is_raster:
             fetch_rasters_by_admin(self)
+            # A raster partition's extraction (a CONUS year of land
+            # cover is 1.4 GB) is spent once its clips are written,
+            # as a table partition's is once its rows are saved.
+            if self.download_partition.get('data_path') is not None:
+                self._delete_partition_extraction(keep_unzipped)
             return
 
         self._download_and_unzip_recipe_data(redownload=redownload)
@@ -579,6 +584,15 @@ class Ingester(_OutputMixin, _AdminScopeMixin, _PartitionMixin, _DownloadMixin):
                     print(f'Processing {self._recipe_id()} for {target}:')
                 self._process_recipe_data(admin_id_to_process)
 
+        self._delete_partition_extraction(keep_unzipped)
+
+    def _delete_partition_extraction(self, keep_unzipped):
+        """Delete what this partition extracted into the heap.
+
+        Nothing is deleted with *keep_unzipped*, or while another job
+        holds a read lease on the folder (`delete_extracted`). The
+        downloaded archive in `external` is kept.
+        """
         # Delete unzipped files in heap folder. A process_by.file_pattern
         # recipe reads a different physical file per admin unit (see
         # TableIngester._resolve_file_pattern_path), but download_partition

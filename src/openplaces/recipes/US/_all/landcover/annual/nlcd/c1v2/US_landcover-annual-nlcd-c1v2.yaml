@@ -1,0 +1,75 @@
+# Recipe to import Annual NLCD land cover (Collection 1.2) for the
+# United States, one raster per year, clipped to each county.
+#
+# Source: USGS EROS and the MRLC consortium, Annual NLCD Land Cover
+# (LndCov), Collection 1 Version 2 ("C1V2" in the file names), 30 m,
+# CONUS Albers (EPSG:5070 grid), 16 classes, nodata 250. MRLC serves
+# 1.2 only (its data page, read 2026-11-27); 1.1 is no longer offered
+# there.
+#
+# Form: one zip per year for all of CONUS, 1,286 MB (1985) to 1,390 MB
+# (2025), 41 files and about 55 GB in all (sizes read 2026-11-27 from a
+# one-byte range request each). Each zip holds the GeoTIFF, its
+# .tif.aux.xml and an FGDC .xml. There is no county or state file:
+# per-tile bundles exist only on EarthExplorer (login) and ScienceBase
+# (a browser challenge refuses automated requests), and the S3 bucket
+# is requester-pays. MRLC's WCS serves windows but is not a source
+# here: its 2025 coverage is incomplete (61 percent nodata over Lake
+# County FL on 2026-11-27) while the bulk 2025 file is complete. Run
+# the ingest where 55 GB of downloads fit (the SCC), not on a
+# workstation.
+#
+# 2025 is complete: the 2025 file's histogram (.tif.aux.xml) counts
+# 8,978,241,331 classified cells, exactly as many as 2024's, so 2025
+# adds no nodata anywhere in CONUS. The years run to 2025.
+#
+# Terms: "Annual NLCD has no restrictions on the use of science
+# products"; citation requested, not required (USGS EROS product page).
+# USGS: "USGS-authored or produced data and information are considered
+# to be in the U.S. Public Domain" (terms_url). MRLC's pages state no
+# terms of their own. Citation: USGS, 2024, Annual NLCD Collection 1
+# Science Products, doi:10.5066/P94UXNTS.
+
+description: >-
+  Annual NLCD Collection 1.2 land cover (USGS/MRLC), 30 m, one raster per
+  year 1985-2025, clipped to each county.
+
+admin_id: US
+
+dataset:
+  theme: 'landcover-annual'
+  source:
+    source_id: nlcd
+    license: "public-domain (US Government work, 17 U.S.C. 105)"
+    redistribution_restricted: false
+    terms_url: "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+    portal_url: "https://www.mrlc.gov/data"
+    download_url: "https://www.mrlc.gov/downloads/sciweb1/shared/mrlc/data-bundles/Annual_NLCD_LndCov_{year}_CU_C1V2.zip"
+    doi: "10.5066/P94UXNTS"
+  version: "c1v2"
+  is_raster: True
+  nodata: 250
+
+# Name of compressed file (set to skip re-downloading)
+compressed_file_name: "Annual_NLCD_LndCov_{year}_CU_C1V2.zip"
+
+# Name of uncompressed file (set to skip re-extracting)
+uncompressed_file_name: "Annual_NLCD_LndCov_{year}_CU_C1V2.tif"
+
+download_by:
+  partition: year
+  first: 1985
+  last: 2025
+
+# One clipped raster per county and year, read back by year
+# (get_dataset(recipe, admin_id, partition_id='2024')).
+process_by:
+  admin_level: 3
+
+# Clip 500 m past the county outline. Parcels reach beyond the outline
+# a county draws, and a clip at the outline would give such a parcel
+# the shares of its inside part only, or none at all. 500 m is the
+# smallest tested buffer at which no parcel changes.
+# Measured 2026-11-27 on US-FL-LA: 407 parcels extend past the outline, 12 by more than 100 m, the farthest by 164 m.
+# Measured 2026-11-27 on US-FL-LA: against the unclipped raster, 257 parcels change at 0 m, 11 at 100 m, none at 500 m.
+clip_buffer_m: 500

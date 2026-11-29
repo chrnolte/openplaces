@@ -69,6 +69,13 @@ class EnrichState:
         raster window (`zonal.sample_raster` with `method='rasterized'`).
         Lives as long as the state, one admin unit, and is cleared when
         the unit's pipeline ends.
+    entities
+        The entities a step is asked to measure, or None for the whole
+        spine. Set by the series loop for one period, and only for a
+        step that measures each entity on its own
+        (`measures_each_entity_alone`), whose value then cannot depend
+        on which other entities share the run; other steps never see
+        it set.
     """
 
     recipe: dict
@@ -81,6 +88,7 @@ class EnrichState:
     metadata: dict = field(default_factory=dict)
     reprocess: bool = False
     grid_cache: dict = field(default_factory=dict)
+    entities: pd.Index | None = None
 
 
 #: Maps step name strings (as used in recipe ``pipeline`` sections) to the

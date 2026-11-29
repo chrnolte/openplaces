@@ -64,6 +64,15 @@ canonical value, reconciling disagreements, or filling unrelated gaps.
   year costs one read and one pass over the burned pixels. The cache
   belongs to one admin unit's run and is emptied when its pipeline ends;
   a raster on another grid simply burns its own.
+  `measure_class_shares` is the categorical counterpart: one
+  exactextract pass (`unique` and `frac`) writes, per entity, the
+  covered-area share of every class a recipe maps to a column, plus
+  sums of classes. Shares are of the area covered by cells with a
+  value, so an entity entirely on nodata gets missing, never 0, and a
+  class it does not touch gets 0. It is a step of its own because it
+  writes a column per class where `zonal_stats` writes one per `stat`.
+  One pass per class through `zonal_stats` (a `mean` over a 0/1 layer)
+  gives the same numbers 22 times slower.
 - `vicinity.py` — `vicinity_coverage`: derives a neighborhood-percentage
   raster from a boolean source raster by FFT convolution, windowed to one
   admin unit and padded so neighboring units still count, then samples it
@@ -107,6 +116,14 @@ asks for every entity at every period and prints the row count.
   first, and a pair's value would depend on what else was requested.
   Measured 2026-11-24 on CO-AN-CV: the long table of `requests: all` pivoted equals the wide output in all 1,872,584 cells.
   Measured 2026-11-24 on CO-AN-CV: transaction requests plus every parcel at now give 9,619 rows in 8.4 s and 0.43 MB against the wide 9,554 by 190 in 14.7 s and 3.23 MB.
+  The exception is a step registered with `measures_each_entity_alone`
+  (`measure_class_shares`): exactextract measures each polygon on its
+  own, so a period hands it only the requested entities
+  (`EnrichState.entities`), and its cost follows the requests.
+  Measured 2026-11-27 on US-FL-LA: sales plus every parcel at now, 41 periods, give 745,026 rows of 13 columns in 108 s and 14 MB.
+- **A series step may write several columns**: without `column`, its
+  columns are the ones its registration declares under `writes`,
+  resolved from its arguments (one per class of a land-cover raster).
 - `merge_enrichments` refuses a series recipe; curate joins it by date.
 
 Raster-consuming steps name their raster by a path relative to the configured
