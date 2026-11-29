@@ -79,12 +79,86 @@ def _withheld_columns(columns, exclude=None, keep=None) -> list:
     for col in columns:
         if col == 'geometry' or col in kept:
             continue
-        base = col.removesuffix(SOURCE_SUFFIX) if col not in registered else col
-        attr = resolve_attribute_name(base)
+        base, attr = _attribute_of(col, registered)
         personal = is_personal_attribute(attr) and not keep_personal
         if attr not in registered or attr in excluded or base in excluded or personal:
             dropped.append(col)
     return dropped
+
+
+def _attribute_of(column, registered) -> tuple[str, str]:
+    """A column's base (a trailing `_source` removed) and its attribute.
+
+    The base keeps the `_source` of a registered name; the attribute is
+    the base with any provenance suffix resolved (`owner_name_parcel`
+    reads `owner_name`).
+    """
+    base = column.removesuffix(SOURCE_SUFFIX) if column not in registered else column
+    return base, resolve_attribute_name(base)
+
+
+def _personal_columns(columns) -> list:
+    """The columns `drop_personal_columns` removes, in their order.
+
+    Personal attributes and their sidecars and suffixed forms, read the
+    way `keep_registered_columns` reads them, or none at all where this
+    installation chose to keep them. Unregistered columns are never
+    among them unless their name is personal (`grantor_address`).
+    """
+    from openplaces.config import get_keep_personal_columns
+    from openplaces.core.attribute_registry import (
+        is_personal_attribute,
+        load_registry,
+    )
+
+    if get_keep_personal_columns():
+        return []
+    registered = set(load_registry().index)
+    return [
+        col
+        for col in columns
+        if col != 'geometry'
+        and is_personal_attribute(_attribute_of(col, registered)[1])
+    ]
+
+
+#: The columns `drop_personal_columns` removes: personal attributes, by
+#: the installation's setting. Stated as a test, like the rule below.
+PERSONAL_BY_SETTING = DropRule(
+    'personal, by the installation setting',
+    lambda column, args: bool(_personal_columns([column])),
+)
+
+
+@_register('drop_personal_columns', phase='format', drops=PERSONAL_BY_SETTING)
+def drop_personal_columns(state: CurateState) -> CurateState:
+    """Drop personal columns unless this installation chose to keep them.
+
+    The personal-column rule of `keep_registered_columns` without its
+    allow-list, for a curated entity that keeps unregistered columns on
+    purpose. The parcel curate is one: about 38 of its columns on a
+    Florida county (an admin unit id, the source's original address and
+    city, a parcel number form, per-area ratios, placeslab predictors
+    merged under their own names) have no registry row yet, and the
+    allow-list would drop them with the owner names.
+
+    A personal attribute
+    (`openplaces.core.attribute_registry.is_personal_attribute`: the
+    owner's name and mailing address, a deed's parties) leaves the table,
+    with its `_source` sidecar and suffixed forms, unless the person
+    running this set `python -m openplaces.config
+    --keep-personal-columns true` in their own config (maintainer's
+    ruling M31, 2026-11-28). The address of the parcel or building itself
+    (`address`, `address_number`, `city`, `postal_code`) is not
+    personal and stays. No recipe key can keep personal columns, and a
+    delivery withholds them whatever the setting.
+    """
+    curated = state.curated
+    dropped = _personal_columns(curated.columns)
+    state.curated = curated.drop(columns=dropped)
+    if state.verbose:
+        print(f'  drop_personal_columns: dropped {len(dropped)} column(s)')
+    return state
 
 
 #: The columns `keep_registered_columns` removes: every one the

@@ -947,6 +947,15 @@ pipeline:
         DIST: public_regional
         LOC: public_local
 
+  # Owner names and mailing addresses leave the curated parcels unless
+  # the person running this chose to keep them (`python -m
+  # openplaces.config --keep-personal-columns true`; maintainer's
+  # ruling M31, 2026-11-28). The parcel's own address stays: it is not
+  # personal. Not keep_registered_columns, whose allow-list would also
+  # drop the unregistered columns this curate still ships.
+  # Measured 2026-11-28 on US-FL-LA: 5 personal columns leave; keep_registered_columns would drop 38 more.
+  - step: drop_personal_columns
+
   - step: order_columns
     drop:
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
