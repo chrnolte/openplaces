@@ -58,6 +58,14 @@ def test_no_rule_is_scoped_to_arkansas_officials():
         ('USAFABRICATED PANTRY', 'US-WI-DA', None),
         ('THE NATURE CONSERVANCY', 'US-WI-DA', 'nonprofit_conservation'),
         ('BLUEFIN HOLLOW LAND TRUST', 'US-FL-LA', None),
+        # Ruling M32 item 4: a county rule skips land-trust and
+        # conservancy names, which fall through (no name rule decides
+        # them; `other` in the step).
+        ('QUILLBOROUGH COUNTY LAND TRUST', 'US-WI-DA', None),
+        ('LAND TRUST OF QUILLBOROUGH COUNTY', 'US-WI-DA', None),
+        ('MARROWSTONE COUNTY CONSERVANCY', 'US-WI-DA', None),
+        ('CONSERVANCY OF MARROWSTONE COUNTY', 'US-WI-DA', None),
+        ('QUILLBOROUGH COUNTY LAND TRUST LLC', 'US-WI-DA', 'other'),
     ],
 )
 def test_shipped_rules_on_fabricated_names(name, admin_id, expected):
@@ -124,3 +132,46 @@ def test_florida_patches_name_the_code_table(recipe_id):
         s for s in _steps(recipe_id, 'US-WI-DA') if s['step'] == 'classify_party_type'
     ]
     assert 'codes' not in step
+
+
+def _parcel_area_specs(admin_id):
+    (step,) = [
+        s
+        for s in _steps('US_parcel-openplaces-2026', admin_id)
+        if s['step'] == 'classify_party_type'
+    ]
+    return step['protected_area']
+
+
+def test_padus_ngo_land_is_read_like_public_land():
+    # Ruling M32 item 2: the same place in the order and the same share.
+    gov, ngo = _parcel_area_specs('US-WI-DA')
+    assert gov['flag_column'] == 'has_public_land'
+    assert ngo == {
+        'flag_column': 'has_nonprofit_land',
+        'owner_type_column': 'protected_area_owner_type',
+        'mapping': {'NGO': 'nonprofit_conservation'},
+    }
+    enrich = get_recipe_by_id('US_parcel_rules-protectedarea-usgs-padus41')
+    flags = {
+        s.get('flag_column'): s.get('min_share')
+        for s in enrich['pipeline']
+        if s.get('flag_column')
+    }
+    assert flags['has_nonprofit_land'] == flags['has_public_land'] == 0.5
+
+
+def test_massachusetts_reads_open_space_first_and_leaves_public_nonprofit():
+    specs = _parcel_area_specs('US-MA-SOM')
+    massgis = specs[0]
+    assert massgis['share_column'] == 'protected_open_space_share'
+    assert massgis['min_share'] == 0.5
+    assert massgis['label'] == 'MassGIS open space (owner type)'
+    mapping = massgis['mapping']
+    for kind in ('Land Trust', 'L', 'Conservation Organization', 'G'):
+        assert mapping[kind] == 'nonprofit_conservation'
+    assert mapping['Private Non-Profit'] == mapping['N'] == 'nonprofit_other'
+    # Public Non-Profit (B) is the maintainer's to place.
+    assert 'Public Non-Profit' not in mapping and 'B' not in mapping
+    assert set(mapping.values()) <= set(PARTY_TYPES)
+    assert specs[1:] == _parcel_area_specs('US-WI-DA')

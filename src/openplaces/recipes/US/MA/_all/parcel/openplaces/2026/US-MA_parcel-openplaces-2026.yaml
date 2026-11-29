@@ -74,6 +74,20 @@
 # fall from 4,713 to 669. A lot holding 102 units beside other homes
 # (a two-family next to a condominium) counts only the units: 20 lots in
 # Boston, 16 in Cambridge, 16 in Somerville, 57 in Brookline.
+#
+# 6. The owner category reads the MassGIS OpenSpace owner type first
+# (maintainer's ruling M32 item 3, 2026-11-28), where the open space
+# covers at least half the lot (protected_open_space_share 0.5, the
+# share item 4 reads and the threshold PAD-US uses): the owner type of
+# the polygon covering most of the lot, mapped below; then the national
+# PAD-US lines. The enrichment writes a share and no flag, so the share
+# is read here. The values arrive as the layer's labels; the codes are
+# listed too. Public Non-Profit (B) is not mapped: the layer's domain
+# names it "Public Non-Profit" and gives no definition, so it is the
+# maintainer's to place (849 polygons in the 2026-07-28 release). P
+# (private), O (other), X (unknown), I (inholding) and the dispute
+# codes decide nothing.
+# Measured 2026-11-28 on US-MA: of 723,628 curated lots in 71 towns, 14,710 lie at least half on open space; Land Trust 1,578, Conservation Organization 20, Private Non-Profit 497, Public Non-Profit 516.
 
 admin_id: US-MA
 stage: curate
@@ -154,3 +168,38 @@ pipeline_patch:
           protected_open_space_owner_type_massgis: protected_open_space_owner_type
           protected_open_space_purpose_massgis: protected_open_space_purpose
           protected_open_space_public_access_massgis: protected_open_space_public_access
+  # Item 6: MassGIS OpenSpace ahead of the national PAD-US lines, which
+  # are repeated here because `set` replaces the whole parameter.
+  - set: classify_party_type
+    params:
+      protected_area:
+        - share_column: protected_open_space_share
+          min_share: 0.5
+          owner_type_column: protected_open_space_owner_type
+          label: MassGIS open space (owner type)
+          mapping:
+            Federal: public_federal
+            F: public_federal
+            State: public_state
+            S: public_state
+            County: public_local
+            C: public_local
+            Municipal: public_local
+            M: public_local
+            Land Trust: nonprofit_conservation
+            L: nonprofit_conservation
+            Conservation Organization: nonprofit_conservation
+            G: nonprofit_conservation
+            Private Non-Profit: nonprofit_other
+            N: nonprofit_other
+        - flag_column: has_public_land
+          owner_type_column: protected_area_owner_type
+          mapping:
+            FED: public_federal
+            STAT: public_state
+            DIST: public_regional
+            LOC: public_local
+        - flag_column: has_nonprofit_land
+          owner_type_column: protected_area_owner_type
+          mapping:
+            NGO: nonprofit_conservation

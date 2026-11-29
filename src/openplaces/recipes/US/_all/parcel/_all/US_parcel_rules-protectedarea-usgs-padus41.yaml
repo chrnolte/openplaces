@@ -9,7 +9,9 @@
 #   the codes and year established of the easement covering most of it;
 # - the share inside fee land of any owner (protected_area_share), with
 #   the codes and year of the fee polygon covering most of it;
-# - the share inside fee land held by a government owner, and a flag.
+# - the share inside fee land held by a government owner, and a flag;
+# - the share inside fee land held by a non-governmental organization
+#   (Own_Type NGO), and a flag, by the same rule.
 # Written for the valuation lane (openplaces-valuation
 # plans/easement-cost-data-plan.md): the easement sample outside
 # Florida and a protected-land dimension for subgroup tests. Step 1 of
@@ -141,6 +143,23 @@ pipeline:
       values: [FED, STAT, DIST, LOC, TERR]
     share_column: public_land_share
     flag_column: has_public_land
+    min_share: 0.5
+    suffix: _padus
+    dissolve: true
+    max_vertices: 256
+  # Fee land held by a non-governmental organization (PAD-US Own_Type
+  # NGO: land trusts and other conservation non-profits), by the same
+  # rule as public land: the share of the parcel inside such fee
+  # polygons, overlaps counted once, and a flag at the same threshold.
+  # The owner category of the parcel curate reads the flag
+  # (classify_party_type, maintainer's ruling M32 item 2, 2026-11-28).
+  - step: overlay_reference_polygons
+    reference_recipe_id: US_rules-protectedarea-usgs-padus41_fee
+    where:
+      column: protected_area_owner_type
+      values: [NGO]
+    share_column: nonprofit_land_share
+    flag_column: has_nonprofit_land
     min_share: 0.5
     suffix: _padus
     dissolve: true

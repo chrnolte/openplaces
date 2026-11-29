@@ -200,6 +200,72 @@ def test_a_party_is_never_filled_from_another_row():
     assert out['buyer_type'].tolist() == ['public_local', 'not_classified']
 
 
+def test_protected_area_specifications_are_tried_in_order():
+    # A state layer with a share and no flag first, then two flagged
+    # lines on one owner-type column (ruling M32 items 2 and 3).
+    df = pd.DataFrame(
+        {
+            'open_space_share': [0.8, 0.2, 0.0, 0.0, 0.9],
+            'open_space_owner': [
+                'Fabricated Trust',
+                'Fabricated Trust',
+                None,
+                None,
+                'B',
+            ],
+            'has_public_land': [True, True, False, False, False],
+            'has_nonprofit_land': [False, False, True, False, False],
+            'protected_area_owner_type': ['STAT', 'STAT', 'NGO', 'NGO', None],
+            'owner_name': ['Larkspur Ridge LLC'] * 5,
+        }
+    )
+    specs = [
+        {
+            'share_column': 'open_space_share',
+            'min_share': 0.5,
+            'owner_type_column': 'open_space_owner',
+            'label': 'fabricated open space (owner type)',
+            'mapping': {'Fabricated Trust': 'nonprofit_conservation'},
+        },
+        {
+            'flag_column': 'has_public_land',
+            'owner_type_column': 'protected_area_owner_type',
+            'mapping': {'STAT': 'public_state'},
+        },
+        {
+            'flag_column': 'has_nonprofit_land',
+            'owner_type_column': 'protected_area_owner_type',
+            'mapping': {'NGO': 'nonprofit_conservation'},
+        },
+    ]
+    out = _run(df, protected_area=specs)
+    assert out['owner_type'].tolist() == [
+        'nonprofit_conservation',
+        'public_state',
+        'nonprofit_conservation',
+        'other',
+        'other',
+    ]
+    assert out['owner_type_source'].tolist() == [
+        'fabricated open space (owner type)',
+        'protected areas database (owner type)',
+        'protected areas database (owner type)',
+        'name rule',
+        'name rule',
+    ]
+
+
+def test_a_protected_area_line_needs_a_condition():
+    df = pd.DataFrame({'kind': ['NGO'], 'owner_name': [None]})
+    with pytest.raises(ValueError, match='flag_column or a share_column'):
+        _run(df, protected_area={'owner_type_column': 'kind', 'mapping': {}})
+    with pytest.raises(ValueError, match='min_share'):
+        _run(
+            df,
+            protected_area={'share_column': 'kind', 'owner_type_column': 'kind'},
+        )
+
+
 def test_labels_are_plain_phrases_every_reader_passes_through():
     from openplaces.core import provenance
     from openplaces.io.delivery.redaction import _tokens

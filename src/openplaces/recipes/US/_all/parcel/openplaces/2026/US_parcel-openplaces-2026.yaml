@@ -300,9 +300,12 @@ pipeline:
       # polygon covering most of the parcel. Naming the enrichment here
       # makes the DAG schedule its overlay for every parcel unit; a unit
       # without its output is skipped, and the line stays silent there.
+      # has_nonprofit_land: the same rule for fee land of a
+      # non-governmental organization (ruling M32 item 2).
       - recipe_id: US_parcel_rules-protectedarea-usgs-padus41
         columns:
           has_public_land_padus: has_public_land
+          has_nonprofit_land_padus: has_nonprofit_land
           protected_area_owner_type_padus: protected_area_owner_type
 
   # A plat's common land as an area on each of its lots (maintainer's
@@ -936,16 +939,24 @@ pipeline:
     name_columns: [owner_name]
     name_rules: US_parcel-openplaces-2026_party-type-name-rules
     organizations: US_parcel-openplaces-2026_party-type-organizations
+    # Tried in order. PAD-US Own_Type to the vocabulary: government
+    # types where public fee land covers half the parcel, NGO where
+    # fee land of a non-governmental organization does (ruling M32
+    # item 2: the same place in the order and the same 0.5 share).
+    # TERR (territorial), TRIB, JNT, PVT and UNK decide nothing. The
+    # US-MA patch puts MassGIS OpenSpace ahead of these.
     protected_area:
-      flag_column: has_public_land
-      owner_type_column: protected_area_owner_type
-      # PAD-US Own_Type to the vocabulary. TERR (territorial) and every
-      # non-government type decide nothing here.
-      mapping:
-        FED: public_federal
-        STAT: public_state
-        DIST: public_regional
-        LOC: public_local
+      - flag_column: has_public_land
+        owner_type_column: protected_area_owner_type
+        mapping:
+          FED: public_federal
+          STAT: public_state
+          DIST: public_regional
+          LOC: public_local
+      - flag_column: has_nonprofit_land
+        owner_type_column: protected_area_owner_type
+        mapping:
+          NGO: nonprofit_conservation
 
   # Owner names and mailing addresses leave the curated parcels unless
   # the person running this chose to keep them (`python -m
