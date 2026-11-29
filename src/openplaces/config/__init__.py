@@ -142,7 +142,8 @@ def get_keep_personal_columns() -> bool:
 
     Personal columns are the ones
     `openplaces.core.attribute_registry.is_personal_attribute` names: the
-    parties to a deed and a property's owner. A curate recipe's
+    parties to a deed and a property's owner (not a category about the
+    owner such as `owner_type`, which holds no name). A curate recipe's
     `keep_registered_columns` step drops them by default. An
     installation used for research may need them (telling a sale within
     a family from one at arm's length, where the source states no

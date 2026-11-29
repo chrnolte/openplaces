@@ -80,6 +80,22 @@ pipeline:
     keywords: construction-type-keywords
     overrides: construction-type-override
 
+  # The current owner's category, never its name, read while the names
+  # are still here (maintainer's ruling M26, 2026-11-28): the source's
+  # codes (a state patch names its code table), then exact name rules
+  # on the owner name of the same row; else `public_level_not_stated`
+  # where a code said public without a level (ruling M26 a), `other`
+  # for a name, `not_classified` for none. The same rules as the parcel curate
+  # (US_parcel-openplaces-2026), whose sidecars it reads. A property
+  # has no PAD-US evidence of its own: that enrichment is drawn on
+  # parcels. owner_type is no personal column, so the step below
+  # keeps it.
+  - step: classify_party_type
+    column: owner_type
+    name_columns: [owner_name]
+    name_rules: US_parcel-openplaces-2026_party-type-name-rules
+    organizations: US_parcel-openplaces-2026_party-type-organizations
+
   # The spine carries every column its sources mapped, owner names
   # among them. This keeps registered attributes only and drops
   # personal ones, as the transaction curate does; see that recipe for

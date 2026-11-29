@@ -60,7 +60,8 @@ own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
 `derive_group_rank`, `flag_unconfirmed_height`,
 `classify_manufactured_homes` (`p_manufactured_home`),
-`derive_duplicate_columns`, a `derive_indicators` spec without
+`derive_duplicate_columns`, `classify_party_type` (`owner_type`,
+`buyer_type`, `seller_type`), a `derive_indicators` spec without
 `fill_only`, and `flag_sales_matching_other_kind` and
 `collapse_double_closings` where they write a flag column. The format
 steps write what they change: `cast_categoricals` every registry
@@ -297,6 +298,29 @@ Steps are organized by the nature of the transformation:
   writes secondaries and reads primaries; it reads which labels carried
   the first pass through the `has_token` predicate, which matches whole
   `+`-separated parts of `occupancy_type_source`.
+- `party_type.py` — `classify_party_type` (infer), a party's category
+  and never its name: the current owner of a parcel or property
+  (`owner_type`), the buyer and seller of a sale (`buyer_type`,
+  `seller_type`), in `core.attribute_registry.PARTY_TYPES`. **It runs
+  before `keep_registered_columns`**, so it reads the names on any
+  installation and only the category leaves. (The parcel curate has no
+  such step: its `owner_name` stays in the curated parcels whatever
+  the installation chose, and only a delivery withholds it.) The first
+  line that holds decides: a state's code table (Florida's DOR use codes and
+  PUBLIC_LND, in the US-FL patches), PAD-US public fee land where the
+  enrichment's own `has_public_land` flag is set (parcels only), then
+  the row's own name against an exact organization list and fixed
+  patterns, each scoped to a country or a state;
+  `public_level_not_stated` for a public code that states no level and
+  nothing else placed, `other` for a name nothing placed,
+  `not_classified` for neither. A sale's party is read from that sale's own
+  grantee or grantor only, never from the parcel's owner or another
+  row (design limit L25), so every Florida sale reads
+  `not_classified`. The tables are the sidecars
+  `US_parcel-openplaces-2026_party-type-name-rules` and
+  `_party-type-organizations`; `owner_type` is exempt from the
+  personal-column rule by exact name
+  (`NON_PERSONAL_OWNER_ATTRIBUTES`).
 - `formatters.py` — structural/type-only output shaping (`cast_categoricals`,
   `order_columns`)
 - `filters.py` — remove records that do not belong in the canonical

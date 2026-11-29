@@ -35,7 +35,11 @@ repository.
 - **Personal columns in data (not in git) are a per-user choice, and never
   leave in a delivery.** Owner, grantor and grantee attributes
   (`core.attribute_registry.is_personal_attribute`, the one definition) are
-  ingested. A curate recipe's `keep_registered_columns` step drops them unless
+  ingested. Its only exceptions are the exact names in
+  `NON_PERSONAL_OWNER_ATTRIBUTES` (`owner_type`, `owner_public_code`),
+  which hold a category and never a name (ruling M26, 2026-11-28); never
+  add one by pattern, and never one that can hold a name or an address.
+  A curate recipe's `keep_registered_columns` step drops them unless
   the person running it set `python -m openplaces.config --keep-personal-columns
   true` in their own config; no recipe key can switch that on.
   `export_delivery` withholds them from every file whatever the setting and
