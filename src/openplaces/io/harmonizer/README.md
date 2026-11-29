@@ -386,7 +386,6 @@ infer_occupancy_type     occupancy_type cascade (NSI → group_parcel → geomet
 merge_enrichments        roof_shape, n_stories (BRAILS evidence)
 override_occupancy_by_keywords  parcel keyword ruleset overrides NSI (reviewed only)
 refine_occupancy_height  occupancy_type_cheer HAZUS bands
-cast_categoricals        registry-driven Categorical dtypes
 order_columns            final output schema/order
 ```
 

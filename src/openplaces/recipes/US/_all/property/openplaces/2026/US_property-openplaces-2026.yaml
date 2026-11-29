@@ -108,6 +108,4 @@ pipeline:
       - construction_class
       - structure_quality_code
 
-  - step: cast_categoricals
-
   - step: order_columns

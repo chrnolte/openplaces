@@ -281,7 +281,7 @@ def test_curate_recipe_keeps_party_and_owner_columns_out_of_share(monkeypatch):
     assert len(steps) == 1
     # After it, nothing may add a column again.
     later = recipe['pipeline'][recipe['pipeline'].index(steps[0]) + 1 :]
-    assert [s['step'] for s in later] == ['cast_categoricals', 'order_columns']
+    assert [s['step'] for s in later] == ['order_columns']
 
     personal = [name for name in load_registry().index if is_personal_attribute(name)]
     assert {'grantor', 'grantee', 'owner_name', 'owner_address'} <= set(personal)

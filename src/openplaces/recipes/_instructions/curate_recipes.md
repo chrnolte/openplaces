@@ -28,7 +28,6 @@ pipeline:
   - step: derive_indicators
   - step: resolve_by_vote
   - step: impute_from_group_statistic
-  - step: cast_categoricals
   - step: order_columns
 ```
 

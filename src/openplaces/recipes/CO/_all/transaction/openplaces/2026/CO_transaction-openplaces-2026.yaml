@@ -81,6 +81,4 @@ pipeline:
       - {column: protected_strict_share, max: 0.1, inclusive: false,
          keep_null: true}
 
-  - step: cast_categoricals
-
   - step: order_columns

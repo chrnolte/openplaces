@@ -102,10 +102,10 @@ def _ingest_writes() -> list[tuple[str, str, str]]:
 
 
 #: Steps whose declaration names every registry column they could pass
-#: on (all categoricals; every attribute of the entity), not columns
-#: the recipe fills: they rewrite a column only where an input already
-#: carries it, so the input's own recipe is the writer that counts.
-_PASS_THROUGH_STEPS = frozenset({'cast_categoricals', 'link_by_id'})
+#: on (every attribute of the entity), not columns the recipe fills:
+#: they rewrite a column only where an input already carries it, so
+#: the input's own recipe is the writer that counts.
+_PASS_THROUGH_STEPS = frozenset({'link_by_id'})
 
 
 def _pipeline_writes() -> list[tuple[str, str, str]]:

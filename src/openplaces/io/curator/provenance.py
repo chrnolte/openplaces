@@ -76,9 +76,9 @@ def _object_sidecar(existing: pd.Series | None, index: pd.Index) -> pd.Series:
     """Return a writable object-dtype sidecar series for *index*.
 
     Creates one when *existing* is ``None``; casts an existing Categorical
-    sidecar back to object first (``cast_categoricals`` re-applies the
-    Categorical dtype at format time); otherwise copies *existing* so the
-    caller's own series is never mutated.
+    sidecar back to object first, since a Categorical refuses a token
+    outside its categories; otherwise copies *existing* so the caller's
+    own series is never mutated.
     """
     if existing is None:
         return pd.Series(pd.NA, index=index, dtype=object)
@@ -115,8 +115,7 @@ def record_source(
 
     Creates the sidecar (object dtype) when absent; later calls overwrite earlier
     decisions for the rows they touch. *mask* may be a boolean Series aligned to
-    ``curated.index`` or an index of rows. The sidecar is cast to Categorical by
-    ``cast_categoricals`` at format time.
+    ``curated.index`` or an index of rows.
 
     Parameters
     ----------

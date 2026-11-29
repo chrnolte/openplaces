@@ -64,8 +64,8 @@ own on every row decide it too: `collect_link_ids`,
 `buyer_type`, `seller_type`), a `derive_indicators` spec without
 `fill_only`, and `flag_sales_matching_other_kind` and
 `collapse_double_closings` where they write a flag column. The format
-steps write what they change: `cast_categoricals` every registry
-categorical it may cast (a dtype change). A step that removes columns
+steps write what they change: `round_to_integers` its `columns`. A
+step that removes columns
 declares them under `drops`, which is no write: `order_columns` its
 `drop` list, and `keep_registered_columns` a rule
 (`io.steps.DropRule`) that holds for every column the registry does
@@ -322,8 +322,8 @@ Steps are organized by the nature of the transformation:
   `_party-type-organizations`; `owner_type` is exempt from the
   personal-column rule by exact name
   (`NON_PERSONAL_OWNER_ATTRIBUTES`).
-- `formatters.py` — structural/type-only output shaping (`cast_categoricals`,
-  `order_columns`)
+- `formatters.py` — output shaping (`round_to_integers`, `order_columns`,
+  `keep_registered_columns`)
 - `filters.py` — remove records that do not belong in the canonical
   dataset, by value or by numeric threshold (`exclude_by_value`,
   `keep_by_value`, `filter_numeric_at_least`, `exclude_numeric_above`),
@@ -586,6 +586,17 @@ written before a rename carry the old name; look it up here.
 | `cast_integers` | `round_to_integers` | curate | 2026-11-27 |
 | `resolve_occupancy` | `override_occupancy_by_keywords` | curate | 2026-11-27 |
 | `detect_nfloors` | `detect_n_stories` | enrich | earlier alias, deprecated 2026-11-27 |
+
+### Removed steps
+
+A removed step has no replacement, so its name is not kept: a recipe
+that still lists it stops with `Unknown curate step`. Delete the
+entry; the table says what it did.
+
+| step | stage | removed | why |
+|---|---|---|---|
+| `classify_parcel_land_use` | curate | 2026-08-15 | a wrapper over `resolve_by_vote`, which recipes call directly |
+| `cast_categoricals` | curate | 2026-11-28 | cast registry categoricals and sidecars to Categorical; changed no value, peak memory, time or file size, since the writer casts them back to text (`plans/cast-categoricals-changes-no-file.md`) |
 
 ### Verbs in use
 

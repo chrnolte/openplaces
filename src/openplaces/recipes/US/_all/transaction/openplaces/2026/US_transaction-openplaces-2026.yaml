@@ -316,8 +316,6 @@ pipeline:
       - estimated_value
       - transfer_fee
 
-  - step: cast_categoricals
-
   - step: order_columns
 
 # What a delivery of this recipe carries, and to whom.

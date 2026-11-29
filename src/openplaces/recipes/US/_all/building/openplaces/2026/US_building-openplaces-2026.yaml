@@ -2012,9 +2012,7 @@ pipeline:
     vacant_land_use_classes: [Vacant, Mostly Vacant]
     not_on_roll_min_m2: 50
 
-  # Format: dtypes, then deterministic column order.
-  - step: cast_categoricals
-
+  # Format: integer columns, then deterministic column order.
   # Round and cast float year_built/n_dwellings values to nullable
   # integers. n_dwellings can carry the unrounded 3.5/14.5-unit
   # midpoints impute_n_dwellings's occupancy-class fallback (_OCC_UNITS)

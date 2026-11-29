@@ -19,22 +19,6 @@ from openplaces.recipe import resolve_attribute_name
 from openplaces.recipe import split_provenance_suffix as _split_source
 
 
-def _categorical_columns(args) -> list[str]:
-    """Names `cast_categoricals` may cast, as patterns.
-
-    A registry categorical, the same name with any suffix, and every
-    sidecar. The suffix pattern also matches a registered attribute
-    that only starts with a categorical's name, which the step leaves
-    alone, so the declaration states more than the step writes.
-    """
-    from openplaces.core.attribute_registry import get_categorical_attrs
-
-    names = [f'*{SOURCE_SUFFIX}']
-    for attribute in sorted(get_categorical_attrs()):
-        names += [attribute, f'{attribute}_*']
-    return names
-
-
 # Fills only the columns that are absent, so it writes, never decides.
 @_register(
     'add_empty_columns',
@@ -162,43 +146,6 @@ def keep_registered_columns(
     state.curated = curated.drop(columns=dropped)
     if state.verbose:
         print(f'  keep_registered_columns: dropped {len(dropped)} column(s)')
-    return state
-
-
-# A cast changes a column's dtype, not its values; the audit counts it
-# as a change, so the cast columns are declared as written.
-@_register('cast_categoricals', phase='format', writes=[_categorical_columns])
-def cast_categoricals(state: CurateState) -> CurateState:
-    """Cast registry-defined categoricals and provenance sidecars to Categorical.
-
-    The registry decides, under the column's own name or under the base
-    name left once a provenance suffix is stripped
-    (``occupancy_type_dwelling_overture`` -> ``occupancy_type``). That
-    lookup runs before any name matching, so a registered non-categorical
-    attribute is never cast merely because a categorical attribute happens
-    to be a prefix of its name: ``roof_shape_confidence_building_cheer``
-    is a float and stays one, rather than becoming an unordered
-    Categorical over its own float values that raises on every ``> 0.6``
-    comparison. Only a column the registry knows under neither name falls
-    back to matching a categorical attribute plus an ``_`` boundary.
-    """
-    from openplaces.core.attribute_registry import get_categorical_attrs, load_registry
-
-    curated = state.curated
-    known = load_registry().index
-    cat_attrs = get_categorical_attrs()
-    cat_sorted = sorted(cat_attrs, key=len, reverse=True)
-    for col in curated.columns:
-        if curated[col].dtype == 'category':
-            continue
-        base = resolve_attribute_name(col)
-        if base in known:
-            is_categorical = base in cat_attrs
-        else:
-            is_categorical = any(col.startswith(f'{a}_') for a in cat_sorted)
-        if is_categorical or col.endswith(SOURCE_SUFFIX):
-            curated[col] = pd.Categorical(curated[col])
-    state.curated = curated
     return state
 
 

@@ -947,8 +947,6 @@ pipeline:
         DIST: public_regional
         LOC: public_local
 
-  - step: cast_categoricals
-
   - step: order_columns
     drop:
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
