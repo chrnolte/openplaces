@@ -11,6 +11,7 @@ from shapely.geometry import box
 
 from openplaces.core.schema import AdminId
 from openplaces.geo.raster import (
+    compute_class_shares,
     sample_exactextract,
     sample_rasterized,
     sample_rasterstats,
@@ -41,7 +42,9 @@ def resolve_raster_reference(
     location under the configured external directory (or absolute), for products
     placed by hand. *raster_recipe_id* names a raster dataset recipe,
     optionally with a derived *layer* and *year* (a ``{layer}_{year}``
-    partition written by the Ingester's ``derived_layers``); the file is
+    partition written by the Ingester's ``derived_layers``), or with a
+    *year* alone for a recipe ingested one file per year
+    (`download_by: partition: year`); the file is
     looked up at the admin unit of that recipe's save level that contains
     the unit being enriched, so a department-wide raster serves every
     municipality inside it. Naming a recipe rather than a path is what
@@ -59,6 +62,11 @@ def resolve_raster_reference(
         return resolve_raster_path(raster_path)
 
     recipe = get_recipe_by_id(raster_recipe_id)
+    # A raster ingested one file per year (`download_by: partition:
+    # year`) is read by its year alone; a derived layer needs both.
+    partition_year = None
+    if layer is None and year is not None and _partitioned_by_year(recipe):
+        partition_year = year
     save_level = get_save_admin_level(recipe)
     if raster_admin_id is not None:
         admin_id = AdminId(raster_admin_id)
@@ -73,11 +81,19 @@ def resolve_raster_reference(
                 'raster_admin_id.'
             )
     partition_id = None
-    if layer is not None or year is not None:
+    if partition_year is not None:
+        partition_id = str(partition_year)
+    elif layer is not None or year is not None:
         if layer is None or year is None:
             raise ValueError('layer and year go together for a derived raster.')
         partition_id = f'{layer}_{year}'
     return get_dataset(recipe, admin_id, partition_id=partition_id)
+
+
+def _partitioned_by_year(recipe) -> bool:
+    """Whether a raster recipe saves one file per year."""
+    download_by = recipe.get('download_by') or {}
+    return isinstance(download_by, dict) and download_by.get('partition') == 'year'
 
 
 def sample_raster(
@@ -293,3 +309,121 @@ def zonal_stats(
         year=year,
         raster_admin_id=raster_admin_id,
     )
+
+
+def _class_share_columns(classes, sums) -> dict:
+    """The step's output columns, each mapped to the class codes it sums.
+
+    Raises
+    ------
+    ValueError
+        For an empty *classes*, a code that is not an integer, a sum
+        without codes, or a column named twice.
+    """
+    if not classes:
+        raise ValueError('classes maps at least one class code to a column.')
+    columns = {}
+    for code, column in classes.items():
+        columns.setdefault(column, []).append(code)
+        if len(columns[column]) > 1:
+            raise ValueError(f'Column {column!r} is named for two classes.')
+    for column, codes in (sums or {}).items():
+        if column in columns:
+            raise ValueError(f'Column {column!r} is named twice.')
+        if not codes:
+            raise ValueError(f'The sum {column!r} lists no class codes.')
+        columns[column] = list(codes)
+    for column, codes in columns.items():
+        for code in codes:
+            if isinstance(code, bool) or not isinstance(code, int):
+                raise ValueError(
+                    f'Class codes are integers; {column!r} lists {code!r}.'
+                )
+    return columns
+
+
+# Writes a column per class and per sum, so it is its own step rather
+# than an option of zonal_stats, whose one `stat` names one column.
+@_register(
+    'measure_class_shares',
+    reads=['geometry'],
+    writes=['{classes:values}', '{sums:keys}'],
+)
+def measure_class_shares(
+    state: EnrichState,
+    classes: dict,
+    sums: dict | None = None,
+    raster_path: str | None = None,
+    raster_recipe_id: str | None = None,
+    year: int | str | None = None,
+    raster_admin_id=None,
+) -> EnrichState:
+    """Measure each entity's area share of the classes of a categorical raster.
+
+    One exactextract pass over the spine's polygons measures every
+    class at once (`geo.raster.compute_class_shares`): a share is the
+    part of the polygon's area covered by cells of that class, over
+    the part covered by cells with any value, each cell weighted by
+    the fraction of it inside the polygon. Nodata cells count in
+    neither part, so a polygon partly on nodata gets the shares of its
+    valid area and a polygon entirely on nodata (or off the raster)
+    gets missing values, never 0. Every class the raster holds counts
+    in the denominator, listed or not; in a land-cover product open
+    water is a class like any other, so a lakefront parcel's shares
+    are of its whole covered area, water included. A listed class
+    absent from a polygon is 0.
+
+    Each polygon is measured on its own, so overlapping polygons each
+    get their full measure and a value does not depend on which other
+    entities share the run. In a series recipe the step therefore
+    measures only the entities a period's requests name.
+
+    Parameters
+    ----------
+    classes : dict
+        Class code (int) to output column, e.g. `41:
+        land_cover_forest_deciduous_share`.
+    sums : dict, optional
+        Output column to a list of class codes whose shares it adds,
+        e.g. `land_cover_forest_share: [41, 42, 43]`. A code need not
+        be listed in *classes*. Missing where the polygon has no valid
+        cell, as the classes are.
+    raster_path, raster_recipe_id, year, raster_admin_id
+        The raster, as for :func:`zonal_stats`; with a recipe ingested
+        one file per year, *year* names the file.
+
+    Raises
+    ------
+    ValueError
+        Without spine geometry, or for a malformed *classes* or *sums*.
+    """
+    columns = _class_share_columns(classes, sums)
+    spine = state.spine
+    if not isinstance(spine, gpd.GeoDataFrame):
+        raise ValueError(
+            "This step requires spine geometry; set 'spine_geom: true' on "
+            'the enrich recipe.'
+        )
+    raster_path = resolve_raster_reference(
+        state, raster_path, raster_recipe_id, None, year, raster_admin_id
+    )
+    with rasterio.open(raster_path) as src:
+        raster_crs = src.crs
+        raster_bounds = tuple(src.bounds)
+    # Reprojected once per unit and raster grid (every year of an
+    # annual product shares it), then cut to the entities asked for.
+    polygons = _spine_in_raster_crs(state, spine, raster_crs, raster_bounds)
+    if state.entities is not None:
+        polygons = polygons[polygons.index.isin(state.entities)]
+
+    codes = sorted({code for codes in columns.values() for code in codes})
+    shares = compute_class_shares(polygons, raster_path, codes)
+    for column, column_codes in columns.items():
+        values = shares[column_codes].sum(axis=1, min_count=1)
+        state.evidence[column] = values.reindex(state.evidence.index)
+    return state
+
+
+# Each polygon is measured alone (exactextract), so the series loop may
+# hand this step only the entities a period's requests name.
+measure_class_shares.measures_each_entity_alone = True

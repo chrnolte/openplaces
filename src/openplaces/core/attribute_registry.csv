@@ -294,6 +294,8 @@ soil_farmland_statewide_share,Share classified as statewide-important farmland s
 soil_farmland_unique_share,Share classified as farmland of unique importance soil (the fourth NRCS class),fraction (0-1),float,mean,,,enrich,,constant,US,P-59
 land_cover_barren_share,Land cover share: barren,fraction (0-1),float,mean,,,enrich,,series,global,P-14
 land_cover_cropland_share,Land cover share: cultivated cropland,fraction (0-1),float,mean,,,enrich,,series,global,P-10
+land_cover_developed_open_share,"Land cover share: developed open space (mostly lawns, parks and golf courses, under 20 percent impervious)",fraction (0-1),float,mean,,,enrich,,series,US,P-16;RS-02
+land_cover_developed_share,"Land cover share: developed land of low, medium and high intensity, the sum of the three; developed open space is not included",fraction (0-1),float,mean,,,enrich,,series,US,P-15;RS-02
 land_cover_forest_deciduous_share,Land cover share: deciduous forest,fraction (0-1),float,mean,,,enrich,,series,global,P-09
 land_cover_forest_evergreen_share,Land cover share: evergreen forest,fraction (0-1),float,mean,,,enrich,,series,global,P-09
 land_cover_forest_mixed_share,Land cover share: mixed forest,fraction (0-1),float,mean,,,enrich,,series,global,P-09
@@ -301,6 +303,8 @@ land_cover_forest_share,"Land cover share: all forest, the sum of the deciduous,
 land_cover_grassland_share,Land cover share: grassland/herbaceous,fraction (0-1),float,mean,,,enrich,,series,global,P-12
 land_cover_pasture_share,Land cover share: pasture/hay,fraction (0-1),float,mean,,,enrich,,series,global,P-11
 land_cover_shrubland_share,Land cover share: shrub/scrub,fraction (0-1),float,mean,,,enrich,,series,global,P-13
+land_cover_water_share,"Land cover share: open water, a class like the others; water is part of the area every land cover share divides by",fraction (0-1),float,mean,,,enrich,,series,US,RS-02
+land_cover_wetland_share,"Land cover share: woody and emergent herbaceous wetland as land-cover classes, the sum of the two; the wetland polygons of wetland_share are a separate source",fraction (0-1),float,mean,,,enrich,,series,US,P-17;RS-02
 building_footprint_share,Share of area within a radius covered by building footprints,fraction (0-1),float,mean,,,enrich,,single vintage,global,P-23;P-24
 footprint_area_m2,Total building footprint area on the parcel,m2,float,sum,,parcel,enrich,,single vintage,global,
 n_footprints,Count of building footprints on the parcel,,float,sum,,parcel,enrich,,single vintage,global,

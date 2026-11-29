@@ -243,7 +243,16 @@ def fetch_rasters_by_admin(ingester) -> None:
             utm = admin.estimate_utm_crs()
             admin = admin.to_crs(utm).buffer(buffer_m).to_frame('geometry')
             admin = admin.set_geometry('geometry').to_crs(4326)
-        output_path = get_output_path(ingester.recipe, admin_id)
+        # A recipe downloaded by partition (one file per year) saves one
+        # raster per partition, read back by `get_dataset(...,
+        # partition_id=...)`; without the id every year would overwrite
+        # the one before it.
+        partition_id = None
+        if _downloads_by_partition(ingester.recipe):
+            partition_id = ingester.download_partition.get('partition_id_to_download')
+        output_path = get_output_path(
+            ingester.recipe, admin_id, partition_id=partition_id
+        )
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         if tile_paths is not None:
@@ -257,6 +266,12 @@ def fetch_rasters_by_admin(ingester) -> None:
             print(f'Saved → {output_path}')
 
         derive_recipe_layers(ingester.recipe, admin_id, output_path, ingester.verbose)
+
+
+def _downloads_by_partition(recipe) -> bool:
+    """Whether a raster recipe downloads one source per partition."""
+    download_by = recipe.get('download_by') or {}
+    return isinstance(download_by, dict) and bool(download_by.get('partition'))
 
 
 def derived_layer_path(recipe, admin_id, layer: str, year: int):
