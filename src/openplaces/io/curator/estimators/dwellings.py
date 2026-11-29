@@ -16,6 +16,41 @@ from openplaces.io.curator import CurateState, _register
 #: the verbose counts tell them apart.
 CLASS_RULE = ImputationMethod.COLUMN_RULE
 
+#: The bracket of the address-point rule's label, which names the
+#: address-point column as the column read: `imputed from n dwellings
+#: overture (address point on another building of the lot)`.
+ADDRESS_RULE_DETAIL = 'address point on another building of the lot'
+
+
+def _find_counts_beside_address_points(
+    curated: pd.DataFrame,
+    counts: pd.Series,
+    tokens: pd.Series,
+    lot_column: str,
+    address_column: str,
+    roll_token: str,
+) -> pd.Series:
+    """Rows whose count sits beside another building's address points.
+
+    True where the row has a count above 0 that is not the roll's
+    share, holds no address point itself (its *address_column* is 0 or
+    missing), and another building of its lot holds one or more. A row
+    without a lot is never true.
+    """
+    if address_column not in curated.columns or lot_column not in curated.columns:
+        return pd.Series(False, index=curated.index)
+    lot = curated[lot_column].astype(object)
+    points = pd.to_numeric(curated[address_column], errors='coerce').fillna(0.0)
+    lot_points = points.groupby(lot, dropna=True).transform('sum')
+    beside = (
+        lot.notna()
+        & points.le(0)
+        & lot_points.gt(0)
+        & counts.gt(0)
+        & ~_has_token(tokens, roll_token)
+    )
+    return beside.fillna(False).astype(bool)
+
 
 def _has_token(tokens: pd.Series, token: str) -> pd.Series:
     """Whether each provenance token has *token* as a whole part."""
@@ -51,6 +86,7 @@ def _below_lot_largest(
         '{area_column}',
         '{stated_column}',
         '{lot_class_column}',
+        lambda args: [args['address_column']] if args.get('address_column') else [],
     ],
     writes=['{output}', '{output}_source'],
     decides=['{output}'],
@@ -69,13 +105,14 @@ def decide_dwellings(
     single_family_class: str | None = 'Single-Family',
     roll_token: str = 'parcel',
     guard_classes: list[str] | tuple[str, ...] = (),
+    address_column: str | None = None,
 ) -> CurateState:
     """Decide each building's dwelling count, after its class.
 
     The one step that sets *output* for buildings. It starts from
     *preliminary*, the count the evidence lanes chose before any class
     existed (the roll's apportioned share, then Overture's address
-    points, then NSI, then a class lookup), and applies three rules, the
+    points, then NSI, then a class lookup), and applies four rules, the
     first that holds deciding:
 
     1. A stated zero holds. Where the lot's own count (*stated_column*)
@@ -91,13 +128,38 @@ def decide_dwellings(
        too and has 0 dwellings, marked imputed (rule 3 of the plan,
        "the largest building is never Secondary", does not apply on
        such a lot). A lot without a class is not guarded.
-    3. A Single-Family building whose preliminary count is the roll's
+    3. One home per lot where the two point sources disagree (ruling
+       M24 a, 2026-11-28). A Secondary building that rule 2 left with a
+       count above 0, holds no address point itself (its
+       *address_column* is 0 or missing), and stands on a lot where
+       another building holds one or more, has 0 dwellings, unless its
+       count is the roll's share. The lot's home stays on the
+       address-point building, which already counts it; the count this
+       rule removes is NSI's point (or the class lookup keyed on NSI's
+       class) on a second building of the same lot. Which of the two
+       buildings is the house is left to labels.
+    4. A Single-Family building whose preliminary count is the roll's
        share and rounds to 2 or more has 1 dwelling, marked imputed.
        The roll's share stays in its own column as evidence.
 
     Every other row keeps its preliminary count and its token. Rules 2
-    and 3 label their cells by the column they read, `imputed from
-    occupancy type` for the default *class_column*.
+    and 4 label their cells by the column they read, `imputed from
+    occupancy type` for the default *class_column*; rule 3 names the
+    address-point column and why, `imputed from n dwellings overture
+    (address point on another building of the lot)`.
+
+    Rule 3 reads the class because a building classed otherwise has its
+    own evidence of being a home: Multi-Family on a building without an
+    address point needs 150 m2 or two Overture points, Manufactured Home
+    its own score, Single-Family a primary building. Applied to every
+    class, the rule removed the units of apartment buildings whose
+    complex's address points all sit on one building.
+    Dwellings removed on every class against Secondary only:
+    Measured 2026-11-28 on US-TX-GAL: 22,909 against 1,184 dwellings.
+    It compares no totals: where NSI's lot total exceeds the lot's
+    address points, the roll sides with the address points on most of
+    the lots whose roll states a count (1,180 lots in 12 units):
+    Measured 2026-11-28 on US: roll nearer the address points on 1,066.
 
     Parameters
     ----------
@@ -126,6 +188,10 @@ def decide_dwellings(
     guard_classes : list of str, optional
         Lot classes on which the largest Secondary building has 0
         dwellings as well (default none; the recipe names them).
+    address_column : str, optional
+        A building's count of address points, for rule 3 (the building
+        recipe names `n_dwellings_overture`). None, the default,
+        switches rule 3 off.
     """
     from openplaces.io.curator.provenance import (
         mark_imputed,
@@ -189,7 +255,22 @@ def decide_dwellings(
                 & ~stated_zero
             )
 
-    # Rule 3. A share that ships as 2 or more: round_to_integers rounds
+    # Rule 3. The same home counted twice: once by the address points
+    # on one building, once by NSI's point on another. No size or
+    # count test: the address-point building keeps the lot's home.
+    beside = pd.Series(False, index=index)
+    if address_column and secondary_class is not None:
+        beside = (
+            classes.eq(secondary_class).fillna(False).astype(bool)
+            & _find_counts_beside_address_points(
+                curated, counts, tokens, lot_column, address_column, roll_token
+            )
+            & ~stated_zero
+            & ~secondary
+            & ~guarded
+        )
+
+    # Rule 4. A share that ships as 2 or more: round_to_integers rounds
     # half to even, as numpy's round does, so the test is the shipped
     # value, not the raw share.
     single = pd.Series(False, index=index)
@@ -204,7 +285,7 @@ def decide_dwellings(
         )
 
     decided = counts.copy()
-    decided[stated_zero | secondary | guarded] = 0.0
+    decided[stated_zero | secondary | guarded | beside] = 0.0
     decided[single] = 1.0
     curated[output] = decided
     side = source_column(output)
@@ -216,6 +297,15 @@ def decide_dwellings(
         secondary | guarded | single,
         mark_imputed(None, CLASS_RULE, column=class_column),
     )
+    if address_column:
+        record_source(
+            curated,
+            output,
+            beside,
+            mark_imputed(
+                None, CLASS_RULE, column=address_column, detail=ADDRESS_RULE_DETAIL
+            ),
+        )
     state.curated = curated
 
     if state.verbose:
@@ -223,7 +313,8 @@ def decide_dwellings(
             f'  decide_dwellings: {int(stated_zero.sum()):,} stated zeros held, '
             f'{int(secondary.sum()):,} secondary buildings set to 0, '
             f'{int(guarded.sum()):,} largest secondary buildings on guarded '
-            f'lots set to 0, {int(single.sum()):,} single-family buildings set '
-            'to 1.'
+            f'lots set to 0, {int(beside.sum()):,} secondary buildings beside '
+            f"another building's address points set to 0, "
+            f'{int(single.sum()):,} single-family buildings set to 1.'
         )
     return state

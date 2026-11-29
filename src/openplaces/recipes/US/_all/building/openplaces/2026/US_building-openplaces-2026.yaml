@@ -1952,11 +1952,21 @@ pipeline:
   # none of 21 lots with a house (10 of the 33 are maintainer labels).
   # Agricultural and residential classes are left out, and so is a lot
   # without a class.
+  # address_column: one home per lot where the two point sources
+  # disagree (ruling M24 a, 2026-11-28). A Secondary building that
+  # keeps a count, holds no Overture address point and stands on a lot
+  # where another building holds one has 0 dwellings, unless its count
+  # is the roll's share: NSI's point on it counted the home the address
+  # points already count on the other building. Which building is the
+  # house is left to labels
+  # (plans/dwellings-on-secondary-buildings.md, section 8).
+  # Measured 2026-11-28 on US: on 12 stored units the rule sets 6,184 Secondary buildings on 6,184 lots to 0 and removes 6,664 dwellings.
   - step: decide_dwellings
     stated_zero_classes: []
     guard_classes:
       [Vacant, Mostly Vacant, Retail, Commercial, Office, Industrial,
        Institutional, Recreation]
+    address_column: n_dwellings_overture
 
   # Outlines drawn tall (value per sq ft of outline) that their measured
   # floors do not explain: a building the outline does not hold, or a

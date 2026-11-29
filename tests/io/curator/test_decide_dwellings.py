@@ -195,6 +195,193 @@ def test_the_national_recipe_names_the_guard():
     assert step['guard_classes'] == GUARD
 
 
+ADDRESS_LABEL = (
+    'imputed from n dwellings overture (address point on another building of the lot)'
+)
+HOUSE = ('lot1', 140.0, 'Single-Family', None, np.nan, 1.0, 'overture')
+OFFICE = ('lot1', 300.0, 'Multi-Family', None, np.nan, 2.0, 'overture')
+
+
+def _with_points(frame, points):
+    """Add each building's Overture address-point count (0 if absent)."""
+    frame = frame.copy()
+    frame['n_dwellings_overture'] = [points.get(i, 0.0) for i in frame.index]
+    return frame
+
+
+def test_one_home_per_lot_where_the_two_point_sources_disagree():
+    # The house holds the address point; NSI put its point and count on
+    # the larger barn, which the vote calls Secondary.
+    frame = _with_points(
+        _buildings(
+            {
+                'house': HOUSE,
+                'barn': ('lot1', 210.0, 'Secondary', None, np.nan, 1.0, 'nsi'),
+            }
+        ),
+        {'house': 1.0},
+    )
+    out = _decide(frame, address_column='n_dwellings_overture')
+    assert out.loc['barn', 'n_dwellings'] == 0
+    assert out.loc['barn', 'n_dwellings_source'] == ADDRESS_LABEL
+    assert _imputed(out.loc['barn', 'n_dwellings_source'])
+    # The lot keeps its home, on the address-point building.
+    assert out.loc['house', 'n_dwellings'] == 1
+    assert out.loc['house', 'n_dwellings_source'] == 'overture'
+    # Off unless the recipe names the column.
+    assert _decide(frame).loc['barn', 'n_dwellings'] == 1
+
+
+@pytest.mark.parametrize(
+    ('rows', 'points', 'kept'),
+    [
+        # One building holds both points: its count is Overture's.
+        (
+            {'home': ('lot1', 150.0, 'Secondary', None, np.nan, 1.0, 'overture')},
+            {'home': 1.0},
+            {'home': 1.0},
+        ),
+        # NSI only: no address point on the lot.
+        (
+            {
+                'big': ('lot1', 300.0, 'Secondary', None, np.nan, 1.0, 'nsi'),
+                'small': ('lot1', 20.0, 'Secondary', None, np.nan, np.nan, None),
+            },
+            {},
+            {'big': 1.0},
+        ),
+        # Address point only: the other building carries no count.
+        (
+            {
+                'house': HOUSE,
+                'shed': ('lot1', 160.0, 'Secondary', None, np.nan, np.nan, None),
+            },
+            {'house': 1.0},
+            {'house': 1.0},
+        ),
+        # No lot: nothing to compare with.
+        (
+            {
+                'a': (None, 140.0, 'Single-Family', None, np.nan, 1.0, 'overture'),
+                'b': (None, 210.0, 'Secondary', None, np.nan, 1.0, 'nsi'),
+            },
+            {'a': 1.0},
+            {'a': 1.0, 'b': 1.0},
+        ),
+        # A count that is the roll's share is the lot's own, split.
+        (
+            {
+                'house': ('lot1', 140.0, 'Single-Family', None, 2.0, 1.0, 'overture'),
+                'cottage': ('lot1', 210.0, 'Secondary', None, 2.0, 1.0, 'parcel'),
+            },
+            {'house': 1.0},
+            {'house': 1.0, 'cottage': 1.0},
+        ),
+        # A building classed a home keeps its count: an apartment
+        # building whose complex's address points sit on another one.
+        (
+            {
+                'office': OFFICE,
+                'block': ('lot1', 900.0, 'Multi-Family', None, np.nan, 24.0, 'nsi'),
+            },
+            {'office': 2.0},
+            {'office': 2.0, 'block': 24.0},
+        ),
+    ],
+    ids=[
+        'both on one building',
+        'NSI only',
+        'address only',
+        'no lot',
+        'roll share',
+        'multi-family',
+    ],
+)
+def test_the_address_point_rule_leaves_other_lots_alone(rows, points, kept):
+    out = _decide(
+        _with_points(_buildings(rows), points), address_column='n_dwellings_overture'
+    )
+    for building, count in kept.items():
+        assert out.loc[building, 'n_dwellings'] == count
+        assert out.loc[building, 'n_dwellings_source'] != ADDRESS_LABEL
+
+
+def test_the_address_point_rule_compares_no_totals():
+    # NSI says five units on the Secondary building, the address points
+    # one on the house: the rule still keeps one home, on the house
+    # (on most such lots the roll sides with the address points).
+    out = _decide(
+        _with_points(
+            _buildings(
+                {
+                    'house': (
+                        'lot1',
+                        120.0,
+                        'Single-Family',
+                        None,
+                        np.nan,
+                        1.0,
+                        'overture',
+                    ),
+                    'big': ('lot1', 260.0, 'Secondary', None, np.nan, 5.0, 'nsi'),
+                }
+            ),
+            {'house': 1.0},
+        ),
+        address_column='n_dwellings_overture',
+    )
+    assert out.loc['big', 'n_dwellings'] == 0
+    assert out.loc['house', 'n_dwellings'] == 1
+
+
+def test_a_smaller_secondary_building_keeps_the_class_rule_label():
+    # Rule 2 decides first; rule 3 only reaches what rule 2 left.
+    out = _decide(
+        _with_points(
+            _buildings(
+                {
+                    'house': HOUSE,
+                    'garage': ('lot1', 40.0, 'Secondary', None, np.nan, 1.0, 'nsi'),
+                }
+            ),
+            {'house': 1.0},
+        ),
+        address_column='n_dwellings_overture',
+    )
+    assert out.loc['garage', 'n_dwellings'] == 0
+    assert out.loc['garage', 'n_dwellings_source'] == 'imputed from occupancy type'
+
+
+def test_the_address_point_label_reads_as_a_column_rule_fill():
+    # The readers downstream see a filled cell (delivery imputation never
+    # learns from it), name no source (redaction withholds nothing for
+    # it), and keep it apart in a footprint's union with another label.
+    from openplaces.core.provenance import label_parts, read_label
+
+    read = read_label(ADDRESS_LABEL)
+    assert read.imputed
+    assert read.methods == ('column_rule',)
+    assert read.columns == ('n dwellings overture',)
+    assert read.details == ('address point on another building of the lot',)
+    assert read.sources == ()
+    assert label_parts(ADDRESS_LABEL) == frozenset({'imputed', 'column_rule'})
+    union = f'overture+{ADDRESS_LABEL}'
+    assert label_parts(union) == frozenset({'overture', 'imputed', 'column_rule'})
+    assert _imputed(union)
+
+
+def test_the_national_recipe_names_the_address_point_column():
+    step = next(e for e in _pipeline() if e.get('step') == 'decide_dwellings')
+    assert step['address_column'] == 'n_dwellings_overture'
+
+
+def test_the_address_point_rule_declares_what_it_reads():
+    on = resolve_step_columns(decide_dwellings, {'address_column': 'points'})
+    off = resolve_step_columns(decide_dwellings, {})
+    assert 'points' in on.reads
+    assert 'points' not in off.reads
+
+
 def test_a_single_family_house_with_a_roll_share_of_two_counts_one():
     out = _decide(
         _buildings(
