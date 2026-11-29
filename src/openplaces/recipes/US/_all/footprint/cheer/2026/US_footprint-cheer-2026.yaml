@@ -576,10 +576,7 @@ pipeline:
     recipe_id: US_parcel-openplaces-2026
     columns: [parcel_id, parcel_id_all]
 
-  # The same format steps the building curate ends with: a joined class
-  # (" | ") or a reduced count needs its dtype again.
-  - step: cast_categoricals
-
+  # The same format steps the building curate ends with.
   # n_stories is not rounded. It keeps a roll's half story, and on an
   # outline holding several buildings it is the mean of their stories,
   # so a fraction can also be a mean (ruling of 2026-11-27).

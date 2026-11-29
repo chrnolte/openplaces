@@ -20,7 +20,7 @@ entity:
 
 patches: US_building-openplaces-2026
 pipeline_patch:
-  - insert_before: cast_categoricals
+  - insert_before: round_to_integers
     step:
       step: apply_reviewed_corrections
       corrections_id: US-MA-CAM_building-openplaces-2026_reviewed-corrections

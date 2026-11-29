@@ -1,6 +1,6 @@
-"""Dtype and error-message hygiene across three curate modules.
+"""Dtype and error-message hygiene across curate modules.
 
-Three unrelated defects with one shape: a value arrives in a dtype the step
+Unrelated defects with one shape: a value arrives in a dtype the step
 did not expect, and the step fails (or silently corrupts) instead of
 handling it. Each test names the shipping column or recipe that reaches it.
 """
@@ -9,7 +9,6 @@ import pandas as pd
 import pytest
 
 from openplaces.io.curator import CurateState
-from openplaces.io.curator.formatters import cast_categoricals
 from openplaces.io.curator.indicators import evaluate_indicator
 from openplaces.io.curator.occupancy import coerce_to_class, match_ruleset
 
@@ -23,57 +22,6 @@ def _state(curated):
         timer=None,
         curated=curated,
     )
-
-
-# cast_categoricals
-
-
-def test_confidence_columns_stay_numeric_and_comparable():
-    """The shipping roof-shape confidence columns must not become Categorical.
-
-    US_building-openplaces-2026 merges roof_shape_confidence_building_cheer
-    onto roof_shape_confidence and then runs cast_categoricals. A bare
-    startswith('roof_shape') match cast the float column to an unordered
-    Categorical over its own values, and every later `> 0.6` comparison
-    raised "Unordered Categoricals can only compare equality or not".
-    """
-    curated = pd.DataFrame(
-        {
-            'roof_shape': ['gable', 'hip'],
-            'roof_shape_building_cheer': ['gable', 'flat'],
-            'roof_shape_confidence': [0.91, 0.42],
-            'roof_shape_confidence_building_cheer': [0.91, 0.42],
-            'roof_shape_confidence_2': [0.88, 0.31],
-        }
-    )
-    result = cast_categoricals(_state(curated)).curated
-
-    assert result['roof_shape'].dtype == 'category'
-    assert result['roof_shape_building_cheer'].dtype == 'category'
-    for col in (
-        'roof_shape_confidence',
-        'roof_shape_confidence_building_cheer',
-        'roof_shape_confidence_2',
-    ):
-        assert pd.api.types.is_numeric_dtype(result[col]), col
-        assert (result[col] > 0.6).tolist() == [True, False]
-
-
-def test_suffixed_and_unregistered_categoricals_are_still_cast():
-    """The fix must not stop casting the columns the step exists for."""
-    curated = pd.DataFrame(
-        {
-            'occupancy_type': ['Single-Family', 'Multi-Family'],
-            'occupancy_type_dwelling_overture': ['Single-Family', None],
-            # Not a registry name and not a provenance suffix; the
-            # categorical-attribute prefix fallback still has to catch it.
-            'occupancy_type_nsi_class': ['Single-Family', 'Multi-Family'],
-            'occupancy_type_source': ['nsi', 'parcel+imputed'],
-        }
-    )
-    result = cast_categoricals(_state(curated)).curated
-    for col in curated.columns:
-        assert result[col].dtype == 'category', col
 
 
 # keyword matching on an int-typed code column

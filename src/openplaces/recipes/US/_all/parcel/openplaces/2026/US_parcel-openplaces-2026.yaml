@@ -905,8 +905,6 @@ pipeline:
     # (plans/account-values-one-deciding-step.md, V3 deviation 5).
     stated_zero_column: improvement_value_on_other_lots
 
-  - step: cast_categoricals
-
   - step: order_columns
     drop:
       # Evidence-only: postal_city fed into `address`/`city` at harmonize

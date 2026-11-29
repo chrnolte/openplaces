@@ -220,12 +220,10 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
     # The building class has one decider (the base class) and four
     # correcting writers; the dwelling count is decided before the
     # class. A step that starts or stops deciding one of these columns
-    # changes this map on purpose. cast_categoricals declares every
-    # registry categorical it may cast, present in the recipe or not.
+    # changes this map on purpose.
     parcel = 'US_parcel-openplaces-2026'
     building = 'US_building-openplaces-2026'
     assert _chain_writers() == {
-        (parcel, 'occupancy_type'): [('cast_categoricals', False)],
         (parcel, 'n_dwellings'): [
             ('aggregate_from_entities', False),
             ('divide_account_values', True),
@@ -233,12 +231,8 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
         (parcel, 'land_use_class'): [
             ('resolve_by_vote', True),
             ('reconcile_land_use', False),
-            ('cast_categoricals', False),
         ],
-        (parcel, 'group_parcel'): [
-            ('impute_from_group_statistic', True),
-            ('cast_categoricals', False),
-        ],
+        (parcel, 'group_parcel'): [('impute_from_group_statistic', True)],
         (parcel, 'manufactured_home_community'): [('resolve_by_vote', True)],
         (building, 'occupancy_type'): [
             ('classify_occupancy_by_source_vote', True),
@@ -246,17 +240,12 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
             ('resolve_by_vote', False),
             ('resolve_by_vote', False),
             ('resolve_by_vote', False),
-            ('cast_categoricals', False),
         ],
         (building, 'n_dwellings'): [
             ('decide_dwellings', True),
             ('round_to_integers', False),
         ],
-        (building, 'land_use_class'): [('cast_categoricals', False)],
-        (building, 'group_parcel'): [
-            ('copy_from_curated_entity', False),
-            ('cast_categoricals', False),
-        ],
+        (building, 'group_parcel'): [('copy_from_curated_entity', False)],
         (building, 'manufactured_home_community'): [
             ('copy_from_curated_entity', False),
             ('flag_manufactured_home_communities', True),
@@ -277,13 +266,10 @@ def test_one_step_decides_the_building_dwelling_count(admin_id):
     deciders = [use for use in uses if 'n_dwellings' in use.decides]
     assert [use.step for use in deciders] == ['decide_dwellings']
     class_writers = [use.position for use in lineage.writers('occupancy_type', uses)]
-    # A reviewed correction may set any cell, and the format cast
-    # changes the class's dtype, not a value: neither is a class
-    # writer here.
+    # A reviewed correction may set any cell: it is no class writer
+    # here.
     corrections = [
-        use.position
-        for use in uses
-        if use.step in ('apply_reviewed_corrections', 'cast_categoricals')
+        use.position for use in uses if use.step == 'apply_reviewed_corrections'
     ]
     last_class_writer = max(p for p in class_writers if p not in corrections)
     assert deciders[0].position > last_class_writer
