@@ -218,11 +218,59 @@ def test_a_delivery_never_carries_personal_columns():
         delivery._refuse_personal_columns(['price', 'owner_name_parcel'])
 
 
+def test_an_owner_category_is_no_personal_column():
+    # Ruling M26 (2026-11-28): owner_type holds a category, never a
+    # name, so a delivery may carry it; owner names still never ship.
+    import pytest
+
+    from openplaces.io import delivery
+
+    for column in (
+        'owner_type',
+        'owner_type_source',
+        'owner_type_parcel',
+        'owner_public_code',
+        'buyer_type',
+        'seller_type_source',
+    ):
+        assert not delivery._is_personal_column(column), column
+    delivery._refuse_personal_columns(['price', 'owner_type', 'buyer_type'])
+    for personal in ('owner_name', 'owner_name_parcel', 'grantee', 'owner_types'):
+        with pytest.raises(delivery.PersonalColumnError):
+            delivery._refuse_personal_columns(['owner_type', personal])
+
+
+def test_without_personal_columns_the_owner_category_stays(monkeypatch):
+    from openplaces.io.curator.formatters import keep_registered_columns
+
+    _set_keep_personal(monkeypatch, False)
+    df = pd.DataFrame(
+        {
+            'price': [1.0],
+            'owner_name': ['Fabricated Owner'],
+            'owner_type': ['other'],
+            'owner_type_source': ['name_without_rule'],
+            'grantee': ['Fabricated Buyer'],
+            'buyer_type': ['other'],
+        }
+    )
+    out = keep_registered_columns(_state(df)).curated
+    assert list(out.columns) == [
+        'price',
+        'owner_type',
+        'owner_type_source',
+        'buyer_type',
+    ]
+
+
 def test_curate_recipe_keeps_party_and_owner_columns_out_of_share(monkeypatch):
     # Runs the shipped recipe's own allow-list step, with its own
     # arguments, over every personal attribute the registry lists and
     # over raw source headers of the kind RETR brings along.
-    from openplaces.core.attribute_registry import load_registry
+    from openplaces.core.attribute_registry import (
+        is_personal_attribute,
+        load_registry,
+    )
 
     _set_keep_personal(monkeypatch, False)
     from openplaces.io.curator.formatters import keep_registered_columns
@@ -235,11 +283,7 @@ def test_curate_recipe_keeps_party_and_owner_columns_out_of_share(monkeypatch):
     later = recipe['pipeline'][recipe['pipeline'].index(steps[0]) + 1 :]
     assert [s['step'] for s in later] == ['cast_categoricals', 'order_columns']
 
-    personal = [
-        name
-        for name in load_registry().index
-        if name.startswith(('owner_', 'grantor', 'grantee'))
-    ]
+    personal = [name for name in load_registry().index if is_personal_attribute(name)]
     assert {'grantor', 'grantee', 'owner_name', 'owner_address'} <= set(personal)
     raw = ['Grantor Name', 'Grantee Agent Address', 'Preparer Name', 'Tax Bill Name']
     unregistered = ['grantor_address', 'grantee_address']

@@ -240,6 +240,26 @@ pipeline:
         numerator: price
         denominator: [land_value, improvement_value]
 
+  # The buyer's and the seller's category, never a name (maintainer's
+  # ruling M26, 2026-11-28), read from this sale's own grantee and
+  # grantor before the step below drops them: exact name rules on the
+  # same record, `other` for a name no rule places, `not_classified`
+  # for none. Only the sale's own record is read: a party is never
+  # filled from the parcel's owner or from another sale (design limit
+  # L25). Florida's sales name no party, so both read `not_classified`
+  # there; its qualification codes 17 and 18 stay beside them in
+  # sale_qualification_group.
+  - step: classify_party_type
+    column: buyer_type
+    name_columns: [grantee]
+    name_rules: US_parcel-openplaces-2026_party-type-name-rules
+    organizations: US_parcel-openplaces-2026_party-type-organizations
+  - step: classify_party_type
+    column: seller_type
+    name_columns: [grantor]
+    name_rules: US_parcel-openplaces-2026_party-type-name-rules
+    organizations: US_parcel-openplaces-2026_party-type-organizations
+
   # Nothing personal leaves the build. A recorder's table names the
   # parties to every deed, and Wisconsin's RETR is ingested with all 78
   # of its raw columns, among them the names and addresses of grantor,
@@ -366,6 +386,14 @@ share:
     # Which rule reached the parcel, so a weak link is visible rather
     # than implied by an empty value column
     - parcel_link_method
+  # The buyer's and seller's categories are read from the grantee and
+  # grantor names (classify_party_type). They are no personal columns,
+  # so the evidence supplement carries them; declared here so that a
+  # restricted recorder's categories are withheld wherever its names
+  # would be (io.delivery.redaction, rule 7).
+  derived_from:
+    buyer_type: [grantee]
+    seller_type: [grantor]
   geometry: false
   delivery:
     admin_level: 2

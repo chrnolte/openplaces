@@ -1003,13 +1003,24 @@ def _is_personal_column(column: str) -> bool:
 
     Reads through a provenance suffix and a trailing `_source`, so that
     `owner_name_parcel` and `grantor_source` count as well as `grantor`.
+    A category about the owner that holds no name (`owner_type`, and
+    so `owner_type_source`) is not personal: the exact names are in
+    `openplaces.core.attribute_registry.NON_PERSONAL_OWNER_ATTRIBUTES`.
     """
-    from openplaces.core.attribute_registry import is_personal_attribute
+    from openplaces.core.attribute_registry import (
+        NON_PERSONAL_OWNER_ATTRIBUTES,
+        is_personal_attribute,
+    )
     from openplaces.recipe import resolve_attribute_name
 
-    return is_personal_attribute(
-        resolve_attribute_name(column.removesuffix(SOURCE_SUFFIX))
-    ) or is_personal_attribute(resolve_attribute_name(column))
+    base = resolve_attribute_name(column.removesuffix(SOURCE_SUFFIX))
+    if base in NON_PERSONAL_OWNER_ATTRIBUTES:
+        # The category itself or its own `_source` label, which names
+        # the evidence that decided it and never a name.
+        return False
+    return is_personal_attribute(base) or is_personal_attribute(
+        resolve_attribute_name(column)
+    )
 
 
 def _refuse_personal_columns(columns) -> None:

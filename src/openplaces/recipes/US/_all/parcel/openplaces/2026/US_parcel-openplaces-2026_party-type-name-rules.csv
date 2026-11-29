@@ -1,0 +1,68 @@
+party_type,pattern,scope,note
+other,"(?:LLC|INC\.?$|(?<!LAND )BANK|PARTNERS)",US,"places lib/pc.guess_orgtypes private override (a legal form names a private body, over any public word)"
+public_regional,"WATER MANAGEMENT",US-FL,"survey 2026-11-28: water management districts (ruling M26: own value public_regional)"
+public_regional,"\b(SW|SJR|SF|SR|NWF)?WMD\b",US-FL,"water management district abbreviations"
+public_regional,"SOUTHWEST FLORIDA WATER",US-FL,"Lake spells the district without management (survey 2026-11-28)"
+public_regional,"(?<!WEST )SOUTH FLORIDA WATER",US-FL,"South Florida Water Management District"
+public_regional,"ST\.? JOHNS RIVER.{0,5}WATER",US-FL,"Lake spells the district without management (survey 2026-11-28)"
+public_regional,"SUWANNEE RIVER WATER",US-FL,"Suwannee River Water Management District"
+public_regional,"NORTHWEST FLORIDA WATER",US-FL,"Northwest Florida Water Management District"
+public_state,"\bTIITF\b",US-FL,"Board of Trustees of the Internal Improvement Trust Fund, the state's land holder (survey 2026-11-28)"
+public_state,"TRUSTEES? (OF )?(THE )?INTERNAL IMP",US-FL,"the same board, spelled out"
+public_local,"\bCDD\b",US-FL,"community development district, a local special district under Fla. Stat. ch. 190 (ruling M26: public_local)"
+public_local,"COMMUNITY DEV(ELOPMENT)? DIST",US-FL,"community development district, spelled out"
+public_federal,"^(THE )?UNITE. +STATES( OF AMERICA)?(, THE)?$",US,places orgnames_to_orgtypes.csv
+public_federal,"^(USA|U S A|U\.S\.A\.)\b",US,"places orgnames_to_orgtypes.csv, with a word boundary added so a name merely starting with the letters is not read"
+public_federal,"DEP(ARTMEN)?T OF( THE)? INTERIOR",US,places orgnames_to_orgtypes.csv
+public_federal,"(U\.? ?S\.?|UNITED STATES) GOV",US,places orgnames_to_orgtypes.csv
+public_federal,"NAT(IONA|')?L (PARK|FOREST|MONUMENT|SEASHORE|WILDLIF)",US,places orgnames_to_orgtypes.csv
+public_federal,"(U\.? ?S\.?|UNITED STATES).{0,20}FISH.*WILDLIFE",US,places orgnames_to_orgtypes.csv
+public_federal,"UNITED STATES WILDLIFE",US-MA,places orgnames_to_orgtypes.csv
+public_federal,"^(BLM|B L M|BUREAU.*LAND MANAGEMENT)",US,places orgnames_to_orgtypes.csv
+public_federal,"(CORPS? OF EN|REGULATORY OFFICE)",US,places orgnames_to_orgtypes.csv
+public_federal,"(USFS|FOREST SERVICE)",US,places orgnames_to_orgtypes.csv
+public_federal,"AIR FORCE",US,places orgnames_to_orgtypes.csv
+public_federal,"BUREAU OF RECLAMATION",US,places orgnames_to_orgtypes.csv
+public_federal,"PARKER RIVER NATIONAL",US-MA,places orgnames_to_orgtypes.csv
+public_federal,"ARMY CORPS",US-MA,places orgnames_to_orgtypes.csv
+public_federal,"US NATURAL RESOURCES CONSERVATION SERVICE",US,places orgnames_to_orgtypes.csv
+public_federal,"US FEDERAL",US,places orgnames_to_orgtypes.csv
+public_state," STATE$",US,places orgnames_to_orgtypes.csv
+public_state,"(?<!E)STATE {0,5}O?F ",US,places orgnames_to_orgtypes.csv
+public_state,"STATE +(PARK|FOREST|MONUMENT|LAND)",US,places orgnames_to_orgtypes.csv
+public_state,"(DIV|DEP).{0,20}(FISH.*(GAME|WILDLIFE)|CONS|ENV|PARKS|PUBLIC W|TRANSPOR|NAT.*RES|METRO)",US,places orgnames_to_orgtypes.csv
+public_state,"(COMM(O?N?M? ?WE?AT?L?TH|\.| +)? OF|COMMONWEALTH)",US-MA,places orgnames_to_orgtypes.csv
+public_state,"MASSACHUSETTS  ?COMM(  ?OF)?",US-MA,places orgnames_to_orgtypes.csv
+public_state,"(METROPOLITAN DISTRICT|^MDC$)",US-MA,places orgnames_to_orgtypes.csv
+public_state,"^(DCR)",US-MA,places orgnames_to_orgtypes.csv
+public_state,"OFFICE OF THE COMMISSIONER",US-MA,places orgnames_to_orgtypes.csv
+public_state,"WATER RESOURCES COMMISSION",US-MA,places orgnames_to_orgtypes.csv
+public_state,"MASS DEPT OF TRANSPORTATION",US-MA,places orgnames_to_orgtypes.csv
+public_state,"MASS FISH.*WILDLIFE",US-MA,places orgnames_to_orgtypes.csv
+public_state,"DEPAR(T)?MENT OF FISHERIES &",US-MA,places orgnames_to_orgtypes.csv
+public_state,"MASS WILDLIFE",US-MA,places orgnames_to_orgtypes.csv
+public_state,"DEPARTMENT OF AG",US-MA,places orgnames_to_orgtypes.csv
+public_state,"COLORADO (DIVISION|STATE)",US-CO,places orgnames_to_orgtypes.csv
+public_state,"BOARD OF LAND COMMISSION",US-CO,places orgnames_to_orgtypes.csv
+public_state,"VETERANS LAND BOARD",US-TX,places orgnames_to_orgtypes.csv
+public_state,"BUREAU OF PARKS AND LANDS",US-ME,places orgnames_to_orgtypes.csv
+public_state,"OFFICE OF STATE PLANNING",US-NH,places orgnames_to_orgtypes.csv
+public_state,"MAINE HISTORIC PRESERVATION COMMISSION",US-ME,places orgnames_to_orgtypes.csv
+public_state,"FISH AND GAME DEPARTMENT",US-ME,places orgnames_to_orgtypes.csv
+public_state,"DACF",US-ME,places orgnames_to_orgtypes.csv
+public_local," (COUNTY|CITY|TOWN)(?: \([A-Z]{2}\))?$",US,places orgnames_to_orgtypes.csv
+public_local,"TOWNS?  ?(0|O)F",US,places orgnames_to_orgtypes.csv
+public_local,"CITY  ?(OF|FO)",US,places orgnames_to_orgtypes.csv
+public_local,"COUNTY( COMM)? *OF",US,places orgnames_to_orgtypes.csv
+public_local,"CITY & COUNTY OF",US,places orgnames_to_orgtypes.csv
+public_local," COUNTY(?!.*(INC|ASS|FOUND))",US,places orgnames_to_orgtypes.csv
+public_local,"(FIRE|WATER).*(DEPT|DEPARTMENT|DIST)",US,places orgnames_to_orgtypes.csv
+public_local,"MUNICIPAL WATER WORKS",US,places orgnames_to_orgtypes.csv
+public_local,"CONSERVATION COMM",US,places orgnames_to_orgtypes.csv
+public_local,"LAND BANK",US-MA,places orgnames_to_orgtypes.csv
+public_local,"INHAB(ITANTS)? OF",US-MA,places orgnames_to_orgtypes.csv
+public_local,"WATER ?COMMISSION",US-MA,places orgnames_to_orgtypes.csv
+public_local,"BO.{0,2}A?.{0,2}R.{0,2}D( OF)? .{0,2}CO ?MMISS{0,2}I{0,2}ONERS?",US,places orgnames_to_orgtypes.csv
+public_local,"INDUSTRIAL DEVELOPMENT BOARD",US-AR,places orgnames_to_orgtypes.csv
+public_local,"(SCHOOL DISS?TR?I?C?T?|APPRAISAL DISTR?I?C?T?|DISTRICT COURT)$",US-TX,places orgnames_to_orgtypes.csv
+public_local,"CITY CONSERVATION COALITION",US,places orgnames_to_orgtypes.csv

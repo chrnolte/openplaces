@@ -1,0 +1,49 @@
+# Patch: Florida property curation, the owner category from the state's
+# own codes.
+#
+# The national recipe's classify_party_type reads codes only where a
+# state names a code table. The table beside this patch
+# (US-FL_property-openplaces-2026_owner-type-codes.csv) maps Florida's
+# DOR use code (DOR_UC, labels and undecoded codes) first, then its
+# public-owner code (PUBLIC_LND, owner_public_code), to the owner
+# category. PUBLIC_LND says only that the owner is public: none of its
+# letters decides a level (architect's decision, 2026-11-28), because
+# the counties code it differently. Lake has filed almost all public
+# land under C since roll year 2022 (no T, no W; 2012 to 2021 it used
+# both), so 368 federally named, 671 water-management-district named
+# and 939 state named properties read County; Polk files 328 water
+# management district properties under S. Codes that say public
+# without a level (use codes 80, 81, 82, 84, 85; every PUBLIC_LND
+# letter but R) decide no level; the row is placed by PAD-US or its
+# name if one places it, and is public_level_not_stated otherwise,
+# labeled `code states public, no level (<code column>)` (rulings M26
+# and M26 a, 2026-11-28). R (railroad) is not public and decides
+# nothing.
+# Measured 2026-11-28 on US-FL-LA: 173 properties public without a level.
+# Measured 2026-11-28 on US-FL-PO: 1,609 properties public without a level.
+#
+# The use codes keep their levels, and the source's own code stands
+# where a name disagrees (architect, 2026-11-28): the only
+# disagreements measured are water management districts filed under
+# use code 87 (State), which stay public_state, against the name
+# rule's public_regional.
+# Measured 2026-11-28 on US-FL-LA: use code 87 (State) on 20 water management district named properties.
+# Measured 2026-11-28 on US-FL-PO: use code 87 (State) on 10 water management district named properties.
+#
+# Why a state's rule: the codes are Florida's vocabulary, read nowhere
+# else.
+
+admin_id: US-FL
+stage: curate
+
+entity:
+  entity_type: property
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_property-openplaces-2026
+pipeline_patch:
+  - set: classify_party_type
+    params:
+      codes: US-FL_property-openplaces-2026_owner-type-codes

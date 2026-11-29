@@ -1,0 +1,47 @@
+# Patch: Florida parcel curation, the owner category from the state's
+# own codes.
+#
+# The national recipe's classify_party_type reads codes only where a
+# state names a code table. Florida's DOR roll states a use code on
+# every row (DOR_UC; 83 to 89 name the level of government that holds
+# the land) and, on public land, a public-owner code (PUBLIC_LND).
+# The table maps each code to the owner category, and a code that says
+# public without saying which level (80 vacant governmental, 81
+# military, 82 forests and parks, 84 and 85 public colleges and
+# hospitals) to no level at all: such a row takes the PAD-US or name
+# line if one places it, and is public_level_not_stated otherwise,
+# never guessed and never `other` (maintainer's rulings M26 and M26 a,
+# 2026-11-28).
+#
+# The parcel spine carries the use code only; PUBLIC_LND reaches the
+# property spine alone, so on parcels the use code is the one code
+# read. The table lists the labels and the undecoded codes alike,
+# because the statewide parcel layer leaves some codes undecoded
+# ("080"; measured 2026-11-28: 5 rows on US-FL-LA, 182 on US-FL-PO).
+#
+# The source's use code stands where a name disagrees: water
+# management districts filed under 87 (State) stay public_state
+# (architect, 2026-11-28; counts in US-FL_property-openplaces-2026).
+# Rows a code calls public without a level, and nothing else places,
+# read public_level_not_stated, labeled `code states public, no level
+# (use_group_code)`.
+# Measured 2026-11-28 on US-FL-LA: 132 parcels public without a level (use code 80: 104).
+# Measured 2026-11-28 on US-FL-PO: 546 parcels public without a level (use code 80: 538).
+#
+# Why a state's rule: the codes are Florida's vocabulary, read nowhere
+# else.
+
+admin_id: US-FL
+stage: curate
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_parcel-openplaces-2026
+pipeline_patch:
+  - set: classify_party_type
+    params:
+      codes: US-FL_property-openplaces-2026_owner-type-codes

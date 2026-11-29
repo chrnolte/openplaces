@@ -293,6 +293,17 @@ pipeline:
           land_value_per_ha_log_region_nb2_2010_fmv2026: land_value_per_ha_log_region_nb2_2010
           # PLACES-FMV's area-of-applicability columns are not merged:
           # their distance used footprint covariates (design limit L4).
+      # PAD-US public fee land, for the owner category below (line 2 of
+      # classify_party_type): the enrichment's own flag, set where at
+      # least half the parcel lies in fee land of a government owner
+      # (its min_share 0.5, unchanged), and the owner type of the fee
+      # polygon covering most of the parcel. Naming the enrichment here
+      # makes the DAG schedule its overlay for every parcel unit; a unit
+      # without its output is skipped, and the line stays silent there.
+      - recipe_id: US_parcel_rules-protectedarea-usgs-padus41
+        columns:
+          has_public_land_padus: has_public_land
+          protected_area_owner_type_padus: protected_area_owner_type
 
   # A plat's common land as an area on each of its lots (maintainer's
   # decisions 96 to 99a, 2026-10-24; plans/findings/suitland-condo-
@@ -905,6 +916,37 @@ pipeline:
     # (plans/account-values-one-deciding-step.md, V3 deviation 5).
     stated_zero_column: improvement_value_on_other_lots
 
+  # The current owner's category, never its name (maintainer's ruling
+  # M26, 2026-11-28; plans/public-and-nonprofit-acquisitions.md, option
+  # A). First that holds decides: the source's codes (a state patch
+  # names its code table), PAD-US public fee land where the
+  # enrichment's flag is set, then exact name rules on the owner name
+  # of the same row; else `public_level_not_stated` where a code said
+  # public without a level (ruling M26 a), `other` for a name,
+  # `not_classified` for none. owner_type_source names the deciding
+  # line as a plain phrase (`source code (use_group_code)`, `name
+  # rule`, ...; see io.curator.party_type.LABELS). owner_type is
+  # exempt from the personal-column rule
+  # (core.attribute_registry.NON_PERSONAL_OWNER_ATTRIBUTES): it holds a
+  # category, so a delivery may carry it where owner_name never goes.
+  # Measured 2026-11-28 on US-FL-LA: 953 of 988 parcels a DEP deal covers are public, 2,104 parcels decided by PAD-US, 3.0 s.
+  # Measured 2026-11-28 on US-FL-PO: 803 of 837 parcels a DEP deal covers are public, 1,806 parcels decided by PAD-US, 5.2 s.
+  - step: classify_party_type
+    column: owner_type
+    name_columns: [owner_name]
+    name_rules: US_parcel-openplaces-2026_party-type-name-rules
+    organizations: US_parcel-openplaces-2026_party-type-organizations
+    protected_area:
+      flag_column: has_public_land
+      owner_type_column: protected_area_owner_type
+      # PAD-US Own_Type to the vocabulary. TERR (territorial) and every
+      # non-government type decide nothing here.
+      mapping:
+        FED: public_federal
+        STAT: public_state
+        DIST: public_regional
+        LOC: public_local
+
   - step: cast_categoricals
 
   - step: order_columns
@@ -1013,6 +1055,14 @@ share:
     n_lots_per_plat: *common_land_inputs
     common_land_lots_area_ha: *common_land_inputs
     common_land_plat_id: *common_land_inputs
+    # The owner category is read from the owner name, a state's codes
+    # and PAD-US (classify_party_type). It is no personal column, so the
+    # evidence supplement carries it; declared here so that a
+    # restricted roll's categories are withheld wherever that roll's
+    # owner names or codes would be (io.delivery.redaction, rule 7).
+    # The name itself never ships and is never read by a delivery.
+    owner_type:
+      [owner_name, use_group_code, owner_public_code, protected_area_owner_type]
   # Only the Boston pilot ships parcels so far (the static 3D value
   # viewer, plans/static-3d-value-viewer-boston-pilot.md).
   delivery:

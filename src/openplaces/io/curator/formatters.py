@@ -135,8 +135,10 @@ def keep_registered_columns(
 
     Personal attributes
     (`openplaces.core.attribute_registry.is_personal_attribute`: owner,
-    grantor and grantee columns) are dropped unless this installation
-    chose to keep them, `python -m openplaces.config
+    grantor and grantee columns, except the categories named in
+    `NON_PERSONAL_OWNER_ATTRIBUTES` such as `owner_type`, which hold no
+    name and stay like any registered column) are dropped unless this
+    installation chose to keep them, `python -m openplaces.config
     --keep-personal-columns true`. A research installation may need the
     parties' names to tell a sale within a family from one at arm's
     length where the source states no relationship. That choice is a

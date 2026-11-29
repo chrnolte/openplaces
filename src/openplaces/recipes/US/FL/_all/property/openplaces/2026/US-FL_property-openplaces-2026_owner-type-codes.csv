@@ -1,0 +1,47 @@
+column,value,party_type,note
+use_group_code,Vacant Governmental,public_level_not_stated,DOR use code 80: governmental without a level
+use_group_code,Military,public_level_not_stated,DOR use code 81: states no level (federal or state Guard land)
+use_group_code,"Forest, parks, recreational areas",public_level_not_stated,DOR use code 82: states no level
+use_group_code,Public county schools,public_local,DOR use code 83
+use_group_code,Colleges (non-private),public_level_not_stated,DOR use code 84: states no level
+use_group_code,Hospitals (non-private),public_level_not_stated,DOR use code 85: states no level
+use_group_code,Counties (other than public schools/colleges/hospitals),public_local,DOR use code 86
+use_group_code,State (other than military/forests/parks/colleges/hospitals),public_state,DOR use code 87
+use_group_code,Federal (other than military/forests/parks/hospitals/colleges),public_federal,DOR use code 88
+use_group_code,Municipal (other than parks/recreational areas/colleges/hospitals),public_local,DOR use code 89
+use_group_code,080,public_level_not_stated,undecoded code 80 (parcel layer)
+use_group_code,081,public_level_not_stated,undecoded code 81
+use_group_code,082,public_level_not_stated,undecoded code 82
+use_group_code,083,public_local,undecoded code 83
+use_group_code,084,public_level_not_stated,undecoded code 84
+use_group_code,085,public_level_not_stated,undecoded code 85
+use_group_code,086,public_local,undecoded code 86
+use_group_code,087,public_state,undecoded code 87
+use_group_code,088,public_federal,undecoded code 88
+use_group_code,089,public_local,undecoded code 89
+use_group_code,80,public_level_not_stated,undecoded code 80 without its leading zero
+use_group_code,81,public_level_not_stated,undecoded code 81
+use_group_code,82,public_level_not_stated,undecoded code 82
+use_group_code,83,public_local,undecoded code 83
+use_group_code,84,public_level_not_stated,undecoded code 84
+use_group_code,85,public_level_not_stated,undecoded code 85
+use_group_code,86,public_local,undecoded code 86
+use_group_code,87,public_state,undecoded code 87
+use_group_code,88,public_federal,undecoded code 88
+use_group_code,89,public_local,undecoded code 89
+owner_public_code,Federal,public_level_not_stated,PUBLIC_LND F: public; its level is not read (see the patch)
+owner_public_code,State,public_level_not_stated,PUBLIC_LND S: public; Polk files water management district land here
+owner_public_code,"County, County School District",public_level_not_stated,PUBLIC_LND C: public; Lake files almost all public land here since 2022
+owner_public_code,Municipal/City/Town,public_level_not_stated,PUBLIC_LND M: public; its level is not read
+owner_public_code,Special Taxing Districts/Authorities,public_level_not_stated,"PUBLIC_LND D: local or multi-county, the code does not say"
+owner_public_code,Water management districts,public_level_not_stated,PUBLIC_LND W: public; its level is not read
+owner_public_code,State of Florida TIITF,public_level_not_stated,PUBLIC_LND T: public; Lake files no row here since 2022
+owner_public_code,Other public land,public_level_not_stated,PUBLIC_LND P: states no level
+owner_public_code,F,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,S,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,C,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,M,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,D,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,W,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,T,public_level_not_stated,undecoded PUBLIC_LND
+owner_public_code,P,public_level_not_stated,undecoded PUBLIC_LND

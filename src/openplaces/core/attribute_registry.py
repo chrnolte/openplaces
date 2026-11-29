@@ -344,9 +344,55 @@ def get_null_placeholder(attr: str) -> object | None:
 # delivery withholds them whatever that choice was.
 PERSONAL_ATTRIBUTE_PREFIXES = ('owner_', 'grantor', 'grantee')
 
+#: The closed vocabulary of a party's category: the current owner of a
+#: parcel or property (`owner_type`) and the buyer and seller of a sale
+#: (`buyer_type`, `seller_type`). `public_level_not_stated` is a party a
+#: source's code calls public without a level, which no other evidence
+#: placed (maintainer's ruling M26 a, 2026-11-28); the five `public_`
+#: values are the public ones. `other` is a party with a name that no
+#: rule placed; `not_classified` one with no name and no code to read.
+PARTY_TYPES = (
+    'public_federal',
+    'public_state',
+    'public_regional',
+    'public_local',
+    'public_level_not_stated',
+    'nonprofit_conservation',
+    'nonprofit_other',
+    'other',
+    'not_classified',
+)
+
+#: Owner columns that hold a category about the owner and never a name
+#: or an address, so they are not personal although they carry the
+#: `owner_` prefix (maintainer's ruling M26, 2026-11-28: "make
+#: owner_type an exception, as it contains no personal info for private
+#: owners"). Exact names, never a pattern: a name added here is read by
+#: `is_personal_attribute` as it is spelled and by nothing else, and the
+#: tests pin both the set and that each entry is a registered
+#: categorical. Each maps to its closed vocabulary where the registry
+#: can state one, None where the values are a source's own codes.
+#:
+#: - `owner_type`: the owner's category in `PARTY_TYPES`.
+#: - `owner_public_code`: Florida's public-owner code (the DOR roll's
+#:   PUBLIC_LND: federal, state, county, municipal, special district,
+#:   water management district, the state's TIITF, railroad, other
+#:   public land), blank on a private owner's row.
+NON_PERSONAL_OWNER_ATTRIBUTES: dict[str, tuple[str, ...] | None] = {
+    'owner_type': PARTY_TYPES,
+    'owner_public_code': None,
+}
+
 
 def is_personal_attribute(attr: str) -> bool:
     """Return whether *attr* names or locates a person.
+
+    True for an attribute starting with `owner_`, `grantor` or
+    `grantee`, except the exact names in
+    `NON_PERSONAL_OWNER_ATTRIBUTES`, which state a category about the
+    owner (`owner_type`) and no name. A suffixed form of an exception
+    (`owner_type_parcel`) counts as the exception only once the suffix
+    is resolved; this function compares the name it is given.
 
     Parameters
     ----------
@@ -354,7 +400,10 @@ def is_personal_attribute(attr: str) -> bool:
         A registry attribute name, already stripped of any provenance
         suffix (see `openplaces.recipe.resolve_attribute_name`).
     """
-    return str(attr).startswith(PERSONAL_ATTRIBUTE_PREFIXES)
+    attr = str(attr)
+    if attr in NON_PERSONAL_OWNER_ATTRIBUTES:
+        return False
+    return attr.startswith(PERSONAL_ATTRIBUTE_PREFIXES)
 
 
 def get_categorical_attrs() -> frozenset[str]:
