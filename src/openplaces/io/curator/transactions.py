@@ -19,7 +19,7 @@ import pyarrow.parquet as pq
 
 from openplaces.io import read_parquet, sale_records
 from openplaces.io.curator import CurateState, _register
-from openplaces.io.curator.provenance import record_source
+from openplaces.io.curator.provenance import ImputationMethod, record_source
 from openplaces.io.readers import get_entities
 from openplaces.io.sale_records import (  # noqa: F401  (kept importable)
     REPEATED_DOCUMENT_SHARE,
@@ -501,7 +501,8 @@ def join_temporal_snapshot(
     source_token : str, optional
         Write a `{column}_source` sidecar for every attached column
         except *vintage_column*: *source_token* where the row's own year
-        matched, and *source_token* marked `imputed` where a neighboring
+        matched, and a label naming it and the method `other_year`
+        (`imputed from different year (fldor)`) where a neighboring
         year supplied the values (`backward_fallback`,
         `forward_fallback`; in 'exact' mode every match is the asked-for
         year). A neighboring year's roll states the
@@ -785,7 +786,11 @@ def join_temporal_snapshot(
             dest_column = f'{prefix}{source_column}'
             curated = record_source(curated, dest_column, own_year, source_token)
             curated = record_source(
-                curated, dest_column, other_year, source_token, imputed=True
+                curated,
+                dest_column,
+                other_year,
+                source_token,
+                method=ImputationMethod.OTHER_YEAR,
             )
 
     state.curated = curated
@@ -1035,8 +1040,10 @@ def take_next_roll_when_built(
     match_type_value : str, optional
         Written into *match_type_column* on the rows changed.
     source_token : str, optional
-        Write `{column}_source` as *source_token* marked imputed on the
-        rows changed (vintage column excepted).
+        Write `{column}_source` as a label naming *source_token* and the
+        method `next_year` (`imputed from next year (fldor)`) on the rows
+        changed (vintage column excepted), which tells them from the
+        as-of join's `other_year` fills.
     normalize_key : bool, optional
         Strip keys of punctuation before comparing (default False).
     """
@@ -1131,7 +1138,11 @@ def take_next_roll_when_built(
     if source_token is not None:
         for column in available:
             curated = record_source(
-                curated, f'{prefix}{column}', changed, source_token, imputed=True
+                curated,
+                f'{prefix}{column}',
+                changed,
+                source_token,
+                method=ImputationMethod.NEXT_YEAR,
             )
     state.curated = curated
     if state.verbose:

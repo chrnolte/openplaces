@@ -65,11 +65,13 @@ from openplaces.io.curator.estimators.stories import (
     stories_from_height,
 )
 from openplaces.io.curator.provenance import (
+    ImputationMethod,
     mark_imputed,
     record_sources,
     source_column,
 )
 from openplaces.io.readers import describe_recipe, get_entities
+from openplaces.table import map_distinct
 
 #: Working column names of the per-link frame.
 ACCOUNT = 'account'
@@ -927,7 +929,9 @@ def _lot_tokens(frame, accounts, contributions, columns, parts, curated, lot_ind
 
     A lot names every source whose statement reached it. A layer value
     keeps the lot's own label. A total computed as the sum of parts
-    names the parts' sources and carries the imputed marker.
+    is labeled filled, with the parts' sources in brackets
+    (`imputed from account total (massgis)`; `imputed from account
+    total` where no part names a source).
     """
     rows = {c: frame[ACCOUNT].map(_account_tokens(accounts, c)) for c in columns}
     result = {}
@@ -970,7 +974,13 @@ def _lot_tokens(frame, accounts, contributions, columns, parts, curated, lot_ind
                 .any()
                 .reindex(lot_tokens.index, fill_value=False)
             )
-            lot_tokens = lot_tokens.where(~marked, lot_tokens.map(mark_imputed))
+            lot_tokens = lot_tokens.where(
+                ~marked,
+                map_distinct(
+                    lot_tokens.astype(object),
+                    lambda t: mark_imputed(t, ImputationMethod.SUM_OF_PARTS),
+                ),
+            )
         result[column] = lot_tokens
     return result
 

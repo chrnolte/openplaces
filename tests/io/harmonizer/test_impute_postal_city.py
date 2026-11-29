@@ -111,7 +111,7 @@ def test_impute_postal_city_backfills_city_and_rerenders_address():
     # openplaces filled a cell no source supplied, so the token carries
     # the imputed marker; the postal_city evidence column, read straight
     # off the ZIP dataset, does not.
-    assert res.loc[0, 'city_source'] == 'zipcodes+imputed'
+    assert res.loc[0, 'city_source'] == 'imputed from zip'
     assert is_imputed([res.loc[0, 'city_source']]).iloc[0]
     assert res.loc[0, 'postal_city_source'] == 'zipcodes'
     assert not is_imputed([res.loc[0, 'postal_city_source']]).iloc[0]

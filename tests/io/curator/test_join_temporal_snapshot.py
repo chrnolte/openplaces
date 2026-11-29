@@ -347,7 +347,7 @@ def test_source_token_marks_neighboring_years_imputed(data_root):
     ).curated
     source = out.set_index('parcel_id_assessor')['at_sale_year_built_source']
     assert source['A'] == 'fldor'
-    assert source['B'] == 'fldor+imputed'
+    assert source['B'] == 'imputed from different year (fldor)'
     assert pd.isna(source['C'])
     # Which roll was read is stated either way, so it carries no sidecar.
     assert 'at_sale_tax_year_source' not in out.columns
@@ -429,7 +429,10 @@ def test_a_house_finished_in_its_sale_year_takes_the_next_roll(data_root):
     assert out.loc['A', 'property_match_type'] == 'built_in_sale_year'
     assert out.loc['A', 'at_sale_tax_year'] == 2021
     assert out.loc['A', 'at_sale_market_value'] == 250
-    assert out.loc['A', 'at_sale_market_value_source'] == 'fldor+imputed'
+    # Not the as-of join's other_year: the two fills are told apart.
+    assert out.loc['A', 'at_sale_market_value_source'] == (
+        'imputed from next year (fldor)'
+    )
     # Built after the sale: the sale-year roll stands.
     assert out.loc['B', 'property_match_type'] == 'exact'
     assert out.loc['B', 'at_sale_market_value'] == 40

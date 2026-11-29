@@ -94,7 +94,13 @@ from sklearn.ensemble import (
     HistGradientBoostingRegressor,
 )
 
-from openplaces.core.provenance import is_imputed
+from openplaces.core.provenance import (
+    ProvenanceLabel,
+    is_carried_through,
+    is_imputed,
+    mark_imputed,
+    read_label,
+)
 
 MODEL_VERSION = 'building-imputation-v0.1'
 # Base seed of every random step (samples, gap patterns, fits, draws);
@@ -553,13 +559,13 @@ def manufactured_home_listing(frame: pd.DataFrame) -> pd.Series:
     area = _numeric_column(frame, 'area_m2')
     per_m2 = value / area.where(area > 0)
     homes = _numeric_column(frame, 'n_manufactured_homes_per_parcel')
-    from_parcel = source.str.startswith('parcel') & ~is_nsi_token(source)
+    from_parcel = is_carried_through(source, 'parcel') & ~is_nsi_token(source)
     year_source = (
         frame['year_built_source'].astype('string').fillna('')
         if 'year_built_source' in frame.columns
         else pd.Series('', index=frame.index, dtype='string')
     )
-    has_record = year_source.str.startswith('parcel')
+    has_record = is_carried_through(year_source, 'parcel')
     park = park_flags(frame, mh)
     unlisted = (
         value.isna()
@@ -1991,7 +1997,7 @@ class Imputer:
         area = _numeric_column(frame, 'area_m2')
         on_roll = (
             park
-            & source.str.startswith('parcel')
+            & is_carried_through(source, 'parcel')
             & (value / area.where(area > 0)).ge(LISTED_MIN_VALUE_PER_M2)
         )
         # The homes and counties it rests on go to the export's counts.
@@ -2680,9 +2686,6 @@ ADJUSTED_COLUMNS = ['structure_value_adjusted', 'appraisal_year']
 # Suffix of the imputation block's per-column flag: the cell was
 # withheld in the bundle the block was fitted for.
 WITHHELD_FLAG = '_withheld'
-# Token before the imputed marker on every filled cell
-# (`<version>+open+imputed`); io.delivery.redaction.OPEN reads it.
-OPEN_MARKER = 'open'
 UNUSED_LOCATION_INPUTS = (
     'distance_to_core_km',
     'region_type',
@@ -3213,9 +3216,9 @@ def impute_delivery(
     -------
     block : DataFrame
         For every row: the filled canonical columns, their `_source`
-        sidecars (filled cells read '<version>+open+imputed', a structure
-        value held to its value per m2 bound
-        '<version>+clipped+open+imputed'
+        sidecars (filled cells read 'imputed from model (<version>, open
+        values only)', a structure value held to its value per m2 bound
+        '... open values only, clipped to bound)'
         (:func:`value_per_area_caps`); NSI-sourced
         years and values on rows not imputed are emptied).
     counts : dict
@@ -3226,8 +3229,6 @@ def impute_delivery(
         counties it was fit on (:func:`measure_park_factor`), and
         'park_factor_homes' the park homes it was applied to.
     """
-    from openplaces.core.provenance import mark_imputed
-
     version = spec['version']
     common_year = int(spec['common_year'])
     imputer, scales = build_imputer(
@@ -3253,11 +3254,13 @@ def impute_delivery(
             stacklevel=2,
         )
     filled, flags = imputer.run(log=log)
-    # `+open`: these models were fit on the delivery's frame after every
-    # restricted and share-alike value was withheld from it, so no such
-    # value reached a filled cell, and redaction's rule 5 lets the cell
-    # stay in a unit whose restricted source it would otherwise follow.
-    token = mark_imputed(f'{version}+{OPEN_MARKER}')
+    # Open values only: these models were fit on the delivery's frame
+    # after every restricted and share-alike value was withheld from it,
+    # so no such value reached a filled cell, and redaction's rule 5
+    # lets the cell stay in a unit whose restricted source it would
+    # otherwise follow. The version goes in as a read label, since a
+    # dotted version would read as an entity crossing.
+    token = _model_label(version)
     block = pd.DataFrame(index=frame.index)
     targets = [t for t in TARGETS if t.column in filled.columns]
     for target in targets:
@@ -3273,9 +3276,7 @@ def impute_delivery(
         if column == 'structure_value':
             # A value held to its value per m2 bound says so.
             clipped = getattr(imputer, 'clipped', pd.Series(False, index=frame.index))
-            sidecar = sidecar.where(
-                ~clipped, mark_imputed(f'{version}+clipped+{OPEN_MARKER}')
-            )
+            sidecar = sidecar.where(~clipped, _model_label(version, clipped=True))
         block[source] = sidecar
         # Which cells this bundle had withheld before filling them: the
         # only cells a team twin may put its own value back into
@@ -3392,16 +3393,38 @@ def overlay_delivery(
     return out
 
 
+def _model_label(version: str, clipped: bool = False) -> str:
+    """The label of a cell this imputation *version* filled."""
+    return mark_imputed(
+        ProvenanceLabel(sources=(version,), clipped=clipped), 'model', open_only=True
+    )
+
+
+def _filled_by(labels: pd.Series, version: str) -> pd.Series:
+    """Labels of cells this imputation *version* filled, in either form.
+
+    `imputed from model (<version>, ...)`, or the earlier
+    `<version>+open+imputed` of bundles exported before 2026-11-27.
+    Each distinct label is read once.
+    """
+
+    def filled(label) -> bool:
+        if pd.isna(label):
+            return False
+        if str(label).startswith(f'{version}+'):
+            return True
+        read = read_label(label)
+        return read.imputed and 'model' in read.methods and version in read.sources
+
+    text = labels.astype(object)
+    lookup = {label: filled(label) for label in text.dropna().unique()}
+    return text.map(lookup).fillna(False).astype(bool)
+
+
 def imputed_cells(frame: pd.DataFrame, version: str) -> dict[str, int]:
     """Cells per target column this imputation *version* filled."""
     return {
-        t.column: int(
-            frame[f'{t.column}_source']
-            .astype('string')
-            .str.startswith(f'{version}+')
-            .fillna(False)
-            .sum()
-        )
+        t.column: int(_filled_by(frame[f'{t.column}_source'], version).sum())
         for t in TARGETS
         if f'{t.column}_source' in frame.columns
     }

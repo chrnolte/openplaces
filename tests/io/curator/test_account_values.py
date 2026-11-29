@@ -357,6 +357,10 @@ def test_a_total_from_parts_only_where_none_is_stated_and_marked(run):
     out = run(accounts, links, lots)
     assert out.loc['g1', 'total_value'] == pytest.approx(150.0)
     assert is_imputed(out.loc['g1', 'total_value_source'])
+    # The parts' source, then the method (M9 a, 2026-11-27).
+    assert out.loc['g1', 'total_value_source'] == (
+        'imputed from account total (rollsource)'
+    )
     assert not is_imputed(out.loc['g1', 'land_value_source'])
 
 

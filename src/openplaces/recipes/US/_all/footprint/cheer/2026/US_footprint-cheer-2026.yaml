@@ -328,9 +328,9 @@ share:
     # Fill the primary columns of these regions' bundles at delivery
     # (io/building_imputation.py; method and evaluation in
     # plans/building-imputation-report.md). Filled cells' `_source`
-    # reads `<version>+open+imputed`, and
-    # `<version>+clipped+open+imputed` for a structure value held to
-    # its occupancy's value per m2 bound. `open`: the models are fitted
+    # reads `imputed from model (<version>, open values only)`, with
+    # `clipped to bound` added for a structure value held to its
+    # occupancy's value per m2 bound. Open values only: the models are fitted
     # on the public bundle's rows after every restricted and
     # share-alike value was withheld, so no such value reaches a filled
     # cell (io/delivery/redaction.py, rule 5). A team bundle reuses the

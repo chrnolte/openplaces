@@ -202,13 +202,15 @@ unit where a restricted source supplied values, a cell whose sidecar is
 marked `imputed`, or names only the layer it came through (`parcel`: a
 structure value apportioned from the roll, the roll's year copied onto
 a footprint), is withheld too. An estimate looked up from a place
-reference (a city from its ZIP code, `zipcodes+imputed`) is tied to a
+reference (a city from its ZIP code, `imputed from zip`) is tied to a
 place, not to the roll's values, and stays. So does an estimate marked
 `open`, in either of two places. The delivery's building imputation
-writes `<version>+open+imputed`: its models were fit on the bundle's
+writes `imputed from model (<version>, open values only)` (bundles
+exported before 2026-11-27: `<version>+open+imputed`): its models were fit on the bundle's
 frame after every restricted and share-alike value had been withheld
 from it, so none of them reached the cell. Curate's `impute_land_value`
-with `open_only: true` writes `<tier>+open+imputed`: it learns only from
+with `open_only: true` writes `imputed from <method> (peers by ..., open
+values only)`: it learns only from
 rows these rules withhold nothing from, and estimates only such rows,
 so no restricted value reached the cell. A `{col}_per_area` ratio
 goes with its `{col}`, since times the shipped area it is the value,
@@ -222,7 +224,8 @@ rows with no use group too: the class reaches some rows through
 source supplied is read from the bundle itself (its own token on a
 column it reaches, or its being the layer in scope), not from the
 tokens' wording, which names an estimate's peer group
-(`parcel.city__is_residential+imputed`) rather than its inputs, and not
+(`imputed from area rate (peers by city, via parcel)`) rather than its
+inputs, and not
 from the dependency walk alone, under which a statewide source reached
 through the curated parcels reaches every value column of every unit.
 An open county's estimates ship. A token counts as naming a source only

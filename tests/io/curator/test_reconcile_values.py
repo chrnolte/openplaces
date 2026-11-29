@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 from openplaces.core.schema import AdminId
 from openplaces.io.curator import CurateState
@@ -47,23 +48,45 @@ def test_provenance_token_is_registered_suffix_for_normal_source():
     assert out['value_source'].iloc[0] == 'parcel'
 
 
-def test_provenance_token_is_imputed_not_suffix_for_imputed_source():
+def test_an_imputed_source_carries_its_own_sidecar():
     # land_value_imputed_parcel ends in the registered '_parcel' suffix, but
-    # its winning-token must read 'imputed' (the real/imputed distinction),
-    # not 'parcel' (which would be indistinguishable from a genuine
-    # land_value_parcel win).
+    # its winning token must not read 'parcel' (indistinguishable from a
+    # genuine land_value_parcel win), nor a bare 'imputed' read from the
+    # column's name (which marked passthrough rows and named no method):
+    # each row takes the column's own token.
     df = pd.DataFrame(
         {
-            'land_value_parcel': [None],
-            'land_value_imputed_parcel': [42_000.0],
+            'land_value_parcel': [None, None],
+            'land_value_imputed_parcel': [42_000.0, 50_000.0],
+            'land_value_imputed_parcel_source': [
+                'imputed from area rate (peers by city)',
+                'fabricatedroll',
+            ],
         }
     )
     out = pick_first_value(
         _state(df),
         priority={'land_value': ['land_value_parcel', 'land_value_imputed_parcel']},
     ).curated
-    assert out['land_value'].iloc[0] == 42_000.0
-    assert out['land_value_source'].iloc[0] == 'imputed'
+    assert out['land_value'].tolist() == [42_000.0, 50_000.0]
+    assert out['land_value_source'].tolist() == [
+        'imputed from area rate (peers by city)',
+        'fabricatedroll',
+    ]
+
+
+def test_an_imputed_source_without_a_sidecar_raises():
+    df = pd.DataFrame(
+        {
+            'land_value_parcel': [None],
+            'land_value_imputed_parcel': [42_000.0],
+        }
+    )
+    with pytest.raises(ValueError, match='land_value_imputed_parcel_source'):
+        pick_first_value(
+            _state(df),
+            priority={'land_value': ['land_value_parcel', 'land_value_imputed_parcel']},
+        )
 
 
 def test_real_source_still_wins_over_imputed_when_present():
@@ -94,6 +117,9 @@ def test_imputed_source_wins_when_listed_first():
         {
             'improvement_value_parcel': [500_000.0],
             'improvement_value_imputed_parcel': [380_000.0],
+            'improvement_value_imputed_parcel_source': [
+                'imputed from value share (peers by city)'
+            ],
         }
     )
     out = pick_first_value(
@@ -106,4 +132,6 @@ def test_imputed_source_wins_when_listed_first():
         },
     ).curated
     assert out['improvement_value'].iloc[0] == 380_000.0
-    assert out['improvement_value_source'].iloc[0] == 'imputed'
+    assert out['improvement_value_source'].iloc[0] == (
+        'imputed from value share (peers by city)'
+    )

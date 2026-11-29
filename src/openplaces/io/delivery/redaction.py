@@ -45,12 +45,14 @@ too (maintainer's decision, 2026-10-23), within the admin unit:
    only the layer it was carried through (`parcel`: an improvement
    value apportioned to a footprint, a roll's year copied onto it).
    An estimate looked up from a place reference instead (a city from
-   its ZIP code, `zipcodes+imputed`, a backend in
-   `geo.address.POSTAL_CITY_BACKENDS`) is tied to a place, not to the
-   unit's values, and stays (maintainer, 2026-10-24). So does one
-   marked `open` (`<version>+open+imputed`): its model was fit on a
-   frame from which every restricted value had already been withheld,
-   so no restricted value reached it.
+   its ZIP code, `imputed from zip`, whose phrase implies the
+   `zipcodes` table, a backend in `geo.address.POSTAL_CITY_BACKENDS`)
+   is tied to a place, not to the unit's values, and stays
+   (maintainer, 2026-10-24). So does one learned from open values only
+   (`imputed from model (<version>, open values only)`, earlier
+   `<version>+open+imputed`): its model was
+   fit on a frame from which every restricted value had already been
+   withheld, so no restricted value reached it.
 6. A `{column}_per_area` ratio goes wherever its `{column}` goes:
    multiplied back by the area the bundle ships, it is the value.
 7. A column a recipe declares computed from others without a sidecar
@@ -66,9 +68,9 @@ Rule 5 is for restricted sources (decision 33, entries with
 
 Which cells are derived is read from the sidecar, and which unit's
 inputs they were derived from is read from the bundle itself, not
-from the tokens' wording: an estimate's token names its peer group
-(`parcel.city__is_residential+imputed`), never the values it was
-learned from, and the dependency walk can say only that a source
+from the tokens' wording: an estimate's label names its peer group
+(`imputed from area rate (peers by city, via parcel)`), never the
+values it was learned from, and the dependency walk can say only that a source
 *could* reach a column, which for a statewide deed registry reached
 through the curated parcels is every value column of every town. So
 rule 5 holds where both agree: the source is in scope, and its own
@@ -83,11 +85,10 @@ source id (`known_sources`), alone or after an entity
 source" and exonerated an estimate inside a restricted county.
 """
 
-import re
-
 import pandas as pd
 
 from openplaces.core.attribute_registry import load_registry
+from openplaces.core.provenance import describe_imputation_methods, label_parts
 from openplaces.core.schema import ENTITY_TYPES, admin_scope_covers
 from openplaces.geo.address import POSTAL_CITY_BACKENDS
 
@@ -102,7 +103,8 @@ WITHHELD = 'withheld'
 # module in the layer hierarchy.
 IMPUTED = 'imputed'
 # Marks an estimate whose model saw only open values (rule 5's second
-# exemption); written before IMPUTED, as in `<version>+open+imputed`.
+# exemption): a part in `<version>+open+imputed`, and what
+# `label_parts` gives for `(open values only)` in a label.
 OPEN = 'open'
 
 # Place references an estimate can be looked up from (rule 5's
@@ -113,31 +115,41 @@ _PLACE_REFERENCES = frozenset(POSTAL_CITY_BACKENDS)
 # The ratio derive_metrics writes beside a value column.
 PER_AREA = '_per_area'
 
-_TOKEN_SEPARATORS = re.compile(r'[+./]')
-
 _ENTITY_NAMES = frozenset(str(entity_type) for entity_type in ENTITY_TYPES)
 
 # Sidecar tokens that name a layer or a method, never a source: a cell
 # carrying only these could have come from any source feeding the layer.
 # `keywords` and `override` name the kind of table the curate step
 # `translate_descriptions` read (io.curator.translation, which sits
-# above this module and so cannot be imported here).
-_UNSPECIFIC = _ENTITY_NAMES | {
-    'reconciled',
-    'usaddress',
-    IMPUTED,
-    OPEN,
-    'assessor',
-    'keywords',
-    'override',
-}
+# above this module and so cannot be imported here). The imputation
+# methods (`area_rate`, `place_lookup`) are listed so that intent is
+# explicit; none is a source id, which a test checks.
+_UNSPECIFIC = (
+    _ENTITY_NAMES
+    | {
+        'reconciled',
+        'usaddress',
+        IMPUTED,
+        OPEN,
+        'assessor',
+        'keywords',
+        'override',
+    }
+    | frozenset(describe_imputation_methods())
+)
 
 
 def _tokens(value) -> frozenset:
-    """Split a provenance token such as 'parcel.nconemap+imputed'."""
+    """The parts of a provenance label, in either form.
+
+    `parcel.nconemap+imputed` gives `parcel`, `nconemap`, `imputed`;
+    `imputed from area rate (nconemap, via parcel)` gives the same
+    parts and the method, and `imputed from zip` gives `zipcodes`
+    (`core.provenance.label_parts`), so the rules below read both.
+    """
     if value is None or value is pd.NA:
         return frozenset()
-    return frozenset(t for t in _TOKEN_SEPARATORS.split(str(value)) if t)
+    return label_parts(str(value))
 
 
 def _names_source(token: str, known: frozenset) -> bool:
@@ -279,8 +291,8 @@ def _derived_by(source, known):
 
     Only a restricted source (one with `reasons`) has derived cells
     withheld; an estimate looked up from a place reference
-    (`zipcodes+imputed`) is never one of them, nor is one whose model
-    saw only open values (`+open+imputed`).
+    (`imputed from zip`) is never one of them, nor is one whose model
+    saw only open values.
     """
     if not source.get('reasons'):
         return None
