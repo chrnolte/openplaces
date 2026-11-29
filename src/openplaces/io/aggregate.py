@@ -1502,19 +1502,22 @@ _EMPTY_REASON_PRECEDENCE = (
 )
 
 
-def _inherited_empty_metadata(paths) -> dict[str, str] | None:
-    """The empty reason an aggregate of *paths* inherits, if it has no rows.
+def inherit_empty_reason(paths) -> dict[str, str] | None:
+    """Return the empty reason an output of *paths* inherits, if it has no rows.
 
     Reads each input's footer only. Returns None when any input holds
-    rows, when any input records no reason (the aggregate then records
-    none either, and reads as unexplained), or when an input is a
-    `marker`, which is never data.
+    rows, when any input records no reason (the output then records
+    none either, and reads as unexplained), when an input is missing,
+    or when an input is a `marker`, which is never data. Used by an
+    ingest aggregate and by the later stages, whose empty outputs are
+    markers carrying the reason their inputs gave
+    (`ingester.empty_outputs.write_empty_marker`).
 
     Parameters
     ----------
     paths : list of pathlib.Path
-        The aggregate's inputs (and the existing output it keeps rows
-        of, if any).
+        The inputs (and, for an aggregate, the existing output it keeps
+        rows of, if any).
 
     Returns
     -------
@@ -1545,6 +1548,10 @@ def _inherited_empty_metadata(paths) -> dict[str, str] | None:
     details = sorted({f'{r}: {d}' for r, d in reasons})
     detail = f'all {len(reasons)} input(s) hold no rows; ' + ' | '.join(details)
     return {EMPTY_REASON_KEY: reason, EMPTY_DETAIL_KEY: detail[:1000]}
+
+
+# The name the ingest aggregates have called it by.
+_inherited_empty_metadata = inherit_empty_reason
 
 
 def _existing_partition_ids(recipe, admin_id) -> list[str]:

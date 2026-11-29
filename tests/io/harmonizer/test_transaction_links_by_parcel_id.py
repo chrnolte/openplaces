@@ -39,6 +39,8 @@ def _patch(monkeypatch, tmp_path):
     monkeypatch.setattr(
         spine_steps, 'get_entities', lambda rid, admin_id, **k: frames.get(rid)
     )
+    # The spines are fabricated in memory, not built on disk.
+    monkeypatch.setattr(spine_steps, 'require_spine_built', lambda *a: None)
     monkeypatch.setattr(spine_steps, 'get_recipe_id', lambda recipe: 'tx')
     monkeypatch.setattr(spine_steps, 'get_link_owner_recipe_id', lambda recipe: 'tx')
     monkeypatch.setattr(

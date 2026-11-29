@@ -30,8 +30,10 @@ from openplaces.io.harmonizer import (
     restrict_to_admin_by_name,
 )
 from openplaces.io.harmonizer.source_outputs import (
+    EMPTY_REASON_METADATA_KEY,
     SourceNotIngestedError,
     UnexplainedEmptySourceError,
+    note_source_read,
     require_source_ingested,
 )
 from openplaces.io.ingester.scope import crosswalk_lists_unit
@@ -46,6 +48,12 @@ from openplaces.recipe import (
 )
 
 STRAY_MARGIN_DEG = 0.02
+
+
+def _spine_entity_type(state) -> str:
+    """The entity type the spine is built of, for a marker's detail."""
+    entity = state.recipe.get('entity')
+    return str(getattr(entity, 'entity_type', '') or 'entity')
 
 
 def in_unit_extent(gdf, admin_id, margin_deg=STRAY_MARGIN_DEG) -> np.ndarray:
@@ -785,6 +793,10 @@ def resolve_spine(
     resolved = _expand_auto_discover(sources, state)
     if not resolved:
         warnings.warn(f'resolve_spine: no sources resolved for {state.admin_id}.')
+        state.metadata[EMPTY_REASON_METADATA_KEY] = (
+            'not_published',
+            f'no {_spine_entity_type(state)} source covers {state.admin_id}',
+        )
         return state
 
     # Load all sources, keyed by recipe_id: `label` (default the source_id)
@@ -804,13 +816,25 @@ def resolve_spine(
                 print(f'  Skip {label}: fill_group {group}, unit already filled')
             continue
         try:
+            # The read names no layer: a discovered bundled entry is
+            # read through its host's primary table here, so that is the
+            # table checked and noted.
             gdf = get_entities(recipe_id, state.admin_id, geom=True)
-            if not len(gdf) and not src.get('layer'):
+            if not len(gdf):
                 # Nothing read: an empty table counts only when it
                 # records why (UnexplainedEmptySourceError otherwise).
+                # A bundled entry used to be exempt, and a missing host
+                # file then built the spine without it, unseen.
                 require_source_ingested(recipe_id, state.admin_id, 'resolve_spine')
+            n_read = len(gdf)
             if not _is_spine_product(recipe_id):
                 gdf = _drop_out_of_unit_rows(gdf, state.admin_id, label)
+            note_source_read(
+                state,
+                recipe_id,
+                len(gdf),
+                outside_unit=bool(n_read) and not len(gdf),
+            )
             source_gdfs[recipe_id] = gdf
             loaded.append(src)
             if len(gdf):
@@ -820,7 +844,7 @@ def resolve_spine(
         except Exception as exc:
             if isinstance(exc, UnexplainedEmptySourceError | SourceNotIngestedError):
                 raise
-            if isinstance(exc, FileNotFoundError) and not src.get('layer'):
+            if isinstance(exc, FileNotFoundError):
                 # A covering source with no file was never ingested
                 # for the unit; skipping it would build the spine
                 # without it, unseen.
@@ -1264,15 +1288,24 @@ def union_spine_sources(
         acquisitions, one polygon per purchase), so the plain union is
         still right and ``resolve_spine``'s overlap dedup is not wanted.
     """
+    entity_type = _spine_entity_type(state)
     if not sources:
         warnings.warn(
             f'union_spine_sources: no sources configured for {state.admin_id}.'
+        )
+        state.metadata[EMPTY_REASON_METADATA_KEY] = (
+            'not_published',
+            f'the recipe names no {entity_type} source',
         )
         return state
 
     resolved = _expand_auto_discover(sources, state)
     if not resolved:
         warnings.warn(f'union_spine_sources: no sources resolved for {state.admin_id}.')
+        state.metadata[EMPTY_REASON_METADATA_KEY] = (
+            'not_published',
+            f'no {entity_type} source covers {state.admin_id}',
+        )
         return state
 
     parts = []
@@ -1300,20 +1333,31 @@ def union_spine_sources(
                 unnarrowable='whole',
             )
         except Exception as exc:
-            if isinstance(exc, FileNotFoundError) and layer is None:
+            if isinstance(exc, FileNotFoundError):
                 require_source_ingested(
-                    recipe_id, state.admin_id, 'union_spine_sources'
+                    recipe_id, state.admin_id, 'union_spine_sources', layer=layer
                 )
             warnings.warn(f'Could not load {recipe_id} for {state.admin_id}: {exc}')
             continue
-        if df.empty and layer is None:
+        if df.empty:
             # Nothing read: a saved table without rows, or no file at
             # all. Only the second is unfinished, and only for a source
-            # that covers the unit. A bundled layer is not checked:
-            # parcel outputs written before the stacked-units split
-            # carry none.
-            require_source_ingested(recipe_id, state.admin_id, 'union_spine_sources')
+            # that covers the unit. A bundled layer is checked too: a
+            # parcel output written before the lots and properties split
+            # has no property layer, and the spine built without it
+            # read as a unit without properties.
+            require_source_ingested(
+                recipe_id, state.admin_id, 'union_spine_sources', layer=layer
+            )
+        n_read = len(df)
         df = restrict_to_admin_by_name(df, recipe_id, state.admin_id)
+        note_source_read(
+            state,
+            recipe_id,
+            len(df),
+            layer=layer,
+            outside_unit=bool(n_read) and df.empty,
+        )
         if df.empty:
             continue
         df = df.copy()

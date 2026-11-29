@@ -18,7 +18,6 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 
-from openplaces.config import cfg
 from openplaces.core.attribute_registry import (
     PROVENANCE_SOURCE_SUFFIX as _PROVENANCE_SUFFIX,
 )
@@ -1005,9 +1004,31 @@ class Harmonizer:
 
         if audit is not None:
             self.step_audit = audit.finish()
-        if state.spine is None:
-            self._save_empty_spine(admin_id)
-            return
+        # A spine without rows leaves a marker with the reason its
+        # inputs gave. A spine restored from a checkpoint has no record
+        # of its reads, so one without rows is saved as before.
+        built_here = resume_from == 0
+        if state.spine is None or (built_here and not len(state.spine)):
+            from openplaces.io.harmonizer.source_outputs import (
+                UnexplainedEmptySpineError,
+                choose_empty_reason,
+            )
+
+            chosen = choose_empty_reason(
+                state, state.metadata.get(NOTHING_TO_BUILD_KEY)
+            )
+            if chosen is not None:
+                self._save_empty_spine(
+                    admin_id,
+                    *chosen,
+                    run_record=trail.record(recipe_id, admin_id, recipe),
+                )
+                return
+            if state.spine is None:
+                raise UnexplainedEmptySpineError(
+                    f'harmonize {recipe_id} for {admin_id}: sources held rows '
+                    'for the unit and no spine was built.'
+                )
 
         # Restore the spine's original index name if resolve_spine renamed it to
         # avoid the spatial-overlay 'parcel_id' reference-level clash.
@@ -1062,33 +1083,37 @@ class Harmonizer:
             run_record=trail.record(recipe_id, admin_id, recipe),
         )
 
-    def _save_empty_spine(self, admin_id):
-        """Record that this admin unit has nothing to build from.
+    def _save_empty_spine(self, admin_id, reason, detail, run_record=None):
+        """Leave a marker saying why this admin unit has no spine.
 
         A recipe can legitimately resolve no spine in a unit:
         US_property-spine-2026 has sources in 4 of the 86 CHEER counties.
         Writing nothing at all made that indistinguishable from a failed
         job, because an orchestrator demands the declared output and
         fails the graph, and everything downstream of it, on a job that
-        exited 0. Recording the empty answer is the honest form, and
-        consumers already take the same branch for it as for a missing
-        file: link_by_id skips a reference whose key column is absent,
-        and an empty table has no columns at all.
+        exited 0. A table without rows recorded the answer but not why,
+        so a spine built from a source that was never ingested read the
+        same as one with nothing to build from. The marker
+        (`ingester.empty_outputs.write_empty_marker`) has no column and
+        no row and holds the reason (`source_outputs.choose_empty_reason`).
 
         Parameters
         ----------
         admin_id : AdminId
             The unit whose pipeline produced no spine.
+        reason, detail : str
+            Why, as `readers.empty_reason` reports it, and a short text.
+        run_record : dict, optional
+            The stage's run record.
         """
+        from openplaces.io.ingester.empty_outputs import write_empty_marker
+
         warnings.warn(
-            f'Pipeline for {admin_id} produced no spine; saved an empty table.'
+            f'Pipeline for {admin_id} produced no spine ({reason}); left a marker.'
         )
-        empty = gpd.GeoDataFrame(
-            {'geometry': gpd.GeoSeries([], dtype='geometry')}, crs=cfg.crs
+        write_empty_marker(
+            get_output_path(self.recipe, admin_id), reason, detail, run_record
         )
-        if not saves_geometry(self.recipe):
-            empty = pd.DataFrame(empty.drop(columns='geometry'))
-        save_parquet(empty, get_output_path(self.recipe, admin_id))
 
     def show_random_entity(self):
         """Plot a random entity from the first configured admin unit.

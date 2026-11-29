@@ -79,6 +79,15 @@ current code. -->
 
    Consumers read every reason as none except `marker`.
 
+   The later stages use the same reasons and write no table without
+   rows: harmonize, enrich and curate leave a marker at the output's
+   path, a parquet file with no column and no row whose footer holds
+   the reason, a detail and the run record
+   (`empty_outputs.write_empty_marker`). The reason is the inputs'
+   own (`aggregate.inherit_empty_reason`) or `not_published` where
+   there was nothing to read. Despite its name, the ingest reason
+   `marker` (rows elsewhere) is not what such a file carries.
+
    The writers: a processed chunk saved without rows (`table_save`,
    decided from the rows read before and after the unit filter); a split
    that has no rows for a unit, recorded for the after-run fill; the

@@ -118,7 +118,7 @@ def output_is_built(path) -> bool:
     return path.exists() and not is_unexplained_empty(path)
 
 
-def unbuilt_outputs(recipe: dict, admin_id) -> list:
+def unbuilt_outputs(recipe: dict, admin_id, layer=None) -> list:
     """Output files an ingest owes for a unit and has not written.
 
     Resolves the files `get_entities` reads for *admin_id* and keeps
@@ -133,9 +133,13 @@ def unbuilt_outputs(recipe: dict, admin_id) -> list:
     Parameters
     ----------
     recipe : dict
-        A loaded ingest recipe (a primary table, not a bundled layer).
+        A loaded ingest recipe (its primary table).
     admin_id : str or AdminId
         The unit a consumer is about to read.
+    layer : str, optional
+        A bundled `additional_layers` table of the recipe (the
+        stacked-units `property` layer of a parcel recipe), checked
+        under the host recipe's scope and crosswalk.
 
     Returns
     -------
@@ -165,7 +169,10 @@ def unbuilt_outputs(recipe: dict, admin_id) -> list:
             recipe, output_admin_id, covered
         ):
             continue
-        path = get_output_path(recipe, output_admin_id, partition_id=partition_id)
+        layer_kwargs = {'layer': layer} if layer is not None else {}
+        path = get_output_path(
+            recipe, output_admin_id, partition_id=partition_id, **layer_kwargs
+        )
         if not path.exists() or empty_reason(path) == 'marker':
             missing.append(path)
         elif is_unexplained_empty(path):

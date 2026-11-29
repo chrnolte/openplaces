@@ -40,6 +40,7 @@ from openplaces.io.harmonizer.entity_links import (
     build_id_links,
     write_entity_link,
 )
+from openplaces.io.harmonizer.source_outputs import require_spine_built
 from openplaces.io.readers import get_entities
 from openplaces.recipe import get_recipe_id
 
@@ -509,6 +510,11 @@ def link_transactions(
     )
 
     def _load(recipe_id):
+        # A spine missing for a unit it covers is an unfinished build:
+        # read as "none" it wrote an empty link table, and every sale of
+        # the unit read as unmatched. A spine saved without rows (a
+        # marker with its reason) is read as none.
+        require_spine_built(recipe_id, admin_id, 'link_transactions')
         try:
             frame = get_entities(recipe_id, admin_id, geom=False, missing='ignore')
         except (FileNotFoundError, OSError, KeyError, ValueError):
