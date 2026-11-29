@@ -23,10 +23,11 @@ The match is exact and all-or-nothing, on purpose. A name is normalized
 some names, as in "Adams city"), compared for equality with the names of
 the units of this one admin unit, and used only if exactly one unit
 answers. Nothing is scored, nothing close is accepted, and a row that
-resolves to no unit or to two keeps a missing id. Measured on all
-2,757,462 Wisconsin transfer returns of 2014 to 2026: 99.15% resolve,
-none ambiguously; most of the rest name a municipality that changed type
-since (a town that incorporated as a village).
+resolves to no unit or to two keeps a missing id.
+Measured 2026-09-21 on US-WI: 99.15% of all 2,757,462 transfer returns
+of 2014 to 2026 resolve, none ambiguously; most of the rest name a
+municipality that changed type since (a town that incorporated as a
+village).
 """
 
 from __future__ import annotations

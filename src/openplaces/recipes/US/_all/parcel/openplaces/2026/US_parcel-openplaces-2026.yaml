@@ -667,8 +667,8 @@ pipeline:
       # decision does not claim still reach Multi-Family through the
       # reconcile_land_use default. Plain Multi-Family, never a height
       # band: the footprint occupancy vote bands its own class by
-      # n_stories and does not read this one. Measured 2026-09-13 in
-      # memory on nine counties: classes moved on 0.02% to 0.41% of
+      # n_stories and does not read this one.
+      # Measured 2026-09-13 on US: in memory on nine counties, classes moved on 0.02% to 0.41% of
       # parcels in seven, 2.39% in Boston (two- and three-family row
       # houses leaving Townhome) and 4.14% in Wilson NC (apartments
       # its roll files as COMMERCIAL or RESIDENTIAL Multi Family

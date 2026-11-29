@@ -85,8 +85,9 @@ pipeline:
       # disagreement with OBM does not tell a demolished building from a
       # standing one, and a block where OBM draws nothing is a gap in its
       # coverage (a missing tile, cloud) where Microsoft is the only
-      # observation. Measured 2026-11-20 on 803 units in 24 states
-      # against FEMA USA Structures: it draws 78% of the Microsoft
+      # observation.
+      # Measured 2026-11-20 on US: on 803 units in 24 states against FEMA
+      # USA Structures, FEMA draws 78% of the Microsoft
       # outlines in OBM gaps and 43% of the others clear of OBM
       # (plans/source-coverage-and-absence-rules.md, section 7).
 

@@ -35,9 +35,10 @@
 # properties above a lot, which a link to the lot beneath would
 # carry, not an outline of their own.
 #
-# Resolved in memory, 2026-10-24, outlines kept per layer (valued):
-# Measured 2026-10-24 on US-DC-DC: tax lots 30,844 (30,501), record lots 106,413 (98,931).
-# Measured 2026-10-24 on US-DC-DC: unplatted 1,108 (1,094), reservations 429 (143), air rights 14 (12).
+# Resolved in memory, 2026-10-24, outlines kept per layer (valued);
+# the first two lines re-counted on the stored geospine:
+# Measured 2026-11-28 on US-DC-DC: tax lots 30,844 (30,505), record lots 106,413 (98,935).
+# Measured 2026-11-28 on US-DC-DC: unplatted 1,108 (1,094), reservations 429 (143), air rights 14 (13).
 # Measured 2026-10-24 on US-DC-DC: 130,679 of 215,966 roll accounts meet a kept outline.
 # Without the share test the counts are 113,435 record lots, 435
 # reservations and 99 air-rights lots, and the accounts met 130,745.

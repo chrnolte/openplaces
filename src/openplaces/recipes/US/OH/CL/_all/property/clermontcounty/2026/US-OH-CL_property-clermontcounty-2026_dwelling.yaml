@@ -6,7 +6,7 @@
 # PARIDs, all tax year 2025, (PARID, CARD) unique. One row is one
 # dwelling card; 308 properties have more than one (CARD 1-4).
 #
-# Measured on cards:
+# Measured 2026-09-13 on US-OH-CL: on cards,
 #   RMTOT   (total rooms)  99.95% above zero, median 6
 #   RMBED   (bedrooms)     99.74% above zero, median 3
 #   FIXBATH (full baths)   99.73% above zero, median 2

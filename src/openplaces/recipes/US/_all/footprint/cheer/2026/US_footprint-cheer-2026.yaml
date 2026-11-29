@@ -429,9 +429,9 @@ share:
       # Per region, from its own leave-county-out (typical county miss
       # of structure value without / with the ACS anchor), maintainer,
       # 2026-11-08. A gate on the ACS premium over the donors did not
-      # separate the counties it helps from those it hurts. Measured
-      # 2026-11-05/08: WI 3.0% / 24.0%, FL 8.1% / 11.7%, MA towns
-      # 15.4% / 16.8%. The default is the 2026-10-24 choice on
+      # separate the counties it helps from those it hurts.
+      # Measured 2026-11-08 on US: WI 3.0% / 24.0%, FL 8.1% / 11.7%, MA towns
+      # 15.4% / 16.8% (runs of 2026-11-05 to 2026-11-08). The default is the 2026-10-24 choice on
       # cheer-eastern-nc, measured against NSI, not against none.
       price_anchor:
         default: acs

@@ -22,9 +22,9 @@
 # JOIN KEYS. This roll carries two, one per join.
 # - parcel_id_local, from geo_id (kind: parcel), links properties to
 #   TxGIO parcels. TxGIO's Travis Prop_ID is TCAD's geo_id; 43.8% of
-#   TxGIO's Travis ids are 1-character placeholders. Measured on the
-#   2026 certified export with the bundled US-TX-TRA parcel conversion
-#   applied to both sides: geo_id keys 92.2% of rows (432,538 distinct;
+#   TxGIO's Travis ids are 1-character placeholders.
+#   Measured 2026-09-13 on US-TX-TRA: on the 2026 certified export with
+#   the bundled parcel conversion applied to both sides, geo_id keys 92.2% of rows (432,538 distinct;
 #   5.1% of rows share a key, several accounts on one parcel), 87.0%
 #   of keyed rows are found in TxGIO, and they cover 98.2% of the
 #   469,186 TxGIO ids longer than one character. prop_id would match

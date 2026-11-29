@@ -9,7 +9,7 @@
 # CardNumber) unique. One row is one dwelling card; 289 properties
 # have two. Numbers arrive as text with five decimals ('3.00000').
 #
-# Measured on cards:
+# Measured 2026-09-13 on US-OH-ME: on cards,
 #   RoomCount     (total rooms)  99.96% above zero, median 7
 #   BedroomCount  (bedrooms)     99.73% above zero, median 3
 #   FullBathCount (full baths)   99.61% above zero, median 2

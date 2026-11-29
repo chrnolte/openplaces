@@ -1798,7 +1798,8 @@ def _mark_exempt_ground(gdfs, layers) -> None:
     merely unconfirmed does not do it, nor does a farm: where a roll
     states neither use groups nor counts, its houses stay homes, and a
     farmhouse stays a home.
-    Measured 2026-10-24 on boston: 457 outlines no longer drawn as homes
+    Measured 2026-10-24 on US-MA: 457 outlines no longer drawn as homes
+    on the boston value page.
     """
     for layer in layers:
         above = next((u for u in layers if u.stack_on == layer.name), None)
@@ -2259,8 +2260,9 @@ def default_palettes(layers=VALUE_SCENE_LAYERS) -> list[Palette]:
     the scale ("looks sad"). Contrast was scored on the color pairs
     that meet on the map (every building against the parcel containing
     it, at both values' places on their scales), by the OKLab distance
-    between the two colors. Measured 2026-10-16 on the four published
-    scenes (673,329 pairs): 5th percentile (x100) 7.8 for Landscape's
+    between the two colors.
+    Measured 2026-10-16 on US: on the four published scenes (673,329
+    pairs), 5th percentile (x100) 7.8 for Landscape's
     tops (its sand and terracotta middle is close to its amber
     buildings; walls 17.7), 20.0 for Sunset, 13.9 for Pastel.
     """
@@ -2681,7 +2683,8 @@ def mask_water(lots, water, buildings=None) -> gpd.GeoDataFrame:
     keeps less than `MASKED_MIN_SHARE` of its area, or under
     `MASKED_MIN_M2`, is water and is left out. NHD's shorelines are
     mapped at about 1:24,000.
-    Measured 2026-10-24 on boston: 116 all-water lots left out
+    Measured 2026-10-24 on US-MA: 116 all-water lots left out on the
+    boston value page.
 
     Parameters
     ----------
@@ -3444,9 +3447,9 @@ def tour_foci(
 
 # Least ratio of the two neighborhoods' typical value per home for the
 # tour to say aloud that costly and modest homes stand close together
-# (maintainer, 2026-10-18: "only where that claim is true"). Measured
-# 2026-10-18 on the published scenes: 2.9 (Asheville) to 12.6
-# (Greensboro); at 3, Asheville's stop stays silent.
+# (maintainer, 2026-10-18: "only where that claim is true").
+# Measured 2026-10-18 on US: 2.9 (Asheville) to 12.6 (Greensboro) on
+# the published scenes; at 3, Asheville's stop stays silent.
 CONTRAST_CLAIM_RATIO = 3.0
 
 
@@ -4087,7 +4090,8 @@ def residential_lots(lots) -> np.ndarray:
     whose use subgroup names residential land
     (`RESIDENTIAL_LAND_SUBGROUP`) with no building on the roll, though
     its use group names a home.
-    Measured 2026-10-24 on boston: 62 open-space lots, 244 land lots
+    Measured 2026-10-24 on US-MA: 62 open-space lots, 244 land lots on
+    the boston value page.
 
     Parameters
     ----------
@@ -4248,7 +4252,7 @@ def undercounted_lots(lots) -> np.ndarray:
     came from one address point per building. The per-home view shows
     them as homes of unknown count, with no value per home
     (maintainer, 2026-10-24).
-    Measured 2026-10-24 on boston: 1,313 lots
+    Measured 2026-10-24 on US-MA: 1,313 lots on the boston value page.
     """
     least = implied_min_homes(lots)
     dwellings = lots['n_dwellings'].to_numpy(dtype=float)

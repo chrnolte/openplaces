@@ -11,7 +11,8 @@
 # (059aeeb406a34f05b55e6ab05aeb0101), and the Hub download API does
 # return a ~273 MB GeoJSON for it, but that export carries only the base
 # geometry: PIN, CACRES and OBJECTID are populated and every CAMA field
-# is null. Measured on the real export -- 42,097 rows, of which just 341
+# is null.
+# Measured 2026-08-16 on US-NC-WIL: on the real export -- 42,097 rows, of which just 341
 # had a value in SalesAmount, LandFMVCur or PhysicalStreetAddress, i.e.
 # 0.8%, against 44.2% for SalesAmount when the same fields are read
 # through the REST layer. The layer is a join/view that the live service

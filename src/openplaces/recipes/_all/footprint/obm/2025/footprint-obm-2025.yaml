@@ -32,8 +32,8 @@ entity:
 
 # OBM tiles cover every land area, so a unit without an OBM ingest is
 # an ingest that never ran, not a gap: the footprint geospine raises
-# instead of building without it. Measured 2026-10-16 on
-# boston-inner-core: all 68 Boston-region towns and 55 of 56
+# instead of building without it.
+# Measured 2026-10-16 on US: all 68 Boston-region towns and 55 of 56
 # western-nc counties had been built without OBM, the Boston tile
 # downloaded but never ingested, with only a warning in the log.
 coverage: complete

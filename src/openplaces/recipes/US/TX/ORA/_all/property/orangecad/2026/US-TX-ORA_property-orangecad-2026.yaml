@@ -19,8 +19,9 @@
 # NOTE on the join key, the trap here. TxGIO's Prop_ID is QuickRefID
 # with its leading "R" and zeros stripped, not PropertyID. The two
 # numbers never agree on one account but share a number range, so each
-# joins most TxGIO ids. Measured on the 2026 export against TxGIO
-# 2025, per route: TxGIO polygon area within 25% of LegalAcres 95.6%
+# joins most TxGIO ids.
+# Measured 2026-09-16 on US-TX-ORA: on the 2026 export against TxGIO
+# 2025, per route, TxGIO polygon area within 25% of LegalAcres 95.6%
 # via QuickRefID, 14.3% via PropertyID; situs number equal 98.9%
 # against 0.0%; land value within 10% 97.4% against 5.6%; and
 # PropertyNumber, the geographic id (99.6% of TxGIO's GEO_IDs), sits on

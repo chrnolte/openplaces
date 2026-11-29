@@ -11,7 +11,7 @@
 # layer, not the nation's.
 #
 # - 17019999999 and 17019999998: Prince George's all-nines accounts
-#   (county code 17, then nines). Measured 2026-10-23 on US-MD-PG:
+#   (county code 17, then nines). Measured 2026-11-28 on US-MD-PG:
 #   1,593 and 25 polygons; no use code, values or sale on any of them.
 #   The account number alone sets them apart, so the notebook's
 #   non-numeric filter does not see them.

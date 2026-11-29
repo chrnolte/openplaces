@@ -95,7 +95,8 @@ columns:
 #
 # US-NC-HAR: parusedsc2 is not a land use in Harnett's submission but
 # the types of the address points on the parcel, singly or as a comma
-# list. Measured on the 2025 layer (83,708 rows): 97.4% of values are
+# list.
+# Measured 2026-09-16 on US-NC-HAR: on the 2025 layer (83,708 rows), 97.4% of values are
 # built only from that vocabulary (Single Family 54.3%, No Addresses on
 # this Parcel 20.6%, Vacant 13.3%, Mobile Home 3.2%, ...), and
 # parusecd2 is blank on every row. The curate keyword rule MOBILE

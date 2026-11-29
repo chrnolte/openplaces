@@ -248,9 +248,10 @@
 #
 # NOTE on exterior material, utilities, waterfront and frontage (user
 # decision 2026-09-13: mapped here from this layer's own fields, the
-# codes kept as published). Measured on the live layer with
-# server-side counts grouped by code, run through this recipe's
-# transformations, on the 1,926,894 residential rows (LU R, TH, U):
+# codes kept as published).
+# Measured 2026-09-13 on US-MD: on the 1,926,894 residential rows (LU R, TH, U) of the
+# live layer, with server-side counts grouped by code, run through this
+# recipe's transformations:
 #   - exterior_wall: DESCCNST, the description of STRUCNST, labeled
 #     "Construction" but listing exterior materials ("CNST Siding",
 #     "CNST Frame", "CNST Brick", asbestos or wood shingle, stucco,
@@ -290,7 +291,8 @@
 # unit forms), so n_stories is parsed from it, with BLDG_STORY > 0 as
 # the fallback where the style states no count, and has_basement is
 # parsed the same way. On the 1,602 rows carrying both counts they
-# agree on 677; the style wins. Measured on the live layer (ACCTID,
+# agree on 677; the style wins.
+# Measured 2026-09-13 on US-MD: on the live layer (ACCTID,
 # LU, style and story fields of all 2,288,725 rows, no geometry, run
 # through this recipe's preprocessing):
 #   - n_stories, residential: 128 before, 1,565,612 after (81.25%;
@@ -323,13 +325,13 @@
 # joined, contain COMMON AREA(S) or OPEN SPACE(S). The legal text is
 # free text and may hold a name, so it is joined in memory, read for
 # those phrases and dropped (drop_columns); none of it is kept.
-# Measured 2026-10-24 on US-MD-PG: is_common_area true on 4,849 of
-# 275,126 Prince George's rows of the PRIN download. SUBDIVSN, four
-# digits, is filled on 257,401 Prince George's rows; PLAT is missing on
+# Measured 2026-11-28 on US-MD-PG: is_common_area true on 4,876 of
+# 275,127 Prince George's rows of the PRIN download. SUBDIVSN, four
+# digits, is filled on 257,371 Prince George's rows; PLAT is missing on
 # 6.4% of Prince George's rows.
-# Measured 2026-10-24 on US-MD-MO: is_common_area true on 11 of 290,458
+# Measured 2026-11-28 on US-MD-MO: is_common_area true on 11 of 290,459
 # Montgomery rows of the MONT download, whose common areas read "PAR
-# <letter>" instead. SUBDIVSN is filled on 279,705 Montgomery rows;
+# <letter>" instead. SUBDIVSN is filled on 279,679 Montgomery rows;
 # PLAT is missing on 54.7% of Montgomery's.
 #
 # License: the ArcGIS item's own `licenseInfo` (fetched directly via

@@ -12,7 +12,7 @@
 # One row is one dwelling card. SQLite delivers the counts as
 # integers and Story_Height as a float.
 #
-# Measured on cards (inventory): Bed_Rooms 99.86% above zero (median
+# Measured 2026-09-13 on US-OH-LO: on cards (inventory), Bed_Rooms 99.86% above zero (median
 # 3), Full_Baths 99.91%, Half_Baths 44.9%, Total_Rooms 99.86%.
 # Extra_Fixtures counts extra plumbing fixtures, not baths, and is
 # not mapped; Plumbing is a category. n_bathrooms folds full + 0.5 x

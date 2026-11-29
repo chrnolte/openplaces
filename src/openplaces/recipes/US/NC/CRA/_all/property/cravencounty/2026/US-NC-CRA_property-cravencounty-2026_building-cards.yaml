@@ -249,7 +249,7 @@ aggregation_function:
 # `supplements_only` link_by_id joins them onto the roll's rows by
 # parcel_id_local, reduced per property as above. Before this key the
 # property spine counted each card as a property.
-# Measured 2026-09-12 on US-NC-CRA: the 1,000 published cards carry 385
+# Measured 2026-11-28 on US-NC-CRA: the 1,000 published cards carry 385
 # distinct keys, all 385 found in the roll.
 supplements: US-NC-CRA_property-cravencounty-2026
 

@@ -32,10 +32,10 @@
 # Outbuilding.txt; each could be a further supplement.
 #
 # JOIN. On property_id_assessor (the RPC).
-# Measured 2026-10-19 on US-VA-AR: living_area_sqft on 98.44% of residential rows.
-# Measured 2026-10-19 on US-VA-AR: median living_area_sqft 1,292 on residential rows.
-# Measured 2026-10-19 on US-VA-AR: n_bedrooms > 0 on 91.30% of residential rows.
-# Measured 2026-10-19 on US-VA-AR: n_bathrooms > 0 on 92.62% of residential rows.
+# Measured 2026-11-28 on US-VA-AR: living_area_sqft on 98.44% of residential rows.
+# Measured 2026-11-28 on US-VA-AR: median living_area_sqft 1,292 on residential rows.
+# Measured 2026-11-28 on US-VA-AR: n_bedrooms > 0 on 91.30% of residential rows.
+# Measured 2026-11-28 on US-VA-AR: n_bathrooms > 0 on 92.62% of residential rows.
 
 description: >-
   Arlington County, VA residential dwelling interiors (bulk file): bedrooms,

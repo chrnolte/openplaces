@@ -24,7 +24,7 @@
 # 3,787 and F on 57. T accounts are retired (1.2% of them carry a 2026
 # assessment) and are dropped by `query`; F is not documented and is
 # kept (79% carry a 2026 assessment). Two RPCs appear twice, both T.
-# Measured 2026-10-19 on US-VA-AR: 67,202 rows kept, 67,202 distinct RPC.
+# Measured 2026-11-28 on US-VA-AR: 67,200 rows kept, 67,200 distinct RPC.
 #
 # KEYS. polygonId names the REA lot polygon an account stands on, as
 # that lot's own RPC: it equals the account's RPC on 57.0% of kept
@@ -41,14 +41,14 @@
 # 2026-10-19 held the 2026 Q3 geodatabase (VGIN replaces the file in
 # place; the VGIN recipe still names the Q2 one): 38,683 Arlington
 # polygons, 38,683 distinct keys.
-# Measured 2026-10-19 on US-VA-AR: 67,111 of 67,202 roll rows key to a VGIN parcel.
-# Measured 2026-10-19 on US-VA-AR: 38,655 of 38,733 roll lot keys are VGIN keys.
-# Measured 2026-10-19 on US-VA-AR: 38,655 of 38,683 VGIN keys meet a roll key.
+# Measured 2026-11-28 on US-VA-AR: 67,108 of 67,200 roll rows key to a VGIN parcel.
+# Measured 2026-11-28 on US-VA-AR: 38,654 of 38,732 roll lot keys are VGIN keys.
+# Measured 2026-11-28 on US-VA-AR: 38,654 of 38,683 VGIN keys meet a roll key.
 # 30 rows have no polygonId and no key. Exact string equality of the
 # raw ids, distinct values, both directions:
-# Measured 2026-10-21 on US-VA-AR: polygonId = PARCELID, 99.80% roll / 99.93% VGIN.
-# Measured 2026-10-21 on US-VA-AR: RPC = PARCELID, 56.96% roll / 98.96% VGIN.
-# Measured 2026-10-21 on US-VA-AR: PTM_ID meets no polygonId and no RPC (0.00%).
+# Measured 2026-11-28 on US-VA-AR: polygonId = PARCELID, 99.80% roll / 99.93% VGIN.
+# Measured 2026-11-28 on US-VA-AR: RPC = PARCELID, 56.96% roll / 98.95% VGIN.
+# Measured 2026-11-28 on US-VA-AR: PTM_ID meets no polygonId and no RPC (0.00%).
 #
 # PARCEL SPINE. The parcel geospine's property pass (link_by_id,
 # auto_discover, mode aggregate) joins this roll on parcel_id_local
@@ -89,8 +89,8 @@
 #
 # RESIDENTIAL. Classes 511 to 515 and 611 to 616 (single-family,
 # townhouse, side by side, duplex, condominium, co-op).
-# Measured 2026-10-19 on US-VA-AR: 61,912 residential rows; 99.98% key to VGIN.
-# Measured 2026-10-19 on US-VA-AR: year_built on 98.37% of residential rows.
+# Measured 2026-11-28 on US-VA-AR: 61,912 residential rows; 99.98% key to VGIN.
+# Measured 2026-11-28 on US-VA-AR: year_built on 98.37% of residential rows.
 #
 # TERMS: A PERSON MUST READ THEM BEFORE ANY RELEASE. The county's
 # open-data documentation (docs.data.arlingtonva.us) points to an

@@ -155,8 +155,9 @@ def _lot_unions(df, lot: pd.Series, lots) -> tuple[dict, set]:
     """Union each named lot's polygons, but only where they form one shape.
 
     A source lot id can name three different things, and one union rule
-    is wrong for two of them. Measured 2026-09-21 over the groups that
-    repeat a record across polygons, by the share of the repeated
+    is wrong for two of them.
+    Measured 2026-09-21 on US: over the groups that repeat a record
+    across polygons, by the share of the repeated
     improvement value whose group unions to a single connected shape:
 
     - **one lot drawn in pieces** (Haywood NC 0.917, Waller TX 0.933,

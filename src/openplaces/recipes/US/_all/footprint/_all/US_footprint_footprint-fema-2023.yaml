@@ -26,7 +26,7 @@
 # outline it overlaps best, and only if that outline is the same
 # building drawn twice, not a neighbor clipping it.
 # Measured 2026-10-21 on US-WI-DA: 98.8% of 89,013 FEMA heights overlap a spine footprint.
-# Measured 2026-10-22 on US-WI-DA: 76,752 of 209,686 footprints take a FEMA height.
+# Measured 2026-11-28 on US-WI-DA: 76,752 of 209,686 footprints take a FEMA height.
 
 description: >-
   FEMA USA Structures LiDAR building height attached to footprints by

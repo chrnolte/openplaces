@@ -6,7 +6,8 @@
 # over 196,321 PARCELs, all tax year 2026, (PARCEL, CARD) unique. One
 # row is one dwelling card (0.47% of parcels have more than one).
 #
-# The file uses iasWorld's short column names. Measured on cards:
+# The file uses iasWorld's short column names.
+# Measured 2026-09-13 on US-OH-SU: on cards,
 #   RMT (total rooms)   99.89% above zero, median 6
 #   BD  (bedrooms)      99.87% above zero, median 3
 #   BTH (full baths)    99.84% above zero
