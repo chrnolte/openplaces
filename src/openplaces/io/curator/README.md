@@ -115,7 +115,17 @@ exception is a lot whose class is one of the recipe's `guard_classes`
 Institutional, Recreation): no building there is the house, so its
 largest Secondary building stays Secondary and has 0 dwellings, labeled
 `imputed from occupancy type` as the other class rules are. A lot
-without a class is not guarded.
+without a class is not guarded. One home per lot where the two point
+sources disagree (ruling M24 a, 2026-11-28; the recipe's
+`address_column`, `n_dwellings_overture` in the national recipe): a
+Secondary building that keeps a count, holds no address point and
+stands on a lot where another building holds one has 0, unless its
+count is the roll's share, labeled `imputed from n dwellings overture
+(address point on another building of the lot)`. The home stays on the
+address-point building; which building is the house is left to labels
+(`plans/dwellings-on-secondary-buildings.md`, section 8). No size or
+total is compared.
+Measured 2026-11-28 on US: on 12 stored units the rule sets 6,184 Secondary buildings to 0 and removes 6,664 dwellings.
 Measured 2026-11-22 on US-TX-LAV: simulated on the stored curate, the guard reaches 119 lots, changes 43 buildings and removes 13 dwellings.
 Measured 2026-11-22 on US-MA-SOM: simulated on the stored curate of 2026-10-31 with the stated-zero rule off, 2,292 secondary buildings changed to 0 (225 dwellings), 1 house set to 1, 39,113 dwellings to 38,887.
 
@@ -452,7 +462,7 @@ forward needs rather than `record_source`'s one-label-per-mask.
 | `imputed from different year (fldor)` | `other_year` | `join_temporal_snapshot` |
 | `imputed from next year (fldor)` | `next_year` | `take_next_roll_when_built` |
 | `imputed from zip` | `place_lookup` | `impute_postal_city` (harmonize) |
-| `imputed from <column>`: `imputed from occupancy type` for all three class rules (Secondary below the lot's largest, largest Secondary on a guarded lot, Single-Family share of 2 or more) | `column_rule` (with the column read) | `decide_dwellings` |
+| `imputed from <column>`: `imputed from occupancy type` for all three class rules (Secondary below the lot's largest, largest Secondary on a guarded lot, Single-Family share of 2 or more); `imputed from n dwellings overture (address point on another building of the lot)` for a Secondary building beside another building's address points | `column_rule` (with the column read) | `decide_dwellings` |
 | `imputed from model (<version>, open values only)` | `model` | delivery imputation (`io/building_imputation.py`); open to connectors |
 
 A value apportioned from a parcel to its buildings carries the methods of
