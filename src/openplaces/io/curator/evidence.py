@@ -29,9 +29,10 @@ def _field(obj, name):
 def read_curated_reference(recipe_id, admin_id, ref_key) -> pd.DataFrame:
     """Read a curated reference's output for one unit, its id a column.
 
-    A unit with nothing to build has an empty table saved for it: the
-    harmonize stage saves one without rows, and the curate of that
-    saves it without rows or columns. Such a table reads as "this unit
+    A unit with nothing to build has a marker saved for it: the
+    harmonize stage leaves one (no column, no row, the reason in its
+    footer), and so does the curate of it; tables without rows written
+    before markers count the same. Such a file reads as "this unit
     has none of that entity": a frame without rows whose one column is
     *ref_key*, so a join on it matches nothing. A table with rows but
     without *ref_key* is a broken reference and raises. A missing file

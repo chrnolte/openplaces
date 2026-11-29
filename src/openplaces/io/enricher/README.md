@@ -77,6 +77,14 @@ canonical value, reconciling disagreements, or filling unrelated gaps.
   (EfficientDet/EfficientNet ports; torch is conda-only)
 - `models.py` — pretrained-model download and cache handling
 
+**An enrich of a spine without rows leaves a marker with the spine's
+reason**: a parquet file at the evidence path with no column and no
+row, whose footer holds the reason the spine's own marker gives
+(`ingester.empty_outputs.write_empty_marker`). A spine without rows
+that records no reason stops the run (`UnexplainedEmptySpineError`).
+A run restricted to sub-units that match no row still writes nothing,
+with a warning.
+
 **A recipe with `series: true` writes a long table, and only what its
 requests ask for** (`series.py`). One row per entity and period
 (index `{entity id}`, `period`; `period_start` too where a step sets

@@ -7,6 +7,8 @@ import json
 import re
 import warnings
 from collections.abc import Sequence
+from datetime import datetime
+from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
@@ -161,10 +163,12 @@ def _concat_recipe_files(paths, reader=None, **read_kwargs):
 def is_placeholder_output(path) -> bool:
     """True for an output file with no rows and no column but `_join_id`.
 
-    The harmonize stage writes one for a unit with nothing to build
-    from, and the curate of such a unit writes one too: the unit was
-    built and has none of the entity. A missing file is not one; it
-    means the unit was not built.
+    The later stages write one, a marker holding the reason in its
+    footer (`ingester.empty_outputs.write_empty_marker`, no column at
+    all), for a unit with nothing to build from: the unit was built and
+    has none of the entity. Files written before the marker existed
+    (no rows, `_join_id` only, no reason) count too. A missing file is
+    not one; it means the unit was not built.
 
     Anything the parquet metadata cannot be read from (a path that is
     not a file, or a reader's own handle in a test) is not a
@@ -276,6 +280,53 @@ def run_record(path) -> dict | None:
         return None
 
 
+def describe_empty_output(path) -> str | None:
+    """Say in one sentence why an output holds no rows.
+
+    Reads the footer only. The sentence comes from the recorded reason
+    (an ingest table without rows, or a later stage's marker), else
+    from the run record (the step after which no row was left), else
+    it says that nothing was recorded, as for a file written before
+    outputs recorded why.
+
+    Parameters
+    ----------
+    path : pathlib.Path or str
+        An output file (the attribute file, not its `_geo` sidecar).
+
+    Returns
+    -------
+    str or None
+        The sentence; None for a file with rows.
+    """
+    path = Path(path)
+    if not path.exists():
+        return f'{path.name}: not built (no file).'
+    meta = _footer(path)
+    if meta is None:
+        return f'{path.name}: unreadable.'
+    if meta.num_rows:
+        return None
+    kv = meta.metadata or {}
+    reason = kv.get(EMPTY_REASON_KEY.encode())
+    if reason is not None:
+        detail = kv.get(EMPTY_DETAIL_KEY.encode(), b'').decode(errors='replace')
+        return f'{path.name}: no rows; {reason.decode()}: {detail}'.rstrip(': ')
+    record = run_record(path) or {}
+    last = None
+    for step, rows in record.get('steps') or []:
+        if rows == 0 and last:
+            return f'{path.name}: no rows; {step} left 0 of {last:,} rows (run record).'
+        last = rows
+    if record:
+        return f'{path.name}: no rows; the stage read none (run record).'
+    written = datetime.fromtimestamp(path.stat().st_mtime).date().isoformat()
+    return (
+        f'{path.name}: no rows and no recorded reason; written {written}, '
+        'before outputs recorded one. Rebuild it to know why.'
+    )
+
+
 def is_unexplained_empty(path) -> bool:
     """True for an ingest output with no rows and no recorded reason.
 
@@ -284,8 +335,11 @@ def is_unexplained_empty(path) -> bool:
     an interrupted one, and is not evidence that the unit has none (a
     stale empty parcel table, written before an empty download raised,
     let every later run skip the unit). Readers of ingest outputs treat
-    it as not built. Not for harmonize or curate outputs, whose
-    placeholders carry no reason (`is_placeholder_output`).
+    it as not built. Not for harmonize, enrich or curate outputs: those
+    stages write a marker with a reason instead of a table without rows
+    (`ingester.empty_outputs.write_empty_marker`), and their files
+    written before the marker existed still read as before
+    (`is_placeholder_output`).
 
     Reads the footer only. A missing or unreadable file is not one.
 
@@ -847,19 +901,43 @@ def entity_outputs_exist(recipe, admin_id=None) -> bool:
         True when the unit's output files all exist.
     """
     try:
-        if isinstance(recipe, str):
-            recipe = get_recipe_by_id(recipe)
-        partition_id = None
-        if (recipe.get('aggregate_by') or {}).get('single_file'):
-            partition_id = 'all'
-        output_admin_ids, _, _ = _get_output_admin_ids(recipe, admin_id)
-        paths = [
-            get_output_path(recipe, output_admin_id, partition_id=partition_id)
-            for output_admin_id in output_admin_ids
-        ]
+        paths = list_entity_output_paths(recipe, admin_id)
     except (ValueError, KeyError, FileNotFoundError):
         return False
     return bool(paths) and all(path.exists() for path in paths)
+
+
+def list_entity_output_paths(recipe, admin_id=None, layer=None) -> list[Path]:
+    """List the files `get_entities` reads for *admin_id*, existing or not.
+
+    Parameters
+    ----------
+    recipe : str or dict
+        Recipe that defines the entity.
+    admin_id : str or AdminId, optional
+        Administrative unit, resolved as `get_entities` resolves it.
+    layer : str, optional
+        A bundled `additional_layers` table of the recipe.
+
+    Returns
+    -------
+    list of pathlib.Path
+
+    Raises
+    ------
+    ValueError, KeyError, FileNotFoundError
+        When the unit cannot be resolved against the recipe.
+    """
+    if isinstance(recipe, str):
+        recipe = get_recipe_by_id(recipe)
+    partition_id = None
+    if (recipe.get('aggregate_by') or {}).get('single_file'):
+        partition_id = 'all'
+    output_admin_ids, _, _ = _get_output_admin_ids(recipe, admin_id)
+    return [
+        get_output_path(recipe, output_admin_id, partition_id=partition_id, layer=layer)
+        for output_admin_id in output_admin_ids
+    ]
 
 
 def _get_output_admin_ids(recipe, admin_id):

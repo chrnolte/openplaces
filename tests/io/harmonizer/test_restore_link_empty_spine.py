@@ -1,10 +1,11 @@
 """A geospine with no rows leaves its attribute recipe nothing to build.
 
-A unit whose sources load nothing saves an empty geospine. The
-attribute recipe then stops at `load_geospine` and saves the empty
-table a pipeline without a spine saves, so no later step has to guard
-against a frame without rows, and no link sidecar is owed. Fabricated
-recipes and frames throughout.
+A unit whose sources load nothing leaves a marker for its geospine. The
+attribute recipe then stops at `load_geospine` and leaves a marker with
+the geospine's reason, so no later step has to guard against a frame
+without rows, and no link sidecar is owed. A geospine without rows that
+records no reason stops the run. Fabricated recipes and frames
+throughout.
 """
 
 from __future__ import annotations
@@ -17,6 +18,9 @@ from shapely.geometry import box
 from openplaces.core.schema import AdminId, Entity
 from openplaces.io.harmonizer import NOTHING_TO_BUILD_KEY, HarmonizeState
 from openplaces.io.harmonizer import load as load_mod
+from openplaces.io.harmonizer.source_outputs import UnexplainedEmptySpineError
+from openplaces.io.ingester.empty_outputs import write_empty_marker
+from openplaces.io.readers import empty_reason
 from openplaces.recipe import get_output_path, get_recipe_by_id
 
 COUNTY = 'US-XX-YY'
@@ -76,9 +80,14 @@ def test_a_geospine_with_rows_restores_its_links(monkeypatch):
     assert restored == ['ref-a']
 
 
-def test_the_run_skips_the_steps_after_nothing_to_build(mock_data_root, monkeypatch):
+def _nothing_to_build_run(monkeypatch, geospine_file):
+    """Run a fabricated attribute recipe whose geospine is *geospine_file*."""
     from openplaces.io.harmonizer import _STEP_REGISTRY, Harmonizer
 
+    monkeypatch.setattr(
+        'openplaces.io.readers.list_entity_output_paths',
+        lambda *a, **k: [geospine_file],
+    )
     recipe = dict(get_recipe_by_id('US_footprint-spine-2026'))
     recipe['entity'] = Entity('footprint', 'nothingtobuild', '2026')
     recipe['save_to'] = {'data_dir': 'core', 'geometry': False}
@@ -93,8 +102,28 @@ def test_the_run_skips_the_steps_after_nothing_to_build(mock_data_root, monkeypa
 
     monkeypatch.setitem(_STEP_REGISTRY, '_nothing_here', _nothing)
     monkeypatch.setitem(_STEP_REGISTRY, '_must_not_run', _fail)
-    with pytest.warns(UserWarning, match='saved an empty table'):
-        Harmonizer(recipe, admin_ids=[COUNTY])._harmonize_one(AdminId(COUNTY))
+    Harmonizer(recipe, admin_ids=[COUNTY])._harmonize_one(AdminId(COUNTY))
+    return get_output_path(recipe, AdminId(COUNTY))
 
-    saved = pd.read_parquet(get_output_path(recipe, AdminId(COUNTY)))
-    assert saved.empty
+
+def test_the_run_skips_the_steps_after_nothing_to_build(
+    mock_data_root, monkeypatch, tmp_path
+):
+    geospine = write_empty_marker(
+        tmp_path / 'geospine.parquet', 'source_has_none', 'no parcel in the unit'
+    )
+    with pytest.warns(UserWarning, match='left a marker'):
+        out = _nothing_to_build_run(monkeypatch, geospine)
+
+    assert pd.read_parquet(out).empty
+    # The attribute spine inherits the geospine's reason.
+    assert empty_reason(out) == 'source_has_none'
+
+
+def test_a_geospine_without_a_reason_stops_the_run(
+    mock_data_root, monkeypatch, tmp_path
+):
+    geospine = tmp_path / 'geospine.parquet'
+    pd.DataFrame({'_join_id': pd.Series(dtype='int64')}).to_parquet(geospine)
+    with pytest.raises(UnexplainedEmptySpineError, match='records why'):
+        _nothing_to_build_run(monkeypatch, geospine)

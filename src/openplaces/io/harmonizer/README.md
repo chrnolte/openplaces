@@ -571,18 +571,41 @@ auto-discovered `link_by_id` passes check a source when its read
 returns nothing or finds no file. A source covers the unit when its
 admin scope contains it and its `recipe_id`-form crosswalk sidecar, if
 any, lists it (`ingester.scope.crosswalk_lists_unit`, the test
-`RecipeDAG` schedules ingests by). A saved table without rows passes
+`RecipeDAG` schedules ingests by). A bundled layer is checked like a
+primary table: a parcel output written before the lots and properties
+split has no `property` layer, and a property spine built without it
+read as a unit without properties. A saved table without rows passes
 when its footer records why it is empty (`readers.empty_reason`, see
-the ingester README), as do held and run-excluded recipes, bundled
-layers and a `link_by_id` naming its `recipe_id` explicitly. **An
-ingest table with no rows and no recorded reason raises
-`UnexplainedEmptySourceError`** (recipe, unit, file, "rerun this
-unit's ingest"): an older or interrupted ingest wrote it, and it is not
-an observed none. A `marker` (a partitioned recipe's base file, whose
-rows are in `_all` or the per-partition files) is never read as data
-and counts as missing. Harmonize and curate placeholders are not held
-to a reason. A coarser unit read across several files is checked only
-when none of them yields a row.
+the ingester README), as do held and run-excluded recipes and a
+`link_by_id` naming its `recipe_id` explicitly. **An ingest table with
+no rows and no recorded reason raises `UnexplainedEmptySourceError`**
+(recipe, unit, file, "rerun this unit's ingest"): an older or
+interrupted ingest wrote it, and it is not an observed none. A `marker`
+reason (a partitioned recipe's base file, whose rows are in `_all` or
+the per-partition files) is never read as data and counts as missing.
+A coarser unit read across several files is checked only when none of
+them yields a row. **`link_transactions` raises
+`SourceNotIngestedError` for a parcel or property spine that covers the
+unit and was not built** (`source_outputs.require_spine_built`); it
+used to write an empty link table, and every sale read as unmatched.
+
+**A spine without rows leaves a marker that says why.** The marker is
+a parquet file at the output's path with no column and no row; its
+footer holds the reason (`readers.empty_reason`), a short detail and
+the run record (`ingester.empty_outputs.write_empty_marker`). The spine
+steps note every source they read (`source_outputs.note_source_read`),
+and `source_outputs.choose_empty_reason` picks the reason: one a step
+set (`not_published` where no source covers the unit or no admin unit
+lies at the level within the parent; `not_covered` where admin units
+are listed and no source holds a polygon for them), else the reason
+the sources' own files give (`aggregate.inherit_empty_reason`), with
+`not_covered` for a source that held rows, none inside the unit. A
+source without rows that records no reason, a missing one, or a run
+whose steps noted nothing raises `UnexplainedEmptySpineError` instead
+of writing a marker. A spine that had rows until a later step removed
+them all is saved as a table without rows, with the run record naming
+the step; no reason describes it yet. A spine restored from a
+checkpoint has no record of its reads and is saved the same way.
 **A source saved coarser than the unit has to name the unit in its
 rows**, or the read raises (`readers.UnnarrowableSourceError`). A
 county read of a statewide file keeps the rows whose `admin3_id` is the

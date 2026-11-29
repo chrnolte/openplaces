@@ -1025,6 +1025,23 @@ def _covering_bbox_column(schema) -> str | None:
     return None
 
 
+def _empty_frame(columns, geom, drop_join_id, schema_names):
+    """An empty frame with *columns* (and geometry when *geom*)."""
+    names = list(columns) if columns is not None else []
+    if not drop_join_id and '_join_id' in schema_names and '_join_id' not in names:
+        names.append('_join_id')
+    names = [c for c in names if c != 'geometry']
+    frame = pd.DataFrame({c: pd.Series(dtype='object') for c in names})
+    if not geom:
+        return frame
+    from openplaces.config import cfg
+
+    return gpd.GeoDataFrame(
+        frame.assign(geometry=gpd.GeoSeries([], index=frame.index, crs=cfg.crs)),
+        crs=cfg.crs,
+    )
+
+
 @_own_read
 def read_parquet(
     parquet_path,
@@ -1091,8 +1108,15 @@ def read_parquet(
     # into the same file as the attributes -- no `_geo` sidecar, no join-id
     # column. Detected via a cheap schema-only peek, before deciding whether
     # to read through pandas or geopandas.
-    schema = pq.ParquetFile(parquet_path).schema_arrow
+    parquet_file = pq.ParquetFile(parquet_path)
+    schema = parquet_file.schema_arrow
     schema_names = schema.names
+    if parquet_file.metadata.num_rows == 0 and not set(schema_names) - {'_join_id'}:
+        # A marker a later stage left for a unit with none of the
+        # entity (no column, no rows, a reason in its footer), or an
+        # older table without rows: it reads as an empty table with
+        # the columns asked for, and an empty geometry when asked.
+        return _empty_frame(kwargs.get('columns'), geom, drop_join_id, schema_names)
     if 'geometry' in schema_names:
         if geom == 'simplified':
             raise ValueError(

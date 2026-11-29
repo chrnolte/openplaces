@@ -387,14 +387,13 @@ class Curator:
         filled_ids = _filled_id_columns(curated)
         curated = _coerce_registry_numerics(curated)
         if len(curated) == 0:
-            # The harmonize stage saved an empty table for a unit with
-            # nothing to build from, and such a table has no columns.
-            # It is saved as it is: no step has an entity to work on,
-            # and none has to guard against a column that is absent.
-            warnings.warn(
-                f'{label}: the entity table has no rows; saved an empty table.'
-            )
-            pipeline = []
+            # The harmonize stage left a marker for a unit with nothing
+            # to build from. The curate leaves one too, with the
+            # entity's reason, and runs no step: none has an entity to
+            # work on. An entity table without rows that records no
+            # reason (written before markers) raises: rebuild it first.
+            self._save_empty_marker(admin_id, recipe, label)
+            return
         state = CurateState(
             recipe=recipe,
             entity_recipe=self.entity_recipe,
@@ -470,6 +469,56 @@ class Curator:
             }
         save_parquet(
             state.curated, get_output_path(self.recipe, admin_id), **save_kwargs
+        )
+
+    def _save_empty_marker(self, admin_id, recipe, label):
+        """Leave a marker with the entity's reason, or raise.
+
+        Parameters
+        ----------
+        admin_id : AdminId
+            The unit curated.
+        recipe : dict
+            The recipe as the unit runs it (patches applied).
+        label : str
+            The recipe and unit, named in messages.
+
+        Raises
+        ------
+        UnexplainedEmptySpineError
+            When a file of the entity table has no rows and records no
+            reason.
+        """
+        from openplaces.io.aggregate import inherit_empty_reason
+        from openplaces.io.harmonizer.source_outputs import UnexplainedEmptySpineError
+        from openplaces.io.ingester.empty_outputs import write_empty_marker
+        from openplaces.io.readers import (
+            EMPTY_DETAIL_KEY,
+            EMPTY_REASON_KEY,
+            list_entity_output_paths,
+        )
+
+        entity_id = self.entity_recipe.get('recipe_id', 'entity recipe')
+        paths = list_entity_output_paths(self.entity_recipe, admin_id)
+        inherited = inherit_empty_reason(paths)
+        if inherited is None:
+            raise UnexplainedEmptySpineError(
+                f'{label}: {entity_id} has no rows for the unit and does not '
+                'record why (a table written before markers existed). Rebuild '
+                f'it first (python -m openplaces.flow.run_stage harmonize '
+                f'{entity_id} {admin_id} --reprocess).'
+            )
+        warnings.warn(
+            f'{label}: the entity table has no rows '
+            f'({inherited[EMPTY_REASON_KEY]}); left a marker.'
+        )
+        trail = RowTrail('curate', rows_read=0)
+        recipe_id = self.recipe.get('recipe_id', 'recipe')
+        write_empty_marker(
+            get_output_path(self.recipe, admin_id),
+            inherited[EMPTY_REASON_KEY],
+            inherited[EMPTY_DETAIL_KEY],
+            run_record=trail.record(recipe_id, admin_id, recipe),
         )
 
     def show_random_entity(self):

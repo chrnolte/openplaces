@@ -16,6 +16,7 @@ import pandas as pd
 import shapely
 
 from openplaces.io.harmonizer import HarmonizeState, _register
+from openplaces.io.harmonizer.source_outputs import EMPTY_REASON_METADATA_KEY
 from openplaces.io.readers import get_admin_ids, get_entities
 from openplaces.recipe.discovery import (
     admin_sources_covering,
@@ -87,6 +88,11 @@ def discover_sources(
         state.metadata['source_candidates'] = {}
         state.metadata['source_assignment'] = {}
         state.metadata['unassigned_admin_ids'] = []
+        state.metadata[EMPTY_REASON_METADATA_KEY] = (
+            'not_published',
+            f'no admin source publishes level {admin_level} within '
+            f'{state.admin_id or "the world"}',
+        )
         return state
 
     if state.verbose:
@@ -125,6 +131,19 @@ def discover_sources(
     state.metadata['source_candidates'] = candidates
     state.metadata['source_assignment'] = assignment
     state.metadata['unassigned_admin_ids'] = unassigned
+    if not all_admin_ids:
+        # The marker the harmonizer leaves for this unit says so.
+        state.metadata[EMPTY_REASON_METADATA_KEY] = (
+            'not_published',
+            f'no admin level {admin_level} unit lies within '
+            f'{state.admin_id or "the world"}',
+        )
+    elif not candidates:
+        state.metadata[EMPTY_REASON_METADATA_KEY] = (
+            'not_published',
+            f'no admin source covers the {len(all_admin_ids)} level '
+            f'{admin_level} unit(s) within {state.admin_id or "the world"}',
+        )
     return state
 
 
@@ -227,6 +246,16 @@ def merge_global(state: HarmonizeState) -> HarmonizeState:
                 'could not be read. Ingest them, then rerun this harmonize.'
             )
         warnings.warn(f'No admin geometries loaded at level {admin_level}.')
+        if candidates:
+            # Every candidate source was read, and none holds a polygon
+            # for the units listed here.
+            state.metadata[EMPTY_REASON_METADATA_KEY] = (
+                'not_covered',
+                f'{len(candidates)} level {admin_level} unit(s) are listed '
+                f'within {state.admin_id or "the world"}, and no source read '
+                f'({", ".join(s["recipe_id"] for s in sources)[:300]}) holds '
+                'a polygon for them',
+            )
         return state
 
     if state.timer:

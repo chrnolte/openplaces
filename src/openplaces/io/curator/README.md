@@ -478,9 +478,16 @@ block-group ids of 70 Massachusetts towns, 2026-11-05). Dropping the
 column is not refused; that is a recipe's explicit choice.
 
 **A unit built with none of an entity reads as having none of it.**
-Harmonize saves a placeholder for a unit with nothing to build from (no
-rows, no column but `_join_id`), and the curate of it saves one too,
-running no step (`io.readers.is_placeholder_output`). A later curate
+Harmonize leaves a marker for a unit with nothing to build from: a
+parquet file at the output's path with no column and no row, whose
+footer holds the reason (`ingester.empty_outputs.write_empty_marker`,
+read with `io.readers.empty_reason` or, as one sentence,
+`io.readers.describe_empty_output`). The curate of it runs no step and
+leaves a marker with the entity's reason; an entity table without rows
+that records no reason (written before markers) stops the curate with
+`UnexplainedEmptySpineError`, naming the harmonize to rerun. Both count
+as placeholders (`io.readers.is_placeholder_output`), as the older
+tables without rows still do. A later curate
 reading it as a reference (`read_curated_reference`, behind
 `copy_from_curated_entity`, `split_curated_values` and
 `empty_unknown_ids`) gets a frame without rows whose one column is the

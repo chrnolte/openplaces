@@ -97,7 +97,10 @@ counties) is scheduled only for a unit that sidecar names
 through `crosswalk_coverage`). US-PA-HU, which has county recipes of its
 own, used to get a PASDA ingest that raised and stopped the run, so it
 needed a hand exclusion. A property spine or a dwelling ingest with no
-rows for a unit needs no rule: the harmonizer saves an empty table.
+rows for a unit needs no rule: the harmonizer leaves a marker at the
+output's path (no column, no row, the reason in its footer; see the
+harmonizer README), which counts as built like any output file, and
+whose digest a job record compares like any other.
 `out_of_date(dag)` lists every job whose existing
 output is older than an existing input, then every job built from such
 an output. It differs from `plan()` in one way: a missing output does

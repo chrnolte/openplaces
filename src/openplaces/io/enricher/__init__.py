@@ -450,6 +450,12 @@ class Enricher:
             admin_id,
             geom=bool(self.recipe.get('spine_geom')),
         )
+        if spine.empty and sub_admin_ids is None:
+            # The unit has none of the entity: the evidence file is a
+            # marker carrying the spine's reason, so the job's output
+            # exists and says why it holds nothing.
+            self._save_empty_marker(admin_id)
+            return
         spine = self._restrict_to_sub_admins(spine, sub_admin_ids)
         if spine.empty:
             # Either the sub-units really hold no entities, or their ids do
@@ -522,6 +528,52 @@ class Enricher:
         # Resume checkpoints are superseded by the saved evidence.
         for checkpoint in state.metadata.get('checkpoints', []):
             checkpoint.delete()
+
+    def _save_empty_marker(self, admin_id) -> None:
+        """Leave a marker with the entity spine's reason, or raise.
+
+        Parameters
+        ----------
+        admin_id : AdminId
+            The unit enriched.
+
+        Raises
+        ------
+        UnexplainedEmptySpineError
+            When the spine has no rows for the unit and does not record
+            why.
+        """
+        from openplaces.io.aggregate import inherit_empty_reason
+        from openplaces.io.harmonizer.source_outputs import UnexplainedEmptySpineError
+        from openplaces.io.ingester.empty_outputs import write_empty_marker
+        from openplaces.io.readers import (
+            EMPTY_DETAIL_KEY,
+            EMPTY_REASON_KEY,
+            list_entity_output_paths,
+        )
+
+        entity_id = self.entity_recipe.get('recipe_id', 'entity recipe')
+        inherited = inherit_empty_reason(
+            list_entity_output_paths(self.entity_recipe, admin_id)
+        )
+        if inherited is None:
+            raise UnexplainedEmptySpineError(
+                f'enrich {self.recipe.get("recipe_id")} for {admin_id}: '
+                f'{entity_id} has no rows for the unit and does not record why. '
+                'Rebuild it first.'
+            )
+        out_path = get_output_path(
+            self.recipe, admin_id, entity_recipe_id=self.entity_recipe
+        )
+        trail = RowTrail('enrich', rows_read=0)
+        write_empty_marker(
+            out_path,
+            inherited[EMPTY_REASON_KEY],
+            inherited[EMPTY_DETAIL_KEY],
+            run_record=trail.record(
+                self.recipe.get('recipe_id', 'recipe'), admin_id, self.recipe
+            ),
+        )
 
     def _run_steps(
         self, state: EnrichState, pipeline: list[dict], trail: RowTrail | None = None
