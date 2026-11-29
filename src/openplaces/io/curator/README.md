@@ -66,7 +66,9 @@ own on every row decide it too: `collect_link_ids`,
 steps write what they change: `cast_categoricals` every registry
 categorical it may cast (a dtype change). A step that removes columns
 declares them under `drops`, which is no write: `order_columns` its
-`drop` list, and `keep_registered_columns` a rule
+`drop` list, `drop_personal_columns` the personal columns by the
+installation's setting (the parcel curate, which keeps unregistered
+columns), and `keep_registered_columns` a rule
 (`io.steps.DropRule`) that holds for every column the registry does
 not know, plus excluded and personal ones, since no list of names can
 state that set. `flow.lineage.droppers` names where a column leaves
@@ -548,4 +550,6 @@ new verb, and a verb already here is reused for the same effect.
   person says otherwise, and label it.
 - **round**: round values (a value change).
 - **cast**: change a column's type, never its values.
+- **drop**: remove whole columns by a stated rule
+  (`drop_personal_columns`).
 
