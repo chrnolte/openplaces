@@ -126,7 +126,7 @@ additional_layers:
       living_area_sqft: RES_AREA
       building_style: STYLE
       n_dwellings: UNITS
-      # Measured on the 2025 layer: NUM_ROOMS > 0 on 84.9% of
+      # Measured 2026-09-13 on US-MA: on the 2025 layer, NUM_ROOMS > 0 on 84.9% of
       # residential (1xx) rows, median 6. STORIES is text: numeric on
       # 80.6% of residential rows (1, 2, 1.75, 1.5, ...), town codes
       # such as 2A or 1T otherwise, which to_numeric below nulls.

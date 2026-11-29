@@ -32,7 +32,7 @@
 # parcels, use_subgroup 97.95%, values, address and sale date 99.22%,
 # legal description 99.15%.
 #
-# Measured on the export (103,874 rows, 0 without geometry, 9
+# Measured 2026-09-13 on US-NC-NHA: on the export (103,874 rows, 0 without geometry, 9
 # invalid):
 # - PID has the account-id shape A99999-999-999-999, the same id NC
 #   OneMap carries as `altparno`; 42 rows have neither PID nor PIN,

@@ -1053,9 +1053,10 @@ def convert_parcel_id(series: pd.Series, pattern=None, conv_code: str = 'simple'
         # by appending zeros, so that a parent parcel '...-0012' became
         # '...-001200' and its later splits '...-001201': Burnett,
         # Washburn and Bayfield WI did, and Wisconsin's transfer returns
-        # of 2014 to 2016 still carry the 4-digit form. Measured
-        # 2026-09-21 on those returns against the 2025 parcel layer:
-        # matched 0.000 as written, and 0.772, 0.868 and 0.861 padded.
+        # of 2014 to 2016 still carry the 4-digit form.
+        # Measured 2026-09-21 on US-WI: those returns matched 0.000 as
+        # written against the 2025 parcel layer, and 0.772, 0.868 and
+        # 0.861 padded.
         # Left-padding (the usual reading of a short number) matched
         # 0.000 to 0.032, which is what identifies the rule as the
         # counties' own and not a formatting accident. An id already at
@@ -1338,12 +1339,12 @@ def compute_parcel_id_local(
     raises.  So the conversion's failure rate is also compared against a
     plain ``simple`` conversion of the same column: losing more than
     *max_loss* beyond what ``simple`` loses means the instruction does not
-    fit this source, and the fallback ladder is used instead.  Measured
-    across every ingested parcel table, real conversions separate cleanly
-    from broken ones -- deliberate partial conversions (MassGIS) top out
-    around 26% excess loss, while misfitting ones sit at 99-100% -- so the
-    default leaves working conversions untouched.  Smaller excess losses
-    only warn.
+    fit this source, and the fallback ladder is used instead.
+    Measured 2026-08-16 on US: across every ingested parcel table, real
+    conversions separate cleanly from broken ones -- deliberate partial
+    conversions (MassGIS) top out around 26% excess loss, while
+    misfitting ones sit at 99-100% -- so the default leaves working
+    conversions untouched.  Smaller excess losses only warn.
 
     Parameters
     ----------
@@ -1521,8 +1522,9 @@ def add_parcel_id_alnum(df, key=PARCEL_ID_ALNUM):
     :func:`~openplaces.geo.ids.compute_parcel_id_local`'s duplicate guard
     may legitimately pick a different conversion on each side -- deleting
     separators for one and inserting pipes for the other, so the two keys
-    can never meet. Measured on Northampton NC: 20,132 parcels share an id
-    and **zero** share a ``parcel_id_local``.
+    can never meet.
+    Measured 2026-08-22 on US-NC-NOR: 20,132 parcels share an id and
+    **zero** share a ``parcel_id_local``.
 
     This key throws away exactly the information the two sides disagree
     about -- punctuation and case -- and nothing else, so it is symmetric
@@ -1532,7 +1534,8 @@ def add_parcel_id_alnum(df, key=PARCEL_ID_ALNUM):
     exists to avoid, and :func:`refuse_introduced_duplicates` holds this
     key to the same rule, row by row (**introduced duplicates are
     forbidden in id matching at any count**, maintainer's decision
-    2026-09-21). Measured on the statewide NC layer: in Pender the
+    2026-09-21).
+    Measured 2026-09-22 on US-NC: on the statewide layer, in Pender the
     standardized key has one distinct value across 54,816 rows while this
     key has 54,502 and merges nothing, so the guard never fires and the
     fallback keeps its whole purpose; in Carteret the same source's
@@ -1564,8 +1567,9 @@ def add_parcel_id_alnum(df, key=PARCEL_ID_ALNUM):
     #
     # `parcel_id_local` overrides it where the table has one, because it
     # is the stricter statement of what this source distinguishes and
-    # the raw alone misses the worse half of the problem. Measured on
-    # the statewide NC layer in Carteret: the coalesce takes its key
+    # the raw alone misses the worse half of the problem.
+    # Measured 2026-09-22 on US-NC-CAR: on the statewide NC layer, the
+    # coalesce takes its key
     # from an assessor column that is itself a block code with about
     # 5,000 distinct values, so the raw and the stripped key agree and
     # nothing looks merged, while `parcel_id_local` (built from the PIN

@@ -30,9 +30,9 @@
 #
 # JOIN. On property_id_assessor (the RPC); 99.91% of the table's RPCs
 # are roll RPCs (the rest are status T accounts the roll drops).
-# Measured 2026-10-19 on US-VA-AR: total_value on 99.80% of 67,202 roll rows.
-# Measured 2026-10-19 on US-VA-AR: total_value on 99.93% of residential rows.
-# Measured 2026-10-19 on US-VA-AR: total_value sums to 103.1 bn USD on roll rows.
+# Measured 2026-11-28 on US-VA-AR: total_value on 99.80% of 67,200 roll rows.
+# Measured 2026-11-28 on US-VA-AR: total_value on 99.93% of residential rows.
+# Measured 2026-11-28 on US-VA-AR: total_value sums to 103.0 bn USD on roll rows.
 
 description: >-
   Arlington County, VA assessment records (datahub API), 2026: land,

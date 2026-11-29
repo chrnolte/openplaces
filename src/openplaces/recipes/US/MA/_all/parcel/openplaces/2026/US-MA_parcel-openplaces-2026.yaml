@@ -15,7 +15,7 @@
 # record, reconcile_land_use gave them the class of whatever FEMA or NSI
 # footprint reached 10 m2 into them, so street networks and reservoirs
 # read Single-Family or Multi-Family (Winchester's 210 ha ROW polygon).
-# Measured 2026-10-17 on boston-inner-core and boston-outer-rings: the
+# Measured 2026-10-17 on US-MA: on boston-inner-core and boston-outer-rings, the
 # rule blanks 492 classes, 281 of them residential, among them 92 of the
 # 94 lots over 20 ha with a residential class and no value. The rows and
 # their evidence columns are kept. A polygon of these types that has a
@@ -64,8 +64,8 @@
 # commercial units (356-358) are not 102 and are not counted. Lots with
 # no 102 unit keep the national rule. Through the property-to-parcel
 # link table, as the national step; nothing is grouped anew.
-# Measured 2026-10-24 on the 34 units of the boston page (a scratch
-# curate against the curated lots of 2026-10-20): 25,764 lots
+# Measured 2026-10-24 on US-MA: on the 34 units of the boston page (a scratch
+# curate against the curated lots of 2026-10-20), 25,764 lots
 # carry a 102 unit; the count changes on 15,064 (4,378 up, where units
 # stated 0 or nothing; 10,079 down, mostly Boston, where the master
 # record repeats the complex's total and the national sum counted both:

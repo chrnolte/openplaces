@@ -9,9 +9,10 @@ Neither property comes free from the assignment in
 :mod:`~openplaces.io.admin_codes.assign`. That solves each sibling group as
 one global optimum, which is what makes it order-independent -- and also
 what makes it unstable under growth: adding one municipality to a group can
-move a code from one existing unit to another. Measured on Texas, inserting
-a single name moved two of 254 counties, and moved 'NA' from Nacogdoches to
-Navarro. A lookup keyed on 'NA' would then silently return the wrong county.
+move a code from one existing unit to another.
+Measured 2026-08-22 on US-TX: inserting a single name moved two of 254
+counties, and moved 'NA' from Nacogdoches to Navarro. A lookup keyed on
+'NA' would then silently return the wrong county.
 
 The fix is to treat the committed spine as the registry of record. Units it
 already names keep their codes; only genuinely new units are assigned, from

@@ -409,7 +409,7 @@ def _read_inputs(
     # MassGIS rolls state total = land + building + other, where other
     # is yard items (sheds, pools, paving). On a condo unit whose land is
     # 0, total - improvement is therefore the other value, read as land.
-    # Measured 2026-10-16 on US-MA-SOM: on all 2,143 properties with land
+    # Measured 2026-11-28 on US-MA-SOM: on all 2,143 properties with land
     # 0 and a total above improvement, the residual equals OTHER_VAL
     # exactly. Subtracting it leaves no residual there, so those rows
     # fall to the rate. A source without the column subtracts nothing.
@@ -1434,12 +1434,13 @@ def impute_land_value(
 
         Why not the rate: a per-area rate ignores how much building
         stands on the lot, and a residential rate learned mostly from
-        low-density lots undershoots dense ones. Measured 2026-09-17 on
-        494,307 recorded Single- and Multi-Family parcels around Boston,
-        the rate estimate's median bias ran from +6% at a floor-area
-        ratio below 0.5 to -55% at 1.5-2 and -88% above 3, which is where
-        condominium parcels sit; a land share matched on city and
-        floor-area ratio had no median bias at any density. On large
+        low-density lots undershoots dense ones.
+        Measured 2026-09-17 on US-MA: on 494,307 recorded Single- and
+        Multi-Family parcels around Boston, the rate estimate's median
+        bias ran from +6% at a floor-area ratio below 0.5 to -55% at
+        1.5-2 and -88% above 3, which is where condominium parcels sit;
+        a land share matched on city and floor-area ratio had no median
+        bias at any density. On large
         condominium lots the rate fails the other way and exceeds the
         whole recorded value (722 NC and 138 TX parcels had their
         structure value set to 0). The share must be class-aware: TX
@@ -1533,7 +1534,8 @@ def impute_land_value(
     Notes
     -----
     **Which estimator leads is a property of the assessor, not of the
-    row.** Measured on a 20% holdout 2026-09-21 (median relative error):
+    row.**
+    Measured 2026-09-21 on US: on a 20% holdout (median relative error),
     the per-area rate is far better in coastal TX (0.061 against the
     share's 0.166, appraisal districts there price land by area) and
     clearly worse around Boston (0.156 against 0.109). No per-row rule

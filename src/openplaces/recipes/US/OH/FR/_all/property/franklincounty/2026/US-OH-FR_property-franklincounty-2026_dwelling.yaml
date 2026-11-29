@@ -8,7 +8,7 @@
 # two, about 90 three or more. 95.1% of the roll's 447,880 5xx
 # (residential) properties have a card.
 #
-# Measured on dwelling rows:
+# Measured 2026-09-13 on US-OH-FR: on dwelling rows,
 #   RMTOT   (total rooms)  100.0% above zero, median 6
 #   RMBED   (bedrooms)      99.8% above zero, median 3
 #   FIXBATH (full baths)    99.9% above zero, median 2

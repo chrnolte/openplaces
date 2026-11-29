@@ -16,7 +16,7 @@
 # equals Fixtot on 100% of cards. The PDF documents the record through
 # byte 861 but records end at 643; every field read here lies inside.
 #
-# Measured on cards:
+# Measured 2026-09-13 on US-OH-MO: on cards,
 #   Rmtot   (total rooms)  99.9% above zero, median 6
 #   Rmbed   (bedrooms)    100.0% above zero, median 3
 #   Fixbath (full baths)   99.9% above zero, median 2

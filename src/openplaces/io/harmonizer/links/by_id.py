@@ -161,8 +161,9 @@ def _accumulate_count(
 
 
 # A join key value carried by this many rows, or by this share of the
-# reference, is a placeholder rather than an identifier. Measured on the
-# 2026 coastal-Texas and eastern-NC sources: a healthy file's most common
+# reference, is a placeholder rather than an identifier.
+# Measured 2026-09-29 on US: on the 2026 coastal-Texas and eastern-NC
+# sources, a healthy file's most common
 # `parcel_id_local` covers 5 rows (Kleberg) to 49 (Pender, a real
 # multi-unit building), while Brazoria's most common value is '0' on
 # 24,241 rows and its runner-up covers 2,443. The floor keeps a genuine

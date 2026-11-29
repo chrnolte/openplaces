@@ -265,9 +265,9 @@ def classify_footprint_priority(
     # the lot's $244M. Requiring a multi-dwelling building point and
     # 355 m2 keeps sheds and garages out: without both, the rule
     # promoted 11,735 outlines on seven units, most of them small
-    # accessory structures. Measured 2026-10-17 on BOS, BRE, CAM, SOM,
-    # NEW, TX-GAL, NC-NHA: 1,013 outlines on 239 lots, 89% already
-    # classed multi-family.
+    # accessory structures.
+    # Measured 2026-10-17 on US: 1,013 outlines on 239 lots, 89% already
+    # classed multi-family (BOS, BRE, CAM, SOM, NEW, TX-GAL, NC-NHA).
     sibling_ratio = thresholds.get('building_point_sibling_ratio')
     sibling_min_m2 = thresholds.get('building_point_sibling_min_m2', 355.0)
     sibling_min_dwellings = thresholds.get('building_point_sibling_min_dwellings', 2)

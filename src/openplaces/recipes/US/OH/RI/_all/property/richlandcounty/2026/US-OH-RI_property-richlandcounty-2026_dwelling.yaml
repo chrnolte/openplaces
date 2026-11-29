@@ -15,8 +15,8 @@
 # Fixbath x 3 + Fixhalf x 2 + Fixaddl equals Fixtot on 100% of
 # cards. Fixtot and Fixaddl are fixture counts and are not read.
 #
-# Measured on cards (the inventory, over 42,930 5xx parcels with a
-# card): Rmbed 99.9% at 1 or more, Fixbath 99.7%, Fixhalf 31.8%,
+# Measured 2026-09-13 on US-OH-RI: on cards (the inventory, over 42,930 5xx parcels with a
+# card), Rmbed 99.9% at 1 or more, Fixbath 99.7%, Fixhalf 31.8%,
 # Rmtot 99.9%, Stories 100% (1.0, 1.5, 2.0, 2.5, 3.0). n_bathrooms
 # folds full + 0.5 x half.
 #

@@ -1298,7 +1298,8 @@ def assign_transaction_ids(
 
     The id is the recorded document, scoped by the admin unit that
     issued it (`US-FL-MD_<document>`), because document numbers repeat
-    between counties. Measured 2026-09-23, a document identifies a sale
+    between counties.
+    Measured 2026-09-23 on US: a document identifies a sale
     wherever the source names one: unique on 100% of Dane County WI and
     Alachua County FL rows, and on 94.8% of Miami-Dade's, whose other
     5.2% name no document at all (Florida's roll writes a blank book

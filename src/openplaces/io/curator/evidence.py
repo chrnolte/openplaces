@@ -493,9 +493,9 @@ def flag_unconfirmed_height(
     an unconfirmed box is flagged. The value itself is unchanged; the
     flag only says the drawn height is not confirmed.
 
-    Measured 2026-10-16 on boston-inner-core (BOS, CAM, SOM, EVE,
-    floors from Overture): value per sq ft of floor had median $210 and
-    p99.9 $2,067 over all outlines; the 62-story `4|1149|10` comes to
+    Measured 2026-10-16 on boston-inner-core: value per sq ft of floor
+    had median $210 and p99.9 $2,067 over all outlines (BOS, CAM, SOM,
+    EVE, floors from Overture); the 62-story `4|1149|10` comes to
     $2,110, below the threshold.
 
     Parameters

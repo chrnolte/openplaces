@@ -18,13 +18,13 @@
 # accounts, none differing), so the first row is kept. TOT_CYR =
 # LAND_CYR + IMP_CYR on every filled row. The layer does not name the
 # tax year of 'Current Year', so no tax_year is set.
-# Measured 2026-10-19 on US-VA-AL: 47,478 rows kept, 47,477 distinct accounts.
+# Measured 2026-11-28 on US-VA-AL: 47,478 rows kept, 47,477 distinct accounts.
 #
 # JOIN. On property_id_assessor (ACCOUNTNO); 99.76% of these accounts
 # are roll accounts.
-# Measured 2026-10-19 on US-VA-AL: total_value on 99.89% of 47,380 roll rows.
-# Measured 2026-10-19 on US-VA-AL: total_value > 0 on 99.85% of residential rows.
-# Measured 2026-10-19 on US-VA-AL: total_value sums to 56.7 bn USD on roll rows.
+# Measured 2026-11-28 on US-VA-AL: total_value on 99.89% of 47,380 roll rows.
+# Measured 2026-11-28 on US-VA-AL: total_value > 0 on 99.85% of residential rows.
+# Measured 2026-11-28 on US-VA-AL: total_value sums to 56.7 bn USD on roll rows.
 # Zeros are kept as published: condominium master cards (802),
 # common areas (980) and utility classes carry 0.
 #

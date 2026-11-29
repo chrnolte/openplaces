@@ -88,7 +88,7 @@ VINTAGE_COLUMN = 'tax_year'
 # be kept in step with every county a statewide recipe splits into.
 # Measured 2026-10-22 on US-FL-AL: 0.999 of 2024 keys are in 2025.
 # Measured 2026-10-22 on US-FL-VO: 0.998 of 2024 keys are in 2025.
-# Measured 2026-10-18 on US-WI-MI: 0.000 of earlier-year rows repeat.
+# Measured 2026-11-28 on US-WI-MI: 0.000 of earlier-year rows repeat.
 PANEL_MIN_REPEAT_SHARE = 0.5
 
 

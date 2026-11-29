@@ -22,8 +22,8 @@
 # pids are roll prop_ids) and equals PIN on 99.9% of rows. It arrives
 # as a float ('999999.0'), so it is rewritten as a whole number before
 # parcel_id_local is built; TxGIO's Montgomery Prop_ID is the same id
-# written as a decimal, so all three sources share one key. Measured
-# with the bundled US-TX-MON conversion: pid is null on 844 polygons
+# written as a decimal, so all three sources share one key.
+# Measured 2026-09-13 on US-TX-MON: with the bundled conversion, pid is null on 844 polygons
 # (0.25%); 335,533 distinct keys, 3.0% of polygons share a key with
 # another (a property drawn as several polygons). 94.0% of MCAD keys
 # are TxGIO keys and 99.7% of TxGIO's are MCAD keys; all but 3 MCAD

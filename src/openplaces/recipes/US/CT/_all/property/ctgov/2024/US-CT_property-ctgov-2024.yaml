@@ -37,8 +37,8 @@
 # others, never a bath count, so it is not mapped.
 #
 # JOIN KEY. `link` is the same town-prefixed code as the parcel
-# layer's CAMA_Link (fabricated shape '99999-999-99'). Measured
-# against the ingested 2024 parcel output (157 town files, 1,103,706
+# layer's CAMA_Link (fabricated shape '99999-999-99').
+# Measured 2026-09-13 on US-CT: against the ingested 2024 parcel output (157 town files, 1,103,706
 # parcels, 19,088 with a null CAMA_Link, all in Danbury):
 #   exact match           75.2% of CAMA rows
 #   'simple' both sides   76.3%

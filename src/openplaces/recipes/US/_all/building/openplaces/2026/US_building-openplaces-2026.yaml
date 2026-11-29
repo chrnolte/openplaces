@@ -121,7 +121,7 @@ occupancy:
       # Of 161 strong-tier permit buildings that shape and a zero value
       # alone made Manufactured Home, 4 were (Wake 0 of 104).
       # Measured 2026-11-01 on US-NC: with no_improvement_value listed and the Halifax patch, Manufactured Home F1 against strong-tier permits +0.0070 (CI +0.0060 to +0.0081), 193 of 259,315 rows move.
-      # Measured 2026-11-01 on cheer: with no_improvement_value listed and the Halifax patch, no surveyed building changes class (1,373 linked).
+      # Measured 2026-11-01 on US: with no_improvement_value listed and the Halifax patch, no building of the CHEER survey changes class (1,373 linked).
       # The roll is read through occupancy_statement_parcel, not
       # occupancy_type_parcel itself, so that a county whose roll states
       # no building type can withdraw it from this guard alone (the
@@ -549,8 +549,8 @@ pipeline:
   # dwelling (round_to_integers rounds half to even) on a building that
   # holds one. Both are emptied, and the footprint falls through to
   # Overture and NSI as before.
-  # Measured 2026-10-24 on the 34 units of the boston page (scratch
-  # curate): with only zeros emptied, 1,254 of 166,763 footprints taking
+  # Measured 2026-10-24 on US-MA: on the 34 units of the boston page (scratch
+  # curate), with only zeros emptied, 1,254 of 166,763 footprints taking
   # the roll's share rounded to 0 dwellings.
   - step: empty_selected_cells
     column: n_dwellings_parcel
@@ -630,8 +630,8 @@ pipeline:
   - step: derive_metrics
 
   # A condo-cluster footprint smaller than any building is not the
-  # building its summed unit values describe. Measured 2026-09-20 on the
-  # shipped bundles: 68 TX and 5 NC such footprints, up to $1.0bn per
+  # building its summed unit values describe.
+  # Measured 2026-09-20 on US: on the shipped bundles, 68 TX and 5 NC such footprints, up to $1.0bn per
   # m2, all outlines the geospine then built from sliver unit parcels.
   # Since 2026-11-11 a cluster footprint is always a real outline over 9
   # or more lots, so this guard should find none; it stays as a check.
@@ -667,8 +667,8 @@ pipeline:
       # The short side of the same bounding rectangle, in meters. Elongation
       # answers "is this a manufactured home"; the width answers "how many
       # boxes did it ship in", because a section is a road-legal load and its
-      # width is therefore near-constant while its length is not. Measured
-      # across the 45 delivered counties, multi-section homes sit at a median
+      # width is therefore near-constant while its length is not.
+      # Measured 2026-08-25 on US: across the 45 delivered counties, multi-section homes sit at a median
       # width of 8.85 m -- two ~14.5 ft boxes -- against 5.39 m for
       # single-wides, and that multi-section median is 8.7-9.2 m in every one
       # of the nine counties whose assessor states a section count.
@@ -1052,9 +1052,9 @@ pipeline:
           #
           # The structure-description lane (style_keyword_class, speaking
           # only where the land use is silent) joins the land-use keyword
-          # here as one assessor claim under the same guard. Measured
-          # offline 2026-09-16 on the summer scholars survey, with
-          # Carteret's dwelling style read from its source roll: 50 rows
+          # here as one assessor claim under the same guard.
+          # Measured 2026-09-16 on US-NC-CAR: offline on the summer scholars survey, with
+          # Carteret's dwelling style read from its source roll, 50 rows
           # move, 43 surveyed Multi-Family and 7 Single-Family, all in
           # Carteret (no other surveyed county maps a style). Multi-Family
           # F1 0.785 to 0.828 (paired 95% CI +0.030 to +0.059),
@@ -1387,7 +1387,8 @@ pipeline:
           # improvement by overlap-area share, land whole-to-principal (split
           # among primaries since the over-allocation fix) -- so this ratio is
           # not on a consistent base and is not the parcel-level share it
-          # reads like. Measured on Brunswick it disagrees with the true
+          # reads like.
+          # Measured 2026-08-25 on US-NC-BRU: it disagrees with the true
           # parcel-level share on 337 buildings (0.22% of single-footprint
           # parcels, 0.70% of multi-footprint ones).
           #
@@ -1596,8 +1597,8 @@ pipeline:
   # adopted by the user 2026-09-16). The vote above calls an elongated
   # 20 to 185 m2 footprint Manufactured Home whatever its priority, and
   # its parcel-level labels (FEMA's dominant group, the assessor
-  # keyword) mark every footprint on a parcel alike. Measured on the
-  # shipped bundles against county rolls and building records, the
+  # keyword) mark every footprint on a parcel alike.
+  # Measured 2026-09-16 on US: on the shipped bundles against county rolls and building records, the
   # small secondary ones are almost all sheds beside the parcel's home.
   #
   # It cannot be an indicator of the vote above: it reads that vote's
@@ -1787,7 +1788,7 @@ pipeline:
   #   no section at all -- which is why the cutoff is expected to transfer
   #   rather than merely fit.
   #
-  # Measured on the 70,174 labelled footprints, geometry alone (the keyword
+  # Measured 2026-08-25 on US: on the 70,174 labelled footprints, geometry alone (the keyword
   # indicator excluded, so the test is not circular): coverage 77.4%, accuracy
   # 86.8%; multi-section precision 0.922 / recall 0.706, single-wide precision
   # 0.626 / recall 0.509.

@@ -7,7 +7,7 @@
 # repeats once and drop_duplicates keeps one. One row is one dwelling
 # card. The table parses cleanly (0 misaligned rows), unlike Extract.
 #
-# Measured on cards:
+# Measured 2026-09-13 on US-OH-KN: on cards,
 #   RoomCount     (total rooms)  97.9% above zero, median 6
 #   BedroomCount  (bedrooms)     99.0% above zero, median 3
 #   FullBathCount (full baths)   98.8% above zero, median 2

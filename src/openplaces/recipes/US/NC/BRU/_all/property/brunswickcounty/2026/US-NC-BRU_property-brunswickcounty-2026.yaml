@@ -113,7 +113,7 @@ transformations:
 
 # NC OneMap's Brunswick parcel_id_local comes from altparno under the
 # bundled `simple` conversion; PIN has altparno's twelve-digit form.
-# Measured 2026-09-16 on US-NC-BRU: after ingest, 97.8% of NC OneMap's
+# Measured 2026-11-28 on US-NC-BRU: after ingest, 97.8% of NC OneMap's
 # Brunswick parcels find a key here, but only 85.9% of this recipe's
 # keys find a parcel. The gap is not the key: 7,198 are condominium
 # unit PINs, which have no polygon of their own (and whose
