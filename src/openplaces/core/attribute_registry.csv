@@ -281,6 +281,8 @@ conservation_easement_holder_type,"Kind of holder of an easement polygon, in the
 protected_area_share,"Share of the parcel's area inside protected area fee polygons (land owned outright, any owner; PAD-US Fee), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich,,series,global,P-87
 public_land_share,"Share of the parcel's area inside fee polygons held by a government owner (PAD-US Fee with Own_Type FED, STAT, DIST, LOC or TERR), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich,,series,US,
 has_public_land,"Whether public_land_share reaches the threshold the recipe states",,bool,max,,parcel,enrich,,series,global,
+nonprofit_land_share,"Share of the parcel's area inside fee polygons held by a non-governmental organization (PAD-US Fee with Own_Type NGO: land trusts and other conservation non-profits), land under overlapping records counted once",fraction (0-1),float,mean,,parcel,enrich,,series,US,
+has_nonprofit_land,"Whether nonprofit_land_share reaches the threshold the recipe states",,bool,max,,parcel,enrich,,series,global,
 has_conservation_easement,"Whether conservation_easement_share reaches the threshold the recipe states",,bool,max,,parcel,enrich,,series,global,
 conservation_easement_id,"Source id of an easement polygon; on a parcel, the easement covering most of it",,string,first,,,enrich,,series,global,
 conservation_easement_category,"Protection mechanism of the easement covering most of the parcel (see protected_area_category)",,categorical,first,,parcel,enrich,,series,global,

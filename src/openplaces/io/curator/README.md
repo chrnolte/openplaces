@@ -307,8 +307,10 @@ Steps are organized by the nature of the transformation:
   such step: its `owner_name` stays in the curated parcels whatever
   the installation chose, and only a delivery withholds it.) The first
   line that holds decides: a state's code table (Florida's DOR use codes and
-  PUBLIC_LND, in the US-FL patches), PAD-US public fee land where the
-  enrichment's own `has_public_land` flag is set (parcels only), then
+  PUBLIC_LND, in the US-FL patches), protected land on parcels (in the
+  US-MA patch first MassGIS OpenSpace where it covers half the lot,
+  then PAD-US public fee land where `has_public_land` is set and NGO
+  fee land where `has_nonprofit_land` is, both at half the lot), then
   the row's own name against an exact organization list and fixed
   patterns, each scoped to a country or a state;
   `public_level_not_stated` for a public code that states no level and

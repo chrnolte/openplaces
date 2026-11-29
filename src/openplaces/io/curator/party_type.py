@@ -85,7 +85,8 @@ NO_NAME_LABEL = 'no name and no code'
 #: so it is public_level_not_stated.
 LEVEL_NOT_STATED_LABEL = 'code states public, no level ({column})'
 
-#: Every label the step writes, for tests and pages that list them.
+#: Every label the step writes by itself, for tests and pages that list
+#: them; a protected-area specification may name its own (`label`).
 LABELS = (
     CODE_LABEL,
     PROTECTED_AREA_LABEL,
@@ -344,9 +345,47 @@ def _declared_reads(args) -> list[str]:
             names += [column for column, _ in load_code_table(args['codes'])]
         except (OSError, KeyError, ValueError):
             pass
-    area = args.get('protected_area') or {}
-    names += [area[k] for k in ('flag_column', 'owner_type_column') if k in area]
+    for area in _area_specs(args.get('protected_area')):
+        keys = ('flag_column', 'share_column', 'owner_type_column')
+        names += [area[k] for k in keys if k in area]
     return names
+
+
+def _area_specs(protected_area) -> list[dict]:
+    """The protected-area specifications, as a list, in their order."""
+    if not protected_area:
+        return []
+    if isinstance(protected_area, dict):
+        return [protected_area]
+    return list(protected_area)
+
+
+def _area_condition(curated: pd.DataFrame, area: dict) -> pd.Series | None:
+    """Rows where a protected-area specification may decide, or None.
+
+    A `flag_column` the enrichment set at its own threshold, or else a
+    `share_column` at least `min_share`. None where the column is absent
+    (the line is silent there).
+
+    Raises
+    ------
+    ValueError
+        If the specification names neither, or a share without a
+        `min_share`.
+    """
+    flag, share = area.get('flag_column'), area.get('share_column')
+    if flag:
+        if flag not in curated.columns:
+            return None
+        return curated[flag].astype('boolean').fillna(False).astype(bool)
+    if share:
+        if 'min_share' not in area:
+            raise ValueError(f'protected_area on {share!r} needs a min_share.')
+        if share not in curated.columns:
+            return None
+        values = pd.to_numeric(curated[share], errors='coerce')
+        return values.ge(float(area['min_share'])).fillna(False).astype(bool)
+    raise ValueError('protected_area needs a flag_column or a share_column.')
 
 
 # Writes the category and its label on every row, so it decides the
@@ -365,7 +404,7 @@ def classify_party_type(
     name_rules: str,
     organizations: str | None = None,
     codes: str | None = None,
-    protected_area: dict | None = None,
+    protected_area: dict | list[dict] | None = None,
 ) -> CurateState:
     """Write a party's category from the row's own codes, then its name.
 
@@ -376,9 +415,11 @@ def classify_party_type(
     1. *codes*: each source column of the code table in turn
        (`source code (use_group_code)`). A code marked
        `LEVEL_NOT_STATED` (public, no level) decides nothing here.
-    2. *protected_area*: the protected-area owner type, where the
-       enrichment's own flag is set (`protected areas database (owner
-       type)`).
+    2. *protected_area*: each specification in turn, the owner type of
+       the protected land covering most of the parcel, where the
+       enrichment's flag is set or the share reaches its minimum
+       (`protected areas database (owner type)`, or the
+       specification's own label).
     3. The first non-empty name among *name_columns*: the organization
        list, then the name rules (`organization list`, `name rule`).
     4. A public code without a level and nothing else:
@@ -404,12 +445,16 @@ def classify_party_type(
     codes : str, optional
         Sidecar id of a state's code table (`load_code_table`); a state
         patch sets it.
-    protected_area : dict, optional
-        `flag_column` (true where the enrichment's own threshold is
-        met), `owner_type_column` (the owner type of the polygon covering
-        most of the parcel) and `mapping` (owner type to category; a type
-        not listed decides nothing). Absent columns make the line
-        silent.
+    protected_area : dict or list of dict, optional
+        One specification or several, tried in order. Each holds
+        `owner_type_column` (the owner type of the polygon covering
+        most of the parcel), `mapping` (owner type to category; a type
+        not listed decides nothing), and the condition: `flag_column`
+        (true where the enrichment's own threshold is met) or
+        `share_column` with `min_share` (for a layer whose enrichment
+        writes a share and no flag). `label` names the line in
+        `{column}_source` (default `protected areas database (owner
+        type)`). Absent columns make a specification silent.
     """
     curated = state.curated
     index = curated.index
@@ -431,16 +476,17 @@ def classify_party_type(
         )
         level_unstated[unstated] = code_column
 
-    area = protected_area or {}
-    flag, kind = area.get('flag_column'), area.get('owner_type_column')
-    if flag in curated.columns and kind in curated.columns:
-        is_set = curated[flag].astype('boolean').fillna(False)
+    for area in _area_specs(protected_area):
+        kind = area.get('owner_type_column')
+        is_set = _area_condition(curated, area)
+        if is_set is None or kind not in curated.columns:
+            continue
         stated = (
             curated[kind].astype('string').str.strip().map(area.get('mapping') or {})
-        )
+        ).astype(object)
         placed = result.isna() & is_set & stated.notna()
         result[placed] = stated[placed]
-        token[placed] = PROTECTED_AREA_LABEL
+        token[placed] = area.get('label') or PROTECTED_AREA_LABEL
 
     name = _first_name(curated, name_columns)
     open_named = result.isna() & name.notna()
