@@ -422,6 +422,18 @@ Steps are organized by the nature of the transformation:
   a pair the enrichment was not asked for stays unmatched instead of
   taking an earlier period some other request asked for; a date before
   the series is `no_period`.
+- `roll_changes.py` — `add_roll_changes_after_sale` writes what a roll
+  panel and a permit source state around each sale, never a verdict:
+  the roll year before the sale, the number of roll years in a window
+  after it, and per named roll column its value before the sale and its
+  lowest and highest value in the window; with a permit dataset (theme
+  `built-permit`), the date and source kind of the first permit after
+  the sale. Missing roll years leave cells missing, never 0. A roll is
+  dated by `vintage_offset_years` (a Massachusetts fiscal year values
+  the property a year before it); a roll year delivered twice keeps the
+  release that sorts last (`release_column`). The teardown rule, the
+  window a consumer reads and the size of a change that counts belong
+  to the consumer (ruling M27b, 2026-11-29).
 
 Alongside the step modules sit support modules that register no steps of their
 own: `occupancy.py` (shared, vocabulary-neutral occupancy helpers),
