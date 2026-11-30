@@ -12,8 +12,10 @@ decides:
 2. the protected-area owner type where an enrichment has put it on the
    parcel and that enrichment's own public-land flag is set;
 3. exact name rules on the same record: an exact list of organizations,
-   then regular expressions naming a public body or a legal form, each
-   limited to the places its scope names;
+   then the registered non-profit list built from the IRS register and
+   PAD-US (`registered_nonprofits`), then regular expressions naming a
+   public body or a legal form, each limited to the places its scope
+   names;
 4. `public_level_not_stated` where a code called the party public
    without a level and nothing above placed it, `other` where a name
    exists and nothing matched, `not_classified` where there is no name
@@ -41,14 +43,15 @@ category and by evidence.
 The label is a plain phrase with the column in brackets, as the
 provenance labels are (maintainer, 2026-11-27: no `+` notation, the
 source in brackets): `source code (use_group_code)`, `protected areas
-database (owner type)`, `organization list`, `name rule`, `name present,
-no rule matched`, `no name and no code`, `code states public, no level
-(use_group_code)`. The cells are decided, not filled, so no label says
-`imputed`. A phrase holds no `+`, `.` or `/`, so the readers that split
-a label into parts (`core.provenance.label_parts`, delivery redaction)
-see one part that names no source and no layer; a restricted roll's
-categories are withheld through the recipe's `share: derived_from:`
-declaration instead (redaction rule 7).
+database (owner type)`, `organization list`, `name in the registered
+non-profit list`, `name rule`, `name present, no rule matched`, `no name
+and no code`, `code states public, no level (use_group_code)`. The
+cells are decided, not filled, so no label says `imputed`. A phrase
+holds no `+`, `.` or `/`, so the readers that split a label into parts
+(`core.provenance.label_parts`, delivery redaction) see one part that
+names no source and no layer; a restricted roll's categories are
+withheld through the recipe's `share: derived_from:` declaration
+instead (redaction rule 7).
 """
 
 from __future__ import annotations
@@ -78,6 +81,7 @@ _PLACING_TYPES = tuple(t for t in PARTY_TYPES if t != LEVEL_NOT_STATED)
 CODE_LABEL = 'source code ({column})'
 PROTECTED_AREA_LABEL = 'protected areas database (owner type)'
 ORGANIZATION_LABEL = 'organization list'
+REGISTERED_LIST_LABEL = 'name in the registered non-profit list'
 NAME_RULE_LABEL = 'name rule'
 NAME_WITHOUT_RULE_LABEL = 'name present, no rule matched'
 NO_NAME_LABEL = 'no name and no code'
@@ -91,6 +95,7 @@ LABELS = (
     CODE_LABEL,
     PROTECTED_AREA_LABEL,
     ORGANIZATION_LABEL,
+    REGISTERED_LIST_LABEL,
     NAME_RULE_LABEL,
     NAME_WITHOUT_RULE_LABEL,
     NO_NAME_LABEL,
@@ -154,11 +159,15 @@ def normalize_organization_name(text) -> str:
     return key
 
 
-def _read_sidecar(sidecar_id: str, required: tuple[str, ...]) -> pd.DataFrame:
+def _read_sidecar(
+    sidecar_id: str, required: tuple[str, ...], **read_kwargs
+) -> pd.DataFrame:
     """Read a sidecar table by its id, every cell as text."""
     from openplaces.recipe import get_recipe_by_id
 
-    table = get_recipe_by_id(sidecar_id, dtype=str, keep_default_na=False)
+    table = get_recipe_by_id(
+        sidecar_id, dtype=str, keep_default_na=False, **read_kwargs
+    )
     missing = [c for c in required if c not in table.columns]
     if missing:
         raise KeyError(
@@ -265,17 +274,67 @@ def load_organizations(sidecar_id: str) -> tuple[tuple[str, str, AdminId], ...]:
     )
 
 
+#: The columns of the registered non-profit list, and the only ones it
+#: may hold: no register id, row id or canonical name (design limit
+#: L11).
+REGISTERED_LIST_COLUMNS = ('name', 'scope', 'party_type', 'source')
+#: The categories a row of the registered non-profit list may yield.
+REGISTERED_LIST_TYPES = ('nonprofit_conservation', 'nonprofit_other')
+
+
+@cache
+def load_registered_nonprofits(
+    sidecar_id: str,
+) -> tuple[tuple[str, str, AdminId], ...]:
+    """Load the registered non-profit list: (normalized name, category, state).
+
+    Parameters
+    ----------
+    sidecar_id : str
+        A sidecar with exactly the columns `name`, `scope` (a state's
+        admin id, `US-FL`), `party_type` (`nonprofit_conservation` or
+        `nonprofit_other`) and `source`, lines starting with `#` being
+        comments; built by `io.curator.registered_nonprofits` from names
+        the IRS exempt-organizations register holds.
+
+    Raises
+    ------
+    ValueError
+        On a column beyond the four, a category outside the two, a scope
+        that is not a state, or a name listed twice for one state.
+    """
+    table = _read_sidecar(sidecar_id, REGISTERED_LIST_COLUMNS, comment='#')
+    extra = [c for c in table.columns if c not in REGISTERED_LIST_COLUMNS]
+    if extra:
+        raise ValueError(
+            f'{sidecar_id}: columns {extra} beyond {REGISTERED_LIST_COLUMNS}.'
+        )
+    _check_party_types(sidecar_id, table['party_type'], REGISTERED_LIST_TYPES)
+    rows = []
+    for row in table.itertuples(index=False):
+        scope = AdminId(row.scope.strip())
+        if len(scope.levels) != 2:
+            raise ValueError(f'{sidecar_id}: scope {row.scope!r} is not a state.')
+        rows.append((normalize_organization_name(row.name), row.party_type, scope))
+    keys = [(key, scope) for key, _, scope in rows]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f'{sidecar_id}: a name is listed twice for one state.')
+    return tuple(rows)
+
+
 def classify_names(
     names: pd.Series,
     admin_id,
     name_rules: str,
     organizations: str | None = None,
+    registered_nonprofits: str | None = None,
 ) -> pd.DataFrame:
     """Return each distinct name's category and the kind of rule that set it.
 
-    The organization list is consulted first, then the name rules in
-    file order; the first that names the name decides. Rules whose
-    scope does not cover *admin_id* are skipped.
+    The organization list is consulted first, then the registered
+    non-profit list, then the name rules in file order; the first that
+    names the name decides. Entries whose scope does not cover
+    *admin_id* are skipped.
 
     Parameters
     ----------
@@ -283,31 +342,53 @@ def classify_names(
         Names, non-empty.
     admin_id : AdminId or str
         The unit being curated.
-    name_rules, organizations : str
-        Sidecar ids (see `load_name_rules`, `load_organizations`).
+    name_rules, organizations, registered_nonprofits : str
+        Sidecar ids (see `load_name_rules`, `load_organizations`,
+        `load_registered_nonprofits`).
 
     Returns
     -------
     pandas.DataFrame
         Indexed by the distinct names, with `party_type` and `token`
-        (the label `organization list` or `name rule`), both missing
-        where nothing matched.
+        (the label of the list or `name rule`), both missing where
+        nothing matched.
     """
     admin_id = AdminId(admin_id)
     distinct = pd.Index(names.dropna().unique())
     party = pd.Series(pd.NA, index=distinct, dtype=object)
     token = pd.Series(pd.NA, index=distinct, dtype=object)
+    lists = []
     if organizations:
-        listed = {
-            key: kind
-            for key, kind, scope in load_organizations(organizations)
-            if scope.is_parent_or_equal_of(admin_id)
-        }
+        lists.append(
+            (
+                {
+                    key: kind
+                    for key, kind, scope in load_organizations(organizations)
+                    if scope.is_parent_or_equal_of(admin_id)
+                },
+                ORGANIZATION_LABEL,
+            )
+        )
+    if registered_nonprofits:
+        lists.append(
+            (
+                {
+                    key: kind
+                    for key, kind, scope in load_registered_nonprofits(
+                        registered_nonprofits
+                    )
+                    if scope.is_parent_or_equal_of(admin_id)
+                },
+                REGISTERED_LIST_LABEL,
+            )
+        )
+    if lists:
         keys = pd.Series(distinct, index=distinct).map(normalize_organization_name)
+    for listed, label in lists:
         hit = keys.map(listed)
-        found = hit.notna()
+        found = hit.notna() & party.isna()
         party[found] = hit[found]
-        token[found] = ORGANIZATION_LABEL
+        token[found] = label
     text = pd.Series(distinct, index=distinct, dtype=object).map(
         lambda n: str(n).upper()[:MAX_NAME_LENGTH]
     )
@@ -405,6 +486,7 @@ def classify_party_type(
     organizations: str | None = None,
     codes: str | None = None,
     protected_area: dict | list[dict] | None = None,
+    registered_nonprofits: str | None = None,
 ) -> CurateState:
     """Write a party's category from the row's own codes, then its name.
 
@@ -421,7 +503,10 @@ def classify_party_type(
        (`protected areas database (owner type)`, or the
        specification's own label).
     3. The first non-empty name among *name_columns*: the organization
-       list, then the name rules (`organization list`, `name rule`).
+       list, then the registered non-profit list for the unit's state
+       (its row's category, `nonprofit_conservation` or
+       `nonprofit_other`), then the name rules (`organization list`,
+       `name in the registered non-profit list`, `name rule`).
     4. A public code without a level and nothing else:
        `public_level_not_stated` (`code states public, no level
        (use_group_code)`). A name and nothing else: `other` (`name
@@ -455,6 +540,11 @@ def classify_party_type(
         writes a share and no flag). `label` names the line in
         `{column}_source` (default `protected areas database (owner
         type)`). Absent columns make a specification silent.
+    registered_nonprofits : str, optional
+        Sidecar id of the registered non-profit list
+        (`load_registered_nonprofits`): names the IRS exempt-organizations
+        register holds, each scoped to the state that lists it and
+        carrying the category it yields.
     """
     curated = state.curated
     index = curated.index
@@ -492,7 +582,11 @@ def classify_party_type(
     open_named = result.isna() & name.notna()
     if open_named.any():
         decided = classify_names(
-            name[open_named], state.admin_id, name_rules, organizations
+            name[open_named],
+            state.admin_id,
+            name_rules,
+            organizations,
+            registered_nonprofits,
         )
         on_rows = decided.reindex(name[open_named].to_numpy())
         on_rows.index = name[open_named].index
