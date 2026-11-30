@@ -1,0 +1,85 @@
+# Recipe to import the City of Cambridge's demolition permits.
+#
+# What a row is. One demolition permit of the city's Inspectional
+# Services Department; every row of this dataset is a demolition. A
+# permit is neither a sale nor a property, so it is ingested as a
+# dataset of the `built` theme, keyed to the property by the parcel
+# number (`MBL`, "Parcel number"), as Boston's permits are.
+# Measured 2026-11-29 on US-MA-CAM: 351 rows in the portal's column
+# metadata (non-null count of `id`).
+#
+# Source. Cambridge Open Data, "Demolition Permits" (Socrata kcfi-ackv),
+# attributed to Inspectional Services. One CSV export.
+#
+# Terms (read 2026-11-29). The dataset's licence in the portal's view
+# record: "Open Data Commons Public Domain Dedication and License"
+# (licenseId PDDL). The city adopted the PDDL for its open data in
+# 2024, applied "on a per-dataset basis", so that "users can freely
+# access, modify, and share the City's robust datasets without legal
+# encumbrances" (cambridgema.gov, Open Data news, 2024-02). The
+# website's own disclaimer covers the site's pages, not the datasets.
+#
+# Left unmapped: every person or firm field (applicant name, signature
+# and role, `dba`, licence and workers' compensation numbers, dig-safe
+# and dumpster numbers, the authorized-agent flag), the free-text
+# descriptions, debris and dust handling, cost, the FEMA questions, the
+# coordinates and the portal's computed regions.
+
+description: >-
+  City of Cambridge demolition permits: permit id, type, status, dates,
+  units demolished and the parcel number (MBL).
+
+admin_id: US-MA-CAM
+
+dataset:
+  theme: built-permit
+  source:
+    source_id: cambridgema
+    license: >-
+      Open Data Commons Public Domain Dedication and License (PDDL).
+    terms_url: "http://opendatacommons.org/licenses/pddl/1.0/"
+    redistribution_restricted: false
+    resale_restricted: false
+    portal_url: "https://data.cambridgema.gov/Inspectional-Services/Demolition-Permits/kcfi-ackv"
+    download_url: "https://data.cambridgema.gov/api/views/kcfi-ackv/rows.csv?accessType=DOWNLOAD"
+  version: 2026
+
+uncompressed_file_name: "demolition_permits.csv"
+
+csv_dtype:
+  ID: str
+  MBL: str
+
+columns:
+  permit_id: ID
+  permit_type: permit type
+  permit_status: Status
+  permit_issue_date: Issue Date
+  permit_application_date: Applicant Submit Date
+  permit_start_date: Project Start Date
+  permit_end_date: Project End Date
+  n_dwellings_demolished: Count of units demolished
+  parcel_id_assessor: MBL
+  address: Full Address
+
+transformations:
+  - type: unary
+    operation: to_datetime
+    input: permit_issue_date
+    output: permit_issue_date
+  - type: unary
+    operation: to_datetime
+    input: permit_application_date
+    output: permit_application_date
+  - type: unary
+    operation: to_datetime
+    input: permit_start_date
+    output: permit_start_date
+  - type: unary
+    operation: to_datetime
+    input: permit_end_date
+    output: permit_end_date
+
+save_to:
+  data_dir: core
+  filename: permit
