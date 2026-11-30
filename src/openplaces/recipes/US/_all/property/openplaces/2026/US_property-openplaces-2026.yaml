@@ -95,6 +95,7 @@ pipeline:
     name_columns: [owner_name]
     name_rules: US_parcel-openplaces-2026_party-type-name-rules
     organizations: US_parcel-openplaces-2026_party-type-organizations
+    registered_nonprofits: US_parcel-openplaces-2026_party-type-registered-nonprofits
 
   # The spine carries every column its sources mapped, owner names
   # among them. This keeps registered attributes only and drops
