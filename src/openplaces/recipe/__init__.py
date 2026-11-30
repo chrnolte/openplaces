@@ -67,8 +67,10 @@ from openplaces.recipe.loading import (  # noqa: F401
 )
 from openplaces.recipe.naming import (  # noqa: F401
     _VERSION_CHUNK_REGEX,
+    attribute_of,
     find_admin_recipe_id,
     find_recipe_id,
+    is_known_column,
     iter_entity_source_versions,
     iter_entity_sources,
     provenance_suffixes,

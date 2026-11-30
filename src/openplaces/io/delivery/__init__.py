@@ -32,7 +32,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from openplaces.core.constants import ENVELOPE_ID_COLUMN
+from openplaces.core.constants import ENVELOPE_ID_COLUMN, INTERNAL_COLUMNS
 from openplaces.core.schema import AdminId
 from openplaces.geo.polygon import points_from_coords
 from openplaces.io import (
@@ -77,9 +77,9 @@ from openplaces.recipe import (
 # this module sits below in the layer hierarchy, and so cannot import.
 SOURCE_SUFFIX = '_source'
 
-# Written by the split-layout and covering-bbox machinery; meaningless
-# outside the file that carries them.
-INTERNAL_COLUMNS = ('_join_id', 'bbox')
+# `INTERNAL_COLUMNS` (imported above, from core.constants): written by
+# the split-layout and covering-bbox machinery; meaningless outside the
+# file that carries them.
 
 # Registry attributes holding the entity centroid in WGS84. Kept as
 # plain columns in the canonical table, and consumed into the point
@@ -1001,26 +1001,21 @@ class PersonalColumnError(ValueError):
 def _is_personal_column(column: str) -> bool:
     """Return whether *column* names or locates a person.
 
-    Reads through a provenance suffix and a trailing `_source`, so that
-    `owner_name_parcel` and `grantor_source` count as well as `grantor`.
-    A category about the owner that holds no name (`owner_type`, and
-    so `owner_type_source`) is not personal: the exact names are in
+    Reads the column as the curate steps do (`openplaces.recipe.attribute_of`:
+    through a trailing `_source`, a modifier, a provenance suffix and a
+    qualifier), so that `owner_name_parcel` and `grantor_source` count
+    as well as `grantor`. A category about the owner that holds no name
+    (`owner_type`, and so `owner_type_source`) is not personal: the
+    exact names are in
     `openplaces.core.attribute_registry.NON_PERSONAL_OWNER_ATTRIBUTES`.
     """
-    from openplaces.core.attribute_registry import (
-        NON_PERSONAL_OWNER_ATTRIBUTES,
-        is_personal_attribute,
-    )
-    from openplaces.recipe import resolve_attribute_name
+    from openplaces.core.attribute_registry import is_personal_attribute
+    from openplaces.recipe import attribute_of
 
-    base = resolve_attribute_name(column.removesuffix(SOURCE_SUFFIX))
-    if base in NON_PERSONAL_OWNER_ATTRIBUTES:
-        # The category itself or its own `_source` label, which names
-        # the evidence that decided it and never a name.
-        return False
-    return is_personal_attribute(base) or is_personal_attribute(
-        resolve_attribute_name(column)
-    )
+    # An exception and its own `_source` label, which names the evidence
+    # that decided it and never a name, resolve to the exception, which
+    # `is_personal_attribute` answers by its exact name.
+    return is_personal_attribute(attribute_of(column))
 
 
 def _refuse_personal_columns(columns) -> None:

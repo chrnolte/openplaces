@@ -41,7 +41,7 @@ from openplaces.core.schema import ENTITY_TYPES
 from openplaces.io.building_imputation import ADJUSTED_COLUMNS
 from openplaces.io.delivery import share_columns
 from openplaces.io.delivery.slicing import PARENT_SUFFIX
-from openplaces.recipe import get_recipe_by_id, resolve_attribute_name
+from openplaces.recipe import attribute_of, get_recipe_by_id, resolve_attribute_name
 
 SOURCE_SUFFIX = '_source'
 PER_AREA_SUFFIX = '_per_area'
@@ -77,13 +77,27 @@ def describe(column: str) -> tuple[str, str, str]:
     """Description, unit and data type of *column*, or blanks.
 
     Registered names (after the provenance suffix is resolved) read
-    their registry row. Six kinds of name are keys or derived columns
-    the registry does not list by design, and are described by rule: an
-    admin unit id, an entity id, a linked record's id, a
-    `{column}_per_area` ratio, a `{column}_all` list, and a source's own
-    `{column}_source_{source}` field.
+    their registry row. Six kinds of name are described by rule where
+    the registry has no row for them: an admin unit id, an entity id, a
+    linked record's id, a `{column}_per_area` ratio, a `{column}_all`
+    list, and a source's own `{column}_source_{source}` field. Any
+    other form the shared column reader (`openplaces.recipe.attribute_of`)
+    resolves, such as a radius, reads its attribute's row with the
+    qualifier noted.
     """
     registry = load_registry()
+    # The id a source gives the record linked to this row
+    # (building_id_nsi): the source's own key, not the entity id the
+    # provenance suffix would resolve it to.
+    linked = re.fullmatch(r'([a-z]+)_id_([a-z_]+)', column)
+    if (
+        linked
+        and linked.group(1) in ENTITY_TYPES
+        and column not in registry.index
+        and not column.endswith(PARENT_SUFFIX)
+    ):
+        source = linked.group(2).replace('_', ' ')
+        return f'Id of the linked record in the {source} source', '', 'string'
     base = resolve_attribute_name(column)
     if base in registry.index:
         row = registry.loc[base]
@@ -121,12 +135,6 @@ def describe(column: str) -> tuple[str, str, str]:
             '',
             'string',
         )
-    # The id a source gives the record linked to this row
-    # (building_id_nsi): an id, so not a registry attribute.
-    linked = re.fullmatch(r'([a-z]+)_id_([a-z_]+)', column)
-    if linked and linked.group(1) in ENTITY_TYPES:
-        source = linked.group(2).replace('_', ' ')
-        return f'Id of the linked record in the {source} source', '', 'string'
     if column.endswith(PER_AREA_SUFFIX):
         numerator = column[: -len(PER_AREA_SUFFIX)]
         text, unit, _ = describe(numerator)
@@ -157,6 +165,17 @@ def describe(column: str) -> tuple[str, str, str]:
             '',
             'string',
         )
+    # Any other form of a registered attribute the shared column reader
+    # resolves (a radius or a vintage: building_footprint_share_500m).
+    attribute = attribute_of(column)
+    if attribute != column and attribute in registry.index:
+        row = registry.loc[attribute]
+        text = '' if pd.isna(row['description']) else str(row['description'])
+        if text:
+            qualifier = column[len(attribute) :].lstrip('_').replace('_', ' ')
+            text = f'{text} ({qualifier})'
+        unit = '' if pd.isna(row['unit']) else str(row['unit'])
+        return text, unit, str(row['data_type'])
     return '', '', ''
 
 
