@@ -1,0 +1,121 @@
+# Recipe: California Protected Areas Database (CPAD), holdings
+#
+# Land owned in fee for open space purposes by public agencies and
+# non-profit organizations in California, one polygon per holding,
+# with the owning agency's level and type. Published by GreenInfo
+# Network for the California Natural Resources Agency (CNRA). Read for
+# the parcel enrichment US-CA_parcel_rules-openspace-greeninfo-2026, so
+# that the parcel curate can read the owner's level of government
+# (maintainer's ruling M34 "states", 2026-11-29;
+# plans/public-and-nonprofit-acquisitions.md, "Built M34 states").
+# CPAD holds fee ownership only; easements are in a separate database
+# (CCED), not read here.
+#
+# THE ROUTE. GreenInfo's own download page (calands.org/get-data/)
+# asks for a name and an email before it shows a link, which a
+# scripted ingest does not send. CNRA lists the 2026a release on
+# data.ca.gov; its shapefile link answered 403 on 2026-11-29, so the
+# layer is read from CNRA's own map service of the same release
+# (gis.cnra.ca.gov, "Holdings by agency classification", copyright
+# text "CPAD 2026a., GreenInfo Network"), one county at a time: the
+# service holds 162,773 holdings and serves 2,000 a page. Every
+# holding carries one COUNTY value (58 values, the 58 counties,
+# measured 2026-11-29), so each county's file holds the holdings
+# GreenInfo assigned to it.
+#
+# TERMS (read 2026-11-29, CPAD 2026a Database Manual, "Data
+# Disclaimer", June 2026). Reuse and redistribution: "CPAD is made
+# available without charge for a wide range of uses ... This use
+# includes the ability of agencies, organizations, individuals and
+# businesses to distribute free of any charges copies of the data and
+# to use the data on computer networks." So it may be shared, but not
+# sold: resale_restricted. The disclaimer opens "Your use signifies
+# agreement" and says any user "further covenants and agrees to defend,
+# indemnify, and hold GreenInfo Network harmless". The maintainer
+# accepted these terms for this source on 2026-11-30 (ruling M34
+# states, "commit M34 NJ CA"). Citation required: "California
+# Protected Areas Database (CPAD) - www.calands.org (June 2026)". The
+# data.ca.gov listing shows
+# "Creative Commons Attribution"; the publisher's disclaimer is the
+# stricter text and is the one recorded.
+#
+# CODES (AGNCY_LEV, then AGNCY_TYP, as GreenInfo writes them; kept as
+# written and joined "LEVEL / TYPE" into the owner type, because the
+# type alone is ambiguous: "Joint Powers Authority" occurs under Joint
+# and Special District, "Non Profit - Other" under Non Profit and
+# Private, "Other" under Private and Tribal).
+# Measured 2026-11-29 on US-CA: holdings by AGNCY_LEV: Federal 84,977, City 24,162, State 20,572, Special District 14,488, Non Profit 9,731, County 5,865, Joint 1,588, Home Owners Association 1,146, Private 194, Tribal 50.
+# Non Profit holdings by AGNCY_TYP: Land Trust 7,700, Conservation
+# 1,721, Other 253, Education 32, Cemetery District 25. Special
+# District holdings by AGNCY_TYP: Recreation/Parks District 5,392,
+# Open Space District 3,620, Water District 2,156, Community Services
+# District 1,138, Flood District 700, Irrigation District 527, School
+# District 244, Special District - Other 183, Conservation District
+# 148, Cemetery District 117, Sanitation District 72, Special District
+# 65, Port/Harbor District 57, Joint Powers Authority 39,
+# Transportation Agency 27, Fire District 2, Airport District 1.
+#
+# Unmapped on purpose: AGNCY_NAME and MNG_AGNCY (the owning and
+# managing organizations' names; not needed for the category) and
+# SITE_NAME, UNIT_NAME, LABEL_NAME (site names), the managing
+# agency's level and type, access, acreage, GAP and year fields.
+
+description: >-
+  California Protected Areas Database (CPAD) fee holdings: holding id
+  and the owning agency's level and type.
+
+admin_id: US-CA
+
+dataset:
+  theme: rules-openspace
+  source:
+    source_id: greeninfo
+    portal_url: "https://data.ca.gov/dataset/california-protected-areas-database"
+    download_url_scraper: arcgis_rest_scraper
+    license: >-
+      CPAD Data Disclaimer (GreenInfo Network, June 2026): free to use,
+      and to "distribute free of any charges copies of the data"; as is;
+      use signifies agreement, including to defend, indemnify and hold
+      GreenInfo Network harmless. Cite "California Protected Areas
+      Database (CPAD) - www.calands.org (June 2026)".
+    terms_url: "https://www.calands.org/wp-content/uploads/2026/06/CPAD-2026a-Database-Manual.pdf"
+    redistribution_restricted: false
+    resale_restricted: true
+  version: 2026
+
+uncompressed_file_name: "cpad_holdings_{admin3_id_admin1}.geojson"
+
+scraper_options:
+  layer_url: "https://gis.cnra.ca.gov/arcgis/rest/services/Boundaries/CPAD_AgencyClassification/MapServer/0"
+  out_fields: "HOLDING_ID,AGNCY_LEV,AGNCY_TYP,COUNTY"
+  where_admin_column: COUNTY
+  admin_key_crosswalk: "US-CA_rules-openspace-greeninfo-2026_admin3-crosswalk"
+
+download_by:
+  admin_level: 3
+
+process_by:
+  admin_level: 3
+  admin_id_column: COUNTY
+  admin_id_crosswalk:
+    recipe_id: "US-CA_rules-openspace-greeninfo-2026_admin3-crosswalk"
+    dtype: str
+
+columns:
+  protected_open_space_id: HOLDING_ID
+
+transformations:
+  - type: string
+    operation: concat
+    inputs: [AGNCY_LEV, AGNCY_TYP]
+    args: {sep: " / "}
+    output: protected_open_space_owner_type
+
+drop_columns: [AGNCY_LEV, AGNCY_TYP]
+
+force_2d: true
+
+set_index: protected_open_space_id
+
+save_to:
+  data_dir: core

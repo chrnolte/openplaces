@@ -943,15 +943,21 @@ pipeline:
     # types where public fee land covers half the parcel, NGO where
     # fee land of a non-governmental organization does (ruling M32
     # item 2: the same place in the order and the same 0.5 share).
-    # TERR (territorial), TRIB, JNT, PVT and UNK decide nothing. The
-    # US-MA patch puts MassGIS OpenSpace ahead of these.
+    # TERR (territorial), TRIB, JNT, PVT and UNK decide nothing. DIST,
+    # PAD-US's "regional agency special district", is public but does
+    # not say the body is above the county (a special district may
+    # serve part of one), so it states no level in the sense of
+    # public_regional (maintainer's ruling M34 states, 2026-11-30:
+    # regional is below the state and above the county): the name
+    # rules may place it, else it is public_level_not_stated. The
+    # US-MA, US-CA and US-NJ patches put a state layer ahead of these.
     protected_area:
       - flag_column: has_public_land
         owner_type_column: protected_area_owner_type
         mapping:
           FED: public_federal
           STAT: public_state
-          DIST: public_regional
+          DIST: public_level_not_stated
           LOC: public_local
       - flag_column: has_nonprofit_land
         owner_type_column: protected_area_owner_type

@@ -197,7 +197,7 @@ pipeline_patch:
           mapping:
             FED: public_federal
             STAT: public_state
-            DIST: public_regional
+            DIST: public_level_not_stated
             LOC: public_local
         - flag_column: has_nonprofit_land
           owner_type_column: protected_area_owner_type

@@ -161,6 +161,15 @@ def test_padus_ngo_land_is_read_like_public_land():
     assert flags['has_nonprofit_land'] == flags['has_public_land'] == 0.5
 
 
+def test_padus_special_districts_state_no_regional_level():
+    # Ruling M34 states (2026-11-30): regional is below the state and
+    # above the county; PAD-US's DIST may be a sub-county district.
+    gov, _ = _parcel_area_specs('US-WI-DA')
+    assert gov['mapping']['DIST'] == pt.LEVEL_NOT_STATED
+    for admin_id in ('US-MA-SOM', 'US-CA-SU', 'US-NJ-CU'):
+        assert _parcel_area_specs(admin_id)[1] == gov
+
+
 def test_massachusetts_reads_open_space_first_and_leaves_public_nonprofit():
     specs = _parcel_area_specs('US-MA-SOM')
     massgis = specs[0]
@@ -175,3 +184,140 @@ def test_massachusetts_reads_open_space_first_and_leaves_public_nonprofit():
     assert 'Public Non-Profit' not in mapping and 'B' not in mapping
     assert set(mapping.values()) <= set(PARTY_TYPES)
     assert specs[1:] == _parcel_area_specs('US-WI-DA')
+
+
+# Ruling M34 "states" (2026-11-29): a state layer's owner type first,
+# then the national PAD-US lines.
+_STATE_LAYERS = {
+    'US-CA-SU': (
+        'CPAD protected areas (owner type)',
+        'US-CA_parcel_rules-openspace-greeninfo-2026',
+    ),
+    'US-NJ-CU': (
+        'NJDEP open space (owner type)',
+        'US-NJ_parcel_rules-openspace-njdep-2026',
+    ),
+}
+
+
+@pytest.mark.parametrize('admin_id', sorted(_STATE_LAYERS))
+def test_state_layers_are_read_first_on_the_canonical_columns(admin_id):
+    label, enrich_id = _STATE_LAYERS[admin_id]
+    specs = _parcel_area_specs(admin_id)
+    first = specs[0]
+    assert first['label'] == label
+    assert first['share_column'] == 'protected_open_space_share'
+    assert first['owner_type_column'] == 'protected_open_space_owner_type'
+    assert first['min_share'] == 0.5
+    assert set(first['mapping'].values()) <= set(PARTY_TYPES)
+    assert specs[1:] == _parcel_area_specs('US-WI-DA')
+    (merge,) = [
+        s
+        for s in _steps('US_parcel-openplaces-2026', admin_id)
+        if s['step'] == 'merge_enrichments'
+    ]
+    (entry,) = [r for r in merge['recipes'] if r['recipe_id'] == enrich_id]
+    assert set(entry['columns'].values()) == {
+        'protected_open_space_share',
+        'protected_open_space_id',
+        'protected_open_space_owner_type',
+    }
+    enrich = get_recipe_by_id(enrich_id)
+    (overlay,) = enrich['pipeline']
+    assert overlay['share_column'] == 'protected_open_space_share'
+    assert overlay['columns'] == {
+        'protected_open_space_owner_type': 'protected_open_space_owner_type'
+    }
+    reference = get_recipe_by_id(overlay['reference_recipe_id'])
+    source = reference['dataset'].source
+    assert source.license and source.terms_url
+    assert source.redistribution_restricted is False
+
+
+def _classify_on_layer(admin_id, values, share=0.9):
+    """owner_type of nameless fabricated lots, each on one owner type."""
+    from openplaces.core.schema import AdminId
+    from openplaces.io.curator import CurateState
+
+    frame = pd.DataFrame(
+        {
+            'protected_open_space_share': [share] * len(values),
+            'protected_open_space_owner_type': values,
+            'owner_name': [None] * len(values),
+        }
+    )
+    state = CurateState(
+        recipe={},
+        entity_recipe={},
+        admin_id=AdminId(admin_id),
+        verbose=False,
+        timer=None,
+        curated=frame,
+    )
+    out = pt.classify_party_type(
+        state,
+        column='owner_type',
+        name_columns=['owner_name'],
+        name_rules=RULES,
+        protected_area=_parcel_area_specs(admin_id),
+    ).curated
+    return out['owner_type'].tolist()
+
+
+@pytest.mark.parametrize(
+    ('value', 'expected'),
+    [
+        ('Federal / Federal Agency', 'public_federal'),
+        ('State / State Agency', 'public_state'),
+        ('County / County Agency', 'public_local'),
+        ('County / County Agency - Parks', 'public_local'),
+        ('City / City Agency', 'public_local'),
+        ('Special District / Water District', 'public_level_not_stated'),
+        ('Special District / Recreation/Parks District', 'public_level_not_stated'),
+        ('Joint / Joint Powers Authority', 'public_level_not_stated'),
+        ('Non Profit / Non Profit - Land Trust', 'nonprofit_conservation'),
+        ('Non Profit / Non Profit - Conservation', 'nonprofit_conservation'),
+        ('Non Profit / Non Profit - Education', 'nonprofit_other'),
+        ('Non Profit / Non Profit - Other', 'nonprofit_other'),
+        # For the maintainer: level and type disagree.
+        ('Non Profit / Non Profit - Cemetery District', 'not_classified'),
+        ('Private / Non Profit - Other', 'not_classified'),
+        ('Home Owners Association / Home Owners Association', 'not_classified'),
+        ('Tribal / Other', 'not_classified'),
+        ('Private / Commercial', 'not_classified'),
+    ],
+)
+def test_california_cpad_codes(value, expected):
+    assert _classify_on_layer('US-CA-SU', [value]) == [expected]
+
+
+@pytest.mark.parametrize(
+    ('value', 'expected'),
+    [
+        ('Federal', 'public_federal'),
+        ('State', 'public_state'),
+        ('County', 'public_local'),
+        ('Municipal', 'public_local'),
+        # No definition states it is above the county (ruling M34
+        # states): public, level not stated.
+        ('Regional', 'public_level_not_stated'),
+        ('Nonprofit', 'nonprofit_conservation'),
+        ('Private', 'not_classified'),
+    ],
+)
+def test_new_jersey_green_acres_codes(value, expected):
+    assert _classify_on_layer('US-NJ-CU', [value]) == [expected]
+
+
+@pytest.mark.parametrize('admin_id', sorted(_STATE_LAYERS))
+def test_state_layers_decide_nothing_below_half_the_lot(admin_id):
+    value = 'State / State Agency' if admin_id.startswith('US-CA') else 'State'
+    assert _classify_on_layer(admin_id, [value], share=0.4) == ['not_classified']
+
+
+def test_a_state_layer_is_not_read_in_another_state():
+    # Rhode Island and Pennsylvania layers were not built (terms).
+    for admin_id in ('US-RI-PR', 'US-PA-CU', 'US-WI-DA'):
+        specs = _parcel_area_specs(admin_id)
+        assert specs == _parcel_area_specs('US-WI-DA')
+        assert all(s.get('share_column') is None for s in specs)
