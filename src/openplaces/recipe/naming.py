@@ -241,7 +241,7 @@ def attribute_of(column: str) -> str:
     """Return the registry attribute *column* is a form of.
 
     The one column reader of the curate steps that keep or drop columns
-    by the registry (`keep_registered_columns`, `drop_personal_columns`),
+    by the registry (`drop_unregistered_columns`, `drop_personal_columns`),
     of the delivery's personal-column test and of the column reports in
     `flow`. A storage key the save layer writes
     (`openplaces.core.constants.STORAGE_KEYS`: `geometry`, `_join_id`,

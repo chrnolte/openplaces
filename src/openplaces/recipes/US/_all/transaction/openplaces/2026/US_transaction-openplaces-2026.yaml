@@ -263,60 +263,30 @@ pipeline:
   # Nothing personal leaves the build. A recorder's table names the
   # parties to every deed, and Wisconsin's RETR is ingested with all 78
   # of its raw columns, among them the names and addresses of grantor,
-  # grantee, their agents, the preparer and the tax-bill recipient. An
+  # grantee, their agents, the preparer and the tax-bill recipient. The
+  # same two column steps as every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33). Personal
+  # attributes (owner, grantor, grantee) leave unless the person running
+  # this chose to keep them on their own installation (`python -m
+  # openplaces.config --keep-personal-columns true`), e.g. to tell a
+  # sale within a family from one at arm's length in a state whose
+  # records state no relationship. No recipe can make that choice, and
+  # a delivery withholds these columns whatever it was. Then an
   # allow-list, since no list of names to drop could be complete: a
-  # column stays if the attribute registry knows it, or if it is named
-  # under `keep` (non-personal source columns the registry has no row
-  # for yet). Registered personal attributes (owner, grantor, grantee)
-  # are dropped too, unless the person running this chose to keep them
-  # on their own installation (`python -m openplaces.config
-  # --keep-personal-columns true`), e.g. to tell a sale within a family
-  # from one at arm's length in a state whose records state no
-  # relationship. No recipe can make that choice, which is why none is
-  # made here; and a delivery withholds these columns whatever it was.
-  - step: keep_registered_columns
-    keep:
-      - _join_id
-      - source
-      - admin3_id
-      # Which vintage each at-sale value came from, and how it was
-      # reached: exact, a neighboring year, or not at all.
-      - property_match_type
-      - at_sale_tax_year
-      - at_sale_year_built
-      - at_sale_living_area_sqft
-      - at_sale_land_area_sqft
-      - at_sale_market_value
-      - at_sale_land_value
-      - at_sale_n_dwellings
-      - at_sale_n_buildings
-      # Their provenance: the roll's own year, or a neighboring year's
-      # roll marked imputed (a state patch's `source_token`). A delivery
-      # adds the sidecar of each shared column by itself.
-      - at_sale_year_built_source
-      - at_sale_living_area_sqft_source
-      - at_sale_land_area_sqft_source
-      - at_sale_market_value_source
-      - at_sale_land_value_source
-      - at_sale_n_dwellings_source
-      - at_sale_n_buildings_source
-      - n_records_per_key
-      - parcel_id_alnum
-      # Florida SDF
-      - tax_use_subgroup
-      - value_group
-      - tax_market_area
-      - submission_id
-      - parcel_id_admin2_2
-      # Wisconsin RETR
-      - conveyance_date
-      - property_type
-      - property_use_type
-      - n_units
-      - estimated_value
-      - transfer_fee
+  # column stays only if the attribute registry knows it. The at-sale
+  # values and their provenance, Florida's SDF codes and Wisconsin's
+  # RETR fields stay through their registry rows.
+  - step: drop_personal_columns
+  - step: drop_unregistered_columns
 
   - step: order_columns
+    drop:
+      # Join keys of ingest and harmonize, read by nothing once the
+      # sales are linked: the format-agnostic parcel id
+      # (geo.ids.add_parcel_id_alnum) and Florida's second parcel id
+      # (SDF MP_ID), both registered since ingest writes them.
+      - parcel_id_alnum
+      - parcel_id_admin2_2
 
 # What a delivery of this recipe carries, and to whom.
 #

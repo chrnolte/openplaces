@@ -481,18 +481,19 @@ def test_a_dropped_column_is_not_written_and_says_where_it_leaves():
     assert not [found for found in later if found[3] == 'order_columns']
 
 
-def test_keep_registered_columns_drops_by_its_rule():
+def test_drop_unregistered_columns_drops_by_its_rule():
     # The allow-list's removals are stated as a rule over the
     # registry: an unregistered header leaves, a registered attribute
-    # and a column the recipe keeps by name stay.
+    # and a form of one stay.
     property_curate = 'US_property-openplaces-2026'
     uses = [use for use in lineage.all_steps() if use.recipe_id == property_curate]
-    (keep,) = [use for use in uses if use.step == 'keep_registered_columns']
-    assert keep.declared and not keep.writes
-    assert [name for name, _ in keep.drop_rules] == ['unregistered or withheld']
-    assert lineage.droppers('fabricated_raw_header', [keep]) == [keep]
-    assert lineage.droppers('year_built', [keep]) == []
-    assert lineage.droppers('construction_class', [keep]) == []
+    (drop,) = [use for use in uses if use.step == 'drop_unregistered_columns']
+    assert drop.declared and not drop.writes
+    assert [name for name, _ in drop.drop_rules] == ['unregistered']
+    assert lineage.droppers('fabricated_raw_header', [drop]) == [drop]
+    assert lineage.droppers('year_built', [drop]) == []
+    assert lineage.droppers('construction_class', [drop]) == []
+    assert lineage.droppers('year_built_source', [drop]) == []
 
 
 def test_droppers_match_names_patterns_and_rules():

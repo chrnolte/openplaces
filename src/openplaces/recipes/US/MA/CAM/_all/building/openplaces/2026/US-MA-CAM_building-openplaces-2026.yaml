@@ -20,7 +20,9 @@ entity:
 
 patches: US_building-openplaces-2026
 pipeline_patch:
-  - insert_before: round_to_integers
+  # An infer step: last before the format phase, which opens with the
+  # two column steps every curate recipe runs.
+  - insert_before: drop_personal_columns
     step:
       step: apply_reviewed_corrections
       corrections_id: US-MA-CAM_building-openplaces-2026_reviewed-corrections

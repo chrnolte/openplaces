@@ -97,15 +97,14 @@ pipeline:
     organizations: US_parcel-openplaces-2026_party-type-organizations
 
   # The spine carries every column its sources mapped, owner names
-  # among them. This keeps registered attributes only and drops
-  # personal ones, as the transaction curate does; see that recipe for
-  # the per-user setting that can keep them on one installation.
-  - step: keep_registered_columns
-    keep:
-      - source
-      # Florida's class codes, kept beside the translation as evidence
-      # (the registry has no row for them yet).
-      - construction_class
-      - structure_quality_code
+  # among them. The same two column steps as every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33): personal
+  # columns leave unless the person running this chose to keep them on
+  # their installation (`python -m openplaces.config
+  # --keep-personal-columns true`), then every column the registry does
+  # not know. Florida's construction_class and structure_quality_code
+  # stay as evidence beside the translation: they have registry rows.
+  - step: drop_personal_columns
+  - step: drop_unregistered_columns
 
   - step: order_columns

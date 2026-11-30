@@ -24,6 +24,7 @@ from openplaces.io.harmonizer.attributes.point import (
 )
 from openplaces.io.harmonizer.attributes.polygon import (
     _attribute_polygon_reference,
+    linked_ids_column,
 )
 from openplaces.io.steps import RECIPE_ARGUMENT
 from openplaces.recipe import (
@@ -266,7 +267,10 @@ def _polygon_writes(source: dict) -> list[str]:
             return column
         return f'{column}{suffix}'
 
-    names = [f'{label}_id_all', f'overlap_fraction{suffix}']
+    names = [
+        linked_ids_column(source['entity_type'], label),
+        f'overlap_fraction{suffix}',
+    ]
     if source['entity_type'] == 'parcel':
         names += [named('parcel_id'), f'area_intersection_m2{suffix}']
     names += [f'{c}{suffix}' for c in columns if c in APPORTIONED_VALUE_COLUMNS]

@@ -25,6 +25,30 @@ from openplaces.recipe import resolve_attribute_name
 from openplaces.table import join_distinct_text, reduce_groups
 
 
+def linked_ids_column(entity_type: str | None, label: str) -> str:
+    """Name of the column listing every reference id a spine row links to.
+
+    An id column is the entity's `_id` followed by the source's suffix
+    (`building_id_nsi`), so the list of every linked FEMA footprint is
+    `footprint_id_fema_all` and the shared column reader resolves it
+    through `_all` and the provenance suffix. A parcel reference, whose
+    label is the entity alone, gives `parcel_id_all`. Renamed from
+    `{label}_id_all` (`footprint_fema_id_all`) on 2026-11-29
+    (plans/same-column-steps-for-every-entity.md, group G).
+
+    Parameters
+    ----------
+    entity_type : str or None
+        The reference's entity type (`footprint`).
+    label : str
+        The reference's provenance label, its suffix without the
+        leading underscore (`footprint_fema`, `parcel`).
+    """
+    if entity_type and label.startswith(entity_type):
+        return f'{entity_type}_id{label[len(entity_type) :]}_all'
+    return f'{label}_id_all'
+
+
 def _attribute_polygon_reference(
     state: HarmonizeState,
     crosswalk_key: str,
@@ -183,7 +207,7 @@ def _attribute_polygon_reference(
     # The shared reducer on array slices: a pandas Series per spine row
     # cost a third of the step on a county of 300,000 buildings.
     linked = footprint_ref_attrs.reset_index()
-    spine[f'{ref_label}_id_all'] = reduce_groups(
+    spine[linked_ids_column(entity_type, ref_label)] = reduce_groups(
         linked['parcel_id'], linked[spine_id_col], join_distinct_text
     ).reindex(spine.index)
 

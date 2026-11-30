@@ -15,7 +15,7 @@ from openplaces.core.constants import STORAGE_KEYS
 from openplaces.io.curator import CurateState, _register
 from openplaces.io.curator.provenance import SOURCE_SUFFIX
 from openplaces.io.steps import DropRule
-from openplaces.recipe import attribute_of, resolve_attribute_name
+from openplaces.recipe import attribute_of, is_known_column, resolve_attribute_name
 from openplaces.recipe import provenance_suffixes as _provenance_suffixes
 from openplaces.recipe import split_provenance_suffix as _split_source
 
@@ -60,49 +60,25 @@ def add_empty_columns(state: CurateState, columns: list[str]) -> CurateState:
     return state
 
 
-def _withheld_columns(columns, exclude=None, keep=None) -> list:
-    """The columns `keep_registered_columns` removes, in their order.
+def unregistered_columns(columns) -> list:
+    """The columns `drop_unregistered_columns` removes, in their order.
 
-    The one statement of the step's rule: the step removes what this
-    returns, and its `drops` declaration asks the same question.
+    Every column the shared reader (`openplaces.recipe.is_known_column`)
+    does not know: neither a storage key nor a form of a registered
+    attribute. The one statement of the step's rule: the step removes
+    what this returns, its `drops` declaration asks the same question,
+    and the curator refuses to save a table holding one.
     """
-    from openplaces.config import get_keep_personal_columns
-    from openplaces.core.attribute_registry import (
-        is_personal_attribute,
-        load_registry,
-    )
-
-    registered = set(load_registry().index)
-    excluded = set(exclude or [])
-    kept = set(keep or [])
-    keep_personal = get_keep_personal_columns()
-    dropped = []
-    for col in columns:
-        if col in STORAGE_KEYS:
-            continue
-        attr = attribute_of(col)
-        # Before the keep list: a recipe key cannot keep a personal
-        # column the installation did not choose to keep.
-        if is_personal_attribute(attr) and not keep_personal:
-            dropped.append(col)
-            continue
-        if col in kept:
-            continue
-        # The base keeps the `_source` of a registered name, so an
-        # excluded `x_source` row drops only itself.
-        base = col if col in registered else col.removesuffix(SOURCE_SUFFIX)
-        if attr not in registered or attr in excluded or base in excluded:
-            dropped.append(col)
-    return dropped
+    return [col for col in columns if not is_known_column(col)]
 
 
-def _personal_columns(columns) -> list:
+def personal_columns(columns) -> list:
     """The columns `drop_personal_columns` removes, in their order.
 
-    Personal attributes and their sidecars and suffixed forms, read the
-    way `keep_registered_columns` reads them, or none at all where this
-    installation chose to keep them. Unregistered columns are never
-    among them unless their name is personal (`grantor_address`).
+    Personal attributes and their sidecars and suffixed forms, as the
+    shared reader (`openplaces.recipe.attribute_of`) reads them, or none
+    at all where this installation chose to keep them. An unregistered
+    column is among them where its name is personal (`grantor_address`).
     """
     from openplaces.config import get_keep_personal_columns
     from openplaces.core.attribute_registry import is_personal_attribute
@@ -120,7 +96,7 @@ def _personal_columns(columns) -> list:
 #: the installation's setting. Stated as a test, like the rule below.
 PERSONAL_BY_SETTING = DropRule(
     'personal, by the installation setting',
-    lambda column, args: bool(_personal_columns([column])),
+    lambda column, args: bool(personal_columns([column])),
 )
 
 
@@ -128,13 +104,10 @@ PERSONAL_BY_SETTING = DropRule(
 def drop_personal_columns(state: CurateState) -> CurateState:
     """Drop personal columns unless this installation chose to keep them.
 
-    The personal-column rule of `keep_registered_columns` without its
-    allow-list, for a curated entity that keeps unregistered columns on
-    purpose. The parcel curate is one: about 38 of its columns on a
-    Florida county (an admin unit id, the source's original address and
-    city, a parcel number form, per-area ratios, placeslab predictors
-    merged under their own names) have no registry row yet, and the
-    allow-list would drop them with the owner names.
+    Every curate recipe runs it first in its format phase, before
+    `drop_unregistered_columns`, so its count is reported on its own;
+    the curator refuses to save a personal column on an installation
+    that did not keep them (`Curator`, at save).
 
     A personal attribute
     (`openplaces.core.attribute_registry.is_personal_attribute`: the
@@ -148,77 +121,57 @@ def drop_personal_columns(state: CurateState) -> CurateState:
     delivery withholds them whatever the setting.
     """
     curated = state.curated
-    dropped = _personal_columns(curated.columns)
+    dropped = personal_columns(curated.columns)
     state.curated = curated.drop(columns=dropped)
     if state.verbose:
         print(f'  drop_personal_columns: dropped {len(dropped)} column(s)')
     return state
 
 
-#: The columns `keep_registered_columns` removes: every one the
-#: registry does not know, plus excluded and personal ones. Stated as
-#: a test, since no list of names or patterns can state a complement.
-UNREGISTERED_OR_WITHHELD = DropRule(
-    'unregistered or withheld',
-    lambda column, args: bool(
-        _withheld_columns([column], args.get('exclude'), args.get('keep'))
-    ),
+#: The columns `drop_unregistered_columns` removes: every one the
+#: registry does not know. Stated as a test, since no list of names or
+#: patterns can state a complement.
+UNREGISTERED = DropRule(
+    'unregistered',
+    lambda column, args: bool(unregistered_columns([column])),
 )
 
 
-@_register('keep_registered_columns', phase='format', drops=UNREGISTERED_OR_WITHHELD)
-def keep_registered_columns(
-    state: CurateState,
-    exclude: list[str] | None = None,
-    keep: list[str] | None = None,
-) -> CurateState:
-    """Keep only columns the attribute registry knows, minus *exclude*.
+@_register(
+    'drop_unregistered_columns',
+    phase='format',
+    drops=UNREGISTERED,
+    deprecated=('keep_registered_columns',),
+)
+def drop_unregistered_columns(state: CurateState) -> CurateState:
+    """Drop every column the attribute registry does not know.
 
-    An allow-list, for a curated entity whose sources carry columns that
-    must not leave the build. A recorder's table names the parties to
-    each deed (grantor, grantee, their mailing addresses), and a source
+    An allow-list, the same on every entity. A recorder's table names
+    the parties to each deed and their mailing addresses, and a source
     ingested with `keep_unnamed_columns` brings every raw column along
     under the source's own header, where no deny-list of names can be
     complete. So the rule runs the other way: a column stays only if
     the attribute `openplaces.recipe.attribute_of` reads it as (itself,
     or the name left after a trailing `_source`, a modifier such as
     `_per_area`, a provenance suffix or a qualifier such as a radius is
-    removed) is registered, and is not named in *exclude*. The storage
-    keys the save layer writes (`geometry`, `_join_id`, `bbox`) always
-    stay.
-    The registry lists personal attributes because ingest needs their
-    types, which is why being registered is necessary and not enough.
+    removed) is registered. The storage keys the save layer writes
+    (`geometry`, `_join_id`, `bbox`) always stay. A recipe that needs a
+    column the registry lacks adds a registry row for it; a registered
+    column a recipe does not want leaves through `order_columns`'
+    `drop` list.
 
-    Personal attributes
-    (`openplaces.core.attribute_registry.is_personal_attribute`: owner,
-    grantor and grantee columns, except the categories named in
-    `NON_PERSONAL_OWNER_ATTRIBUTES` such as `owner_type`, which hold no
-    name and stay like any registered column) are dropped unless this
-    installation chose to keep them, `python -m openplaces.config
-    --keep-personal-columns true`. A research installation may need the
-    parties' names to tell a sale within a family from one at arm's
-    length where the source states no relationship. That choice is a
-    user's, stored in their own config, so a recipe cannot make it for
-    them; and it reaches curated tables only, because a delivery
-    withholds personal columns whatever it says. Unregistered columns
-    are dropped either way: a raw source header is not something the
-    choice was made about.
-
-    Parameters
-    ----------
-    exclude : list of str, optional
-        Registered attributes to drop whatever the installation chose,
-        suffixed forms included (`owner_name` also drops
-        `owner_name_parcel`).
-    keep : list of str, optional
-        Unregistered columns to keep. A personal column named here is
-        still dropped unless the installation keeps personal columns.
+    Personal columns are not this step's concern: the registry lists
+    owner, grantor and grantee attributes because ingest needs their
+    types, and `drop_personal_columns`, which every curate recipe runs
+    just before this step, decides them by the installation's setting.
+    Renamed from `keep_registered_columns` on 2026-11-29, when it lost
+    its personal test, its `exclude` and its `keep` parameters.
     """
     curated = state.curated
-    dropped = _withheld_columns(curated.columns, exclude, keep)
+    dropped = unregistered_columns(curated.columns)
     state.curated = curated.drop(columns=dropped)
     if state.verbose:
-        print(f'  keep_registered_columns: dropped {len(dropped)} column(s)')
+        print(f'  drop_unregistered_columns: dropped {len(dropped)} column(s)')
     return state
 
 
