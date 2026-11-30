@@ -6,6 +6,7 @@ name), and `get_attributes` must scope by entity type while always including the
 shared (blank entity_type) rows.
 """
 
+import csv
 import re
 
 import pytest
@@ -206,3 +207,73 @@ def test_out_of_vocabulary_values_fail_loudly(values):
 
 def test_valid_values_pass():
     validate_registry(_registry_with(need='P-01;PR-06;S-18'))
+
+
+def test_every_registry_row_has_every_cell_of_the_header():
+    # pandas pads a short row with missing values silently, so a row
+    # one cell short (a merge once left some) shifts nothing visible
+    # and still loads; the raw CSV is read here instead.
+    with _REGISTRY_PATH.open(encoding='utf-8', newline='') as handle:
+        rows = list(csv.reader(handle))
+    width = len(rows[0])
+    short = [row[0] for row in rows[1:] if len(row) != width]
+    assert not short, short
+
+
+#: Rows added by plans/same-column-steps-for-every-entity.md (groups B,
+#: E and F): columns curate recipes kept by a `keep` list or wrote
+#: without a registry row, with their dtype. `land_use_review` (an
+#: internal flag, dropped in step 2) and `land_use_class_conflict` (a
+#: form of land_use_class) have no row (maintainer, 2026-11-29).
+SAME_COLUMN_STEPS_ROWS = {
+    'building_id': 'string',
+    'footprint_id': 'string',
+    'property_id': 'string',
+    'transaction_id': 'string',
+    'admin3_id': 'string',
+    'admin4_id': 'string',
+    'n_footprints_fema_per_parcel': 'float',
+    'n_parcels_per_footprint_fema': 'float',
+    'n_records_per_key': 'float',
+    'parcel_id_alnum': 'string',
+    'property_match_type': 'categorical',
+    'at_sale_tax_year': 'float',
+    'at_sale_year_built': 'float',
+    'at_sale_living_area_sqft': 'float',
+    'at_sale_land_area_sqft': 'float',
+    'at_sale_market_value': 'float',
+    'at_sale_land_value': 'float',
+    'at_sale_n_dwellings': 'float',
+    'at_sale_n_buildings': 'float',
+    'construction_class': 'categorical',
+    'structure_quality_code': 'categorical',
+    'parcel_id_admin2_2': 'string',
+    'tax_use_subgroup': 'categorical',
+    'value_group': 'categorical',
+    'tax_market_area': 'categorical',
+    'submission_id': 'string',
+    'conveyance_date': 'datetime',
+    'estimated_value': 'float',
+    'n_units': 'float',
+    'property_type': 'categorical',
+    'property_use_type': 'categorical',
+    'transfer_fee': 'float',
+}
+
+
+def test_same_column_steps_rows_load_with_their_dtypes_and_units():
+    reg = load_registry()
+    assert len(SAME_COLUMN_STEPS_ROWS) == 32
+    for name in ('land_use_review', 'land_use_class_conflict'):
+        assert name not in reg.index, name
+    # The dtypes the ingest check and the casts read (diagnostics,
+    # cast_categoricals, the datetime transform).
+    known_types = {'string', 'float', 'int', 'categorical', 'bool', 'datetime'}
+    for name, data_type in SAME_COLUMN_STEPS_ROWS.items():
+        assert name in reg.index, name
+        row = reg.loc[name]
+        assert row['data_type'] == data_type, name
+        assert data_type in known_types, name
+        assert isinstance(row['description'], str) and row['description'], name
+        if data_type in ('float', 'int'):
+            assert isinstance(row['unit'], str) and row['unit'], name

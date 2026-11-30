@@ -144,6 +144,13 @@ ALL_VERSIONS_ENTITY_TYPES = ('transaction',)
 # it; the export-time slicing leaves such rows alone.
 ENVELOPE_ID_COLUMN = 'envelope_id'
 
+# Columns the save layer writes beside the data: the split layout's join
+# key and the covering bounding box. They mean nothing outside the file
+# that carries them, so no registry row describes them and the column
+# reader (`recipe.attribute_of`) exempts them, as it does the geometry.
+INTERNAL_COLUMNS = ('_join_id', 'bbox')
+STORAGE_KEYS = ('geometry', *INTERNAL_COLUMNS)
+
 
 # FILE HANDLING
 

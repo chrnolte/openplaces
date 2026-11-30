@@ -185,6 +185,37 @@ def test_an_installation_may_keep_personal_columns_but_never_raw_headers(
     assert list(out.columns) == ['price', 'owner_name_parcel']
 
 
+def test_a_keep_list_cannot_keep_a_personal_column(monkeypatch):
+    # The keep list once skipped the personal test, so a recipe key
+    # could keep an owner's name on an installation that chose not to.
+    from openplaces.io.curator.formatters import keep_registered_columns
+
+    df = pd.DataFrame(
+        {
+            'price': [1.0],
+            'owner_name': ['Fabricated Owner'],
+            'grantee_fabricated_field': ['Fabricated Buyer'],
+            'fabricated_unregistered_field': ['x'],
+        }
+    )
+    keep = ['owner_name', 'grantee_fabricated_field', 'fabricated_unregistered_field']
+    _set_keep_personal(monkeypatch, False)
+    out = keep_registered_columns(_state(df.copy()), keep=keep).curated
+    assert list(out.columns) == ['price', 'fabricated_unregistered_field']
+    _set_keep_personal(monkeypatch, True)
+    out = keep_registered_columns(_state(df.copy()), keep=keep).curated
+    assert list(out.columns) == list(df.columns)
+
+
+def test_storage_keys_stay_without_a_keep_list(monkeypatch):
+    from openplaces.io.curator.formatters import keep_registered_columns
+
+    _set_keep_personal(monkeypatch, False)
+    df = pd.DataFrame({'price': [1.0], '_join_id': ['x'], 'bbox': ['b']})
+    out = keep_registered_columns(_state(df)).curated
+    assert list(out.columns) == ['price', '_join_id', 'bbox']
+
+
 def test_no_recipe_setting_turns_personal_columns_on():
     import inspect
 

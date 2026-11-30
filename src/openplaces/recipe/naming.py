@@ -193,6 +193,132 @@ def resolve_attribute_name(column: str) -> str:
     return split_provenance_suffix(column)[0]
 
 
+#: A trailing `_source`: the provenance sidecar of the column before it
+#: (`year_built_source`), or, after a provenance suffix is removed, a
+#: source's own statement of where a value came from
+#: (`year_built_source_footprint_ncdps`).
+SOURCE_SIDECAR_SUFFIX = '_source'
+
+#: Forms of a registered attribute that keep what it measures and change
+#: how a row states it: every distinct value where a row links to
+#: several records (`_all`), the value divided by the row's area
+#: (`_per_area`), the value before reconciliation replaced it
+#: (`_original`), and the summary of where sources disagree on it
+#: (`_conflict`). `order_columns`, `flow.core_schema` and
+#: `flow.delivery_columns` read the same forms.
+COLUMN_MODIFIERS = ('_all', '_per_area', '_original', '_conflict')
+
+#: One qualifier of a registered attribute that the registry text
+#: treats as a parameter ("within a radius", "given year"): a radius
+#: (`_500m`), a vintage (`_2016`), a census geography (`_block_group`,
+#: `_tract`) or a distance decay (`_exp_c4`). Read from the end, one at
+#: a time, so `_block_group_2012_2016` is three qualifiers.
+QUALIFIER_PATTERN = re.compile(r'_(\d+m|\d{4}|block_group|tract|exp_c\d+)$')
+
+
+def _strip_one_form(name: str) -> str | None:
+    """*name* with its last form marker removed, or None if it has none.
+
+    Tried in a fixed order: a `_source` sidecar, a modifier, a
+    provenance suffix, a qualifier. The first that applies is removed,
+    and only that one.
+    """
+    if name.endswith(SOURCE_SIDECAR_SUFFIX) and name != SOURCE_SIDECAR_SUFFIX:
+        return name[: -len(SOURCE_SIDECAR_SUFFIX)]
+    for modifier in COLUMN_MODIFIERS:
+        if name.endswith(modifier) and name != modifier:
+            return name[: -len(modifier)]
+    base, source = split_provenance_suffix(name)
+    if source is not None and base:
+        return base
+    match = QUALIFIER_PATTERN.search(name)
+    if match and match.start() > 0:
+        return name[: match.start()]
+    return None
+
+
+def attribute_of(column: str) -> str:
+    """Return the registry attribute *column* is a form of.
+
+    The one column reader of the curate steps that keep or drop columns
+    by the registry (`keep_registered_columns`, `drop_personal_columns`),
+    of the delivery's personal-column test and of the column reports in
+    `flow`. A storage key the save layer writes
+    (`openplaces.core.constants.STORAGE_KEYS`: `geometry`, `_join_id`,
+    `bbox`) is returned as it is; callers exempt those before asking.
+
+    A registered name is its own attribute, so an exact row always wins
+    (`n_footprints_fema_per_parcel` has one because suffix stripping
+    would read it wrongly). Otherwise one form marker at a time is
+    removed from the end, and the first registered name reached is the
+    attribute. At each step the markers are tried in this order:
+
+    1. a `_source` sidecar (`year_built_source`);
+    2. a modifier in `COLUMN_MODIFIERS` (`improvement_value_per_area`,
+       `group_building_nsi_all`, `address_original`);
+    3. a provenance suffix (`structure_value_building_nsi`,
+       `year_built_source_footprint_ncdps`);
+    4. a qualifier matching `QUALIFIER_PATTERN`
+       (`building_footprint_share_500m`,
+       `household_income_median_block_group_2012_2016`).
+
+    The modifiers and qualifiers are a closed grammar rather than one
+    registry row per form: a row per radius or vintage would repeat the
+    base attribute's description, unit and dtype for every new radius,
+    and the registry already states radius and year as parameters of
+    the base. A qualifier is read only off an unregistered name, so a
+    registered name ending in a year or a radius keeps its own row.
+
+    Parameters
+    ----------
+    column : str
+        A column name as a curated table carries it.
+
+    Returns
+    -------
+    str
+        The registered attribute. Where no marker leads to one, the
+        name left after removing a trailing `_source` and a provenance
+        suffix, as `resolve_attribute_name` reads it; that name is not
+        in the registry, and the personal-column test reads it by its
+        prefix (`grantor_address`).
+    """
+    from openplaces.core.attribute_registry import load_registry
+    from openplaces.core.constants import STORAGE_KEYS
+
+    registered = load_registry().index
+    if column in registered or column in STORAGE_KEYS:
+        return column
+    name = column
+    while name:
+        if name in registered:
+            return name
+        stripped = _strip_one_form(name)
+        if stripped is None:
+            break
+        name = stripped
+    return resolve_attribute_name(column.removesuffix(SOURCE_SIDECAR_SUFFIX))
+
+
+def is_known_column(column: str) -> bool:
+    """Return whether the registry knows *column*, or it is a storage key.
+
+    True for a storage key (`openplaces.core.constants.STORAGE_KEYS`)
+    and for a column whose `attribute_of` is registered.
+
+    Parameters
+    ----------
+    column : str
+        A column name as a curated table carries it.
+    """
+    from openplaces.core.attribute_registry import load_registry
+    from openplaces.core.constants import STORAGE_KEYS
+
+    if column in STORAGE_KEYS:
+        return True
+    return attribute_of(column) in load_registry().index
+
+
 def source_id_from_recipe_id(recipe_id: str) -> str:
     """Extract the source id from a recipe id.
 

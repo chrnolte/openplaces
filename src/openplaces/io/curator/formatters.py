@@ -11,11 +11,12 @@ import re
 import numpy as np
 import pandas as pd
 
+from openplaces.core.constants import STORAGE_KEYS
 from openplaces.io.curator import CurateState, _register
 from openplaces.io.curator.provenance import SOURCE_SUFFIX
 from openplaces.io.steps import DropRule
+from openplaces.recipe import attribute_of, resolve_attribute_name
 from openplaces.recipe import provenance_suffixes as _provenance_suffixes
-from openplaces.recipe import resolve_attribute_name
 from openplaces.recipe import split_provenance_suffix as _split_source
 
 
@@ -77,24 +78,22 @@ def _withheld_columns(columns, exclude=None, keep=None) -> list:
     keep_personal = get_keep_personal_columns()
     dropped = []
     for col in columns:
-        if col == 'geometry' or col in kept:
+        if col in STORAGE_KEYS:
             continue
-        base, attr = _attribute_of(col, registered)
-        personal = is_personal_attribute(attr) and not keep_personal
-        if attr not in registered or attr in excluded or base in excluded or personal:
+        attr = attribute_of(col)
+        # Before the keep list: a recipe key cannot keep a personal
+        # column the installation did not choose to keep.
+        if is_personal_attribute(attr) and not keep_personal:
+            dropped.append(col)
+            continue
+        if col in kept:
+            continue
+        # The base keeps the `_source` of a registered name, so an
+        # excluded `x_source` row drops only itself.
+        base = col if col in registered else col.removesuffix(SOURCE_SUFFIX)
+        if attr not in registered or attr in excluded or base in excluded:
             dropped.append(col)
     return dropped
-
-
-def _attribute_of(column, registered) -> tuple[str, str]:
-    """A column's base (a trailing `_source` removed) and its attribute.
-
-    The base keeps the `_source` of a registered name; the attribute is
-    the base with any provenance suffix resolved (`owner_name_parcel`
-    reads `owner_name`).
-    """
-    base = column.removesuffix(SOURCE_SUFFIX) if column not in registered else column
-    return base, resolve_attribute_name(base)
 
 
 def _personal_columns(columns) -> list:
@@ -106,19 +105,14 @@ def _personal_columns(columns) -> list:
     among them unless their name is personal (`grantor_address`).
     """
     from openplaces.config import get_keep_personal_columns
-    from openplaces.core.attribute_registry import (
-        is_personal_attribute,
-        load_registry,
-    )
+    from openplaces.core.attribute_registry import is_personal_attribute
 
     if get_keep_personal_columns():
         return []
-    registered = set(load_registry().index)
     return [
         col
         for col in columns
-        if col != 'geometry'
-        and is_personal_attribute(_attribute_of(col, registered)[1])
+        if col not in STORAGE_KEYS and is_personal_attribute(attribute_of(col))
     ]
 
 
@@ -185,9 +179,13 @@ def keep_registered_columns(
     each deed (grantor, grantee, their mailing addresses), and a source
     ingested with `keep_unnamed_columns` brings every raw column along
     under the source's own header, where no deny-list of names can be
-    complete. So the rule runs the other way: a column stays only if it,
-    or the attribute left after stripping a provenance suffix or a
-    trailing `_source`, is registered, and is not named in *exclude*.
+    complete. So the rule runs the other way: a column stays only if
+    the attribute `openplaces.recipe.attribute_of` reads it as (itself,
+    or the name left after a trailing `_source`, a modifier such as
+    `_per_area`, a provenance suffix or a qualifier such as a radius is
+    removed) is registered, and is not named in *exclude*. The storage
+    keys the save layer writes (`geometry`, `_join_id`, `bbox`) always
+    stay.
     The registry lists personal attributes because ingest needs their
     types, which is why being registered is necessary and not enough.
 
@@ -213,7 +211,8 @@ def keep_registered_columns(
         suffixed forms included (`owner_name` also drops
         `owner_name_parcel`).
     keep : list of str, optional
-        Unregistered columns to keep (an internal join id).
+        Unregistered columns to keep. A personal column named here is
+        still dropped unless the installation keeps personal columns.
     """
     curated = state.curated
     dropped = _withheld_columns(curated.columns, exclude, keep)

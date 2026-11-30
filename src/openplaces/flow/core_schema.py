@@ -152,23 +152,21 @@ def observed_columns(admin_id: str, spines: list[str]) -> list[dict]:
 
 
 def _column_kind(column: str, attribute) -> str:
-    """'registered', 'key' (an id or the join index), 'sidecar' (a
-    provenance or conflict column of a registered attribute) or
-    'unregistered'."""
+    """'registered', 'key' (an id or a storage key), 'sidecar' (another
+    form of a registered attribute, as `openplaces.recipe.attribute_of`
+    reads it: a provenance or conflict column, a per-area ratio, a
+    radius) or 'unregistered'."""
+    from openplaces.core.constants import STORAGE_KEYS
+    from openplaces.recipe import attribute_of
+
     if attribute is not None and not pd.isna(attribute):
         return 'registered'
     # An id column with or without a provenance suffix (footprint_id,
-    # building_id_nsi, parcel_id_local_all), the join index, the geometry.
-    if column in ('_join_id', 'geometry') or re.search(r'(^|_)id(_|$)', column):
+    # building_id_nsi, parcel_id_local_all), a storage key.
+    if column in STORAGE_KEYS or re.search(r'(^|_)id(_|$)', column):
         return 'key'
-    registry = load_registry()
-    for suffix in ('_source', '_conflict', '_original'):
-        if column.endswith(suffix):
-            base = column[: -len(suffix)]
-            from openplaces.recipe import resolve_attribute_name
-
-            if base in registry.index or resolve_attribute_name(base) in registry.index:
-                return 'sidecar'
+    if attribute_of(column) in load_registry().index:
+        return 'sidecar'
     return 'unregistered'
 
 
