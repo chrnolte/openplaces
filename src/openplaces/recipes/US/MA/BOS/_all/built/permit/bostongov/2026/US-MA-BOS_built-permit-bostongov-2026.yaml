@@ -30,6 +30,20 @@
 # Agreement" page now redirects to the portal's Open and Protected Data
 # Policy.
 #
+# Use class. `occupancytype` is mapped to occupancy_description as
+# published, as scoring evidence for occupancy_type (plan
+# open-permit-sources-for-occupancy-scoring). The data dictionary
+# defines it as "Type of occupancy of the property": it describes the
+# property, not the permitted work, so every permit on a property
+# repeats it. Measured 2026-11-30 on US-MA-BOS (datastore counts):
+# 1-2FAM 235,581 rows, Comm 190,219, Multi 76,040, 1-3FAM 74,829,
+# Mixed 27,714, Other 23,744, 1-4FAM 20,685, 1Unit 5,702, VacLd 5,681,
+# 7More 4,373, 1-7FAM 1,977, 2unit to 7unit 3,309 together, case
+# variants (COMM, MIXED, 4Unit, 6Unit) 109, null 1,874. The lumped
+# values (1-2FAM, 1-3FAM, 1-4FAM, 1-7FAM) do not tell Single-Family
+# from Multi-Family; whether 1Unit is a condominium unit or a one-unit
+# building is not stated. Codes stay as published; no translation here.
+#
 # Left unmapped: `applicant` (a person or firm's name), `description`
 # and `comments` (free text that can name people), the fee and
 # valuation fields, `ward`, the coordinates (the parcel number places
@@ -38,7 +52,8 @@
 
 description: >-
   City of Boston approved building permits (2009 to present): permit
-  number, work type, issue date, status and the assessor's parcel number.
+  number, work type, issue date, status, occupancy type and the
+  assessor's parcel number.
 
 admin_id: US-MA-BOS
 
@@ -69,6 +84,7 @@ columns:
   permit_work_type: worktype
   permit_type: permittypedescr
   permit_status: status
+  occupancy_description: occupancytype
   permit_issue_date: issued_date
   permit_expiration_date: expiration_date
   property_id_assessor: parcel_id
