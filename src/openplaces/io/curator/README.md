@@ -468,7 +468,12 @@ zip`, not `(zipcodes)`). Every method, its phrase and its one-line
 definition are one list, `core.provenance.IMPUTATION_METHODS`
 (`describe_imputation_methods` returns label and definition for pages).
 `mark_imputed(route, method)` is the only writer of the word: it refuses a
-method outside the list and never writes the word alone. `is_imputed`,
+method outside the list and never writes the word alone. A bracket item
+that is not a source is a phrase of `core.bracket_phrases.BRACKET_PHRASES`
+(`peers by <columns>`, `via <entity>`, `open values only`, ...), each with
+its meaning (ruling M35, 2026-11-30): `mark_imputed` refuses any other
+`detail`, and `tests/core/test_bracket_phrases.py` checks every phrase the
+code and recipes write. Add a phrase there before a step writes it. `is_imputed`,
 `read_label` (methods, sources, lanes, open) and `is_carried_through`
 (`startswith('parcel')` for both forms) are the readers; never parse a
 label yourself. Labels of observed values are unchanged (`fldor`,
