@@ -46,6 +46,12 @@ class _TablePreprocessMixin:
         df : DataFrame or GeoDataFrame
             Raw data read from the source file.
         """
+        # `case_insensitive_headers`: a release that writes the same
+        # headers in another letter case reads under the spelling the
+        # recipe's `columns` uses, so every later step sees one name.
+        if self.recipe.get('case_insensitive_headers'):
+            df = self._align_header_case(df)
+
         # Rename columns
         if 'columns' in self.recipe:
             df = df.rename(columns={v: k for k, v in self.recipe['columns'].items()})
@@ -127,6 +133,8 @@ class _TablePreprocessMixin:
         # drops full-row duplicates; a list of column names dedupes on a subset.
         if self.recipe.get('drop_duplicates'):
             subset = self.recipe['drop_duplicates']
+            if subset is not True:
+                self._require_duplicate_subset(df, subset)
             df = df.drop_duplicates(subset=None if subset is True else subset)
             self._rows_after('drop_duplicates', df)
 
@@ -561,6 +569,73 @@ class _TablePreprocessMixin:
         df = self._add_parcel_id_local(df)
 
         return df
+
+    def _align_header_case(self, df):
+        """Rename source headers to the letter case the recipe names them in.
+
+        For `case_insensitive_headers: true`. One release of a source
+        can write its whole field list in another case (NC OneMap's
+        Pitt snapshot of 2022-03-04 is in upper case, the other
+        releases in lower case). A header the recipe's `columns` names
+        and the file lacks as written is taken from the one header that
+        equals it ignoring case, renamed to the recipe's spelling;
+        headers the recipe does not name keep theirs.
+
+        Raises
+        ------
+        ValueError
+            Two headers of the file differ only by case, so which one
+            the recipe means cannot be told.
+        """
+        by_lower: dict[str, list[str]] = {}
+        for column in map(str, df.columns):
+            by_lower.setdefault(column.lower(), []).append(column)
+        clashes = {k: v for k, v in by_lower.items() if len(v) > 1}
+        if clashes:
+            raise ValueError(
+                'case_insensitive_headers: the file has headers that differ '
+                f'only by letter case: {sorted(clashes.values())}'
+            )
+        renames = {}
+        for source in (self.recipe.get('columns') or {}).values():
+            if not isinstance(source, str) or source in df.columns:
+                continue
+            match = by_lower.get(source.lower())
+            if match:
+                renames[match[0]] = source
+        return df.rename(columns=renames) if renames else df
+
+    def _require_duplicate_subset(self, df, subset) -> None:
+        """Raise, naming the cause, where a `drop_duplicates` column is absent.
+
+        A subset column the frame lacks is almost always a mapped column
+        whose source header this file does not carry (a release that
+        spells or names a field otherwise). Pandas' own error names only
+        the subset column; this one also names the source headers of
+        `columns` the read did not find and the partition, so the
+        release and the header are known from the log. The subset is
+        never narrowed to what is present: a duplicate defined on fewer
+        columns drops rows the recipe did not mean to drop.
+        """
+        missing = [c for c in subset if c not in df.columns]
+        if not missing:
+            return
+        mapping = self.recipe.get('columns') or {}
+        absent_headers = {
+            target: source for target, source in mapping.items() if target in missing
+        }
+        partition = (getattr(self, 'download_partition', None) or {}).get(
+            'partition_id_to_download'
+        )
+        unit = (getattr(self, 'processing_chunk', None) or {}).get(
+            'admin_id_to_process'
+        )
+        raise ValueError(
+            f'drop_duplicates names {missing}, which this table lacks after '
+            f'column mapping (partition {partition!r}, unit {unit}). '
+            f'Source headers mapped to them and not found: {absent_headers}. '
+            f'Headers the file has: {sorted(map(str, df.columns))}'
+        )
 
     def _report_located_admin_ids(self, column, counts):
         """Report how location-derived admin ids compared with the recipe's.

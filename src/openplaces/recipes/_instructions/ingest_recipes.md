@@ -156,6 +156,12 @@ Additional layers are not checked.
   same one, and is left missing otherwise. Runs before the admin
   overlay, so a record is placed whole. Group by the source's own key
   only, never by location or by values rows happen to share.
+- `case_insensitive_headers: true` (default off): a header named under
+  `columns` that the file lacks as written is taken from the one header
+  equal to it ignoring letter case, renamed to the recipe's spelling
+  before anything else reads it. For a source whose releases write the
+  same fields in different case (one NC OneMap Pitt snapshot is all upper
+  case). Two headers of one file differing only by case raise.
 - `drop_columns:` — scratch columns a transformation produced and the output
   must not carry. Per table: an `additional_layers` entry declares its own
   list and inherits none from the host, like `columns` and `query`.
@@ -276,7 +282,11 @@ degenerate source column, empty column — is in
   pre-split file per admin unit inside a shared download) or `layer_pattern`
   (one layer per admin unit inside one geodatabase or GeoPackage, e.g.
   `"Parcels{co_name_file}"`; a missing layer raises and lists the file's
-  layers). `admin_id_transformation` derives the code from the column
+  layers). `layer_pattern` may be a list, tried in order: each pattern may
+  hold glob wildcards and is taken only where it matches exactly one layer
+  (one matching several raises), for a source whose per-unit file names
+  its layer otherwise in some releases (MassGIS:
+  `["M{town_code}Assess", "M*Assess"]`). `admin_id_transformation` derives the code from the column
   first (a `substring` of a parcel number whose leading digits are the
   county); a row matching no crosswalk code is saved in no unit's file,
   and the ingest warns with the count.

@@ -68,6 +68,12 @@ compressed_file_name: "pitt-parcels-{table}.zip"
 # Each zip holds a polygon and a point layer of the same parcels.
 layer: nc_pitt_parcels_poly
 
+# The 2022-03-04 snapshot writes its whole field list in upper case
+# (NPARNO, PARVAL, ...), the same names the other releases write in
+# lower case; the headers below are matched ignoring case.
+# Measured 2026-11-30 on US-NC-PIT: 15 snapshots on the SCC, 1 in upper case, 14 as written here.
+case_insensitive_headers: true
+
 columns:
   parcel_id_admin2: nparno
   parcel_id_assessor: altparno
