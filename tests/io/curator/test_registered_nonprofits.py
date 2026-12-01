@@ -236,6 +236,58 @@ def test_the_hand_written_list_comes_first(sidecars):
     assert out['owner_type_source'][0] == 'organization list'
 
 
+def test_a_state_layer_type_and_a_listed_name_on_one_parcel(sidecars):
+    # Ruling M34 states with M34 q2: a layer type that states a level
+    # decides before any name; a type that is public with no level (a
+    # special district) lets the listed name decide; with no listed
+    # name the parcel is public with no level.
+    frame = pd.DataFrame(
+        {
+            'open_space_share': [0.9, 0.9, 0.9],
+            'open_space_owner': ['State', 'District', 'District'],
+            'owner_name': [
+                'Brambledown County Conservancy',
+                'Brambledown County Conservancy',
+                None,
+            ],
+        }
+    )
+    state = CurateState(
+        recipe={},
+        entity_recipe={},
+        admin_id=AdminId('US-FL-ZZ'),
+        verbose=False,
+        timer=None,
+        curated=frame,
+    )
+    spec = {
+        'share_column': 'open_space_share',
+        'min_share': 0.5,
+        'owner_type_column': 'open_space_owner',
+        'label': 'fabricated open space (owner type)',
+        'mapping': {'State': 'public_state', 'District': pt.LEVEL_NOT_STATED},
+    }
+    out = pt.classify_party_type(
+        state,
+        column='owner_type',
+        name_columns=['owner_name'],
+        name_rules='rules',
+        organizations='orgs',
+        registered_nonprofits='list',
+        protected_area=[spec],
+    ).curated
+    assert out['owner_type'].tolist() == [
+        'public_state',
+        CONS,
+        pt.LEVEL_NOT_STATED,
+    ]
+    assert out['owner_type_source'].tolist() == [
+        'fabricated open space (owner type)',
+        'name in the registered non-profit list',
+        'code states public, no level (open_space_owner)',
+    ]
+
+
 def test_buyer_and_seller_read_the_list_too(sidecars):
     out = _run(['Mossbank County Youth Camp'], column='seller_type')
     assert out['seller_type'][0] == OTHER

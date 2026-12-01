@@ -1,0 +1,71 @@
+# Recipe: protected open space evidence for California parcels
+#
+# Overlays each parcel of the parcel spine with the CPAD fee holdings
+# (US-CA_rules-openspace-greeninfo-2026) and writes, per parcel: the
+# share of its area inside holdings, and the id and owner type (agency
+# level and type) of the holding covering most of it. The same step
+# and columns as the Massachusetts OpenSpace enrichment
+# (US-MA_parcel_rules-openspace-massgis-2026), so that the parcel
+# curate reads one owner-type column whatever the state (maintainer's
+# ruling M34 "states", 2026-11-29).
+#
+# The holdings are read per county, the unit they are saved at; each
+# holding belongs to one county.
+#
+# The share is summed overlap over parcel area. CPAD holdings record
+# fee ownership, one owner per piece of land, so they are not meant to
+# overlap; overlap was not measured (no California parcel spine is
+# built on this machine, 2026-11-29). The curate reads the share only
+# against 0.5.
+#
+# California only: the curate step that reads this evidence is the
+# US-CA patch US-CA_parcel-openplaces-2026.
+#
+# Design limits checked (plans/design-limits/DESIGN_LIMITS.md): L2,
+# L27 (no lots are grouped or merged; each parcel keeps its own row
+# and only states which polygon covers most of it), L3 (no lookup or
+# display keyed by an identifier), L6 and L22 (merge_enrichments
+# fills empty cells; no source is weighted or overwritten), L24 (the
+# share is measured on the parcel itself, not on features within a
+# distance; it is not a model covariate here). None crossed.
+
+description: >-
+  Parcel share inside California Protected Areas Database fee
+  holdings, and the owner type of the holding covering most of it.
+
+stage: enrich
+admin_id: US-CA
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: rules-openspace
+  source:
+    source_id: greeninfo
+    license: >-
+      CPAD Data Disclaimer (GreenInfo Network, June 2026): free to use,
+      and to "distribute free of any charges copies of the data"; as is;
+      use signifies agreement, including to defend, indemnify and hold
+      GreenInfo Network harmless. Cite "California Protected Areas
+      Database (CPAD) - www.calands.org (June 2026)".
+    terms_url: "https://www.calands.org/wp-content/uploads/2026/06/CPAD-2026a-Database-Manual.pdf"
+    redistribution_restricted: false
+    resale_restricted: true
+  version: 2026
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+process_by:
+  admin_level: 3
+
+pipeline:
+  - step: overlay_reference_polygons
+    reference_recipe_id: US-CA_rules-openspace-greeninfo-2026
+    share_column: protected_open_space_share
+    id_column: protected_open_space_id
+    columns:
+      protected_open_space_owner_type: protected_open_space_owner_type
+    suffix: _greeninfo
+    max_vertices: 256

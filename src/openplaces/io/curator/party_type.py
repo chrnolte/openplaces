@@ -10,14 +10,16 @@ decides:
 1. the source's own codes (Florida's DOR use codes 83 to 89 and its
    public-owner code), mapped per state in a sidecar;
 2. the protected-area owner type where an enrichment has put it on the
-   parcel and that enrichment's own public-land flag is set;
+   parcel and that enrichment's own public-land flag is set (or its
+   share reaches the stated minimum);
 3. exact name rules on the same record: an exact list of organizations,
    then the registered non-profit list built from the IRS register and
    PAD-US (`registered_nonprofits`), then regular expressions naming a
    public body or a legal form, each limited to the places its scope
    names;
-4. `public_level_not_stated` where a code called the party public
-   without a level and nothing above placed it, `other` where a name
+4. `public_level_not_stated` where a code or a protected-area owner
+   type called the party public without a level and nothing above
+   placed it, `other` where a name
    exists and nothing matched, `not_classified` where there is no name
    and no code.
 
@@ -501,15 +503,19 @@ def classify_party_type(
        the protected land covering most of the parcel, where the
        enrichment's flag is set or the share reaches its minimum
        (`protected areas database (owner type)`, or the
-       specification's own label).
+       specification's own label). An owner type mapped to
+       `LEVEL_NOT_STATED` decides nothing here, as a code does.
     3. The first non-empty name among *name_columns*: the organization
        list, then the registered non-profit list for the unit's state
        (its row's category, `nonprofit_conservation` or
        `nonprofit_other`), then the name rules (`organization list`,
-       `name in the registered non-profit list`, `name rule`).
-    4. A public code without a level and nothing else:
-       `public_level_not_stated` (`code states public, no level
-       (use_group_code)`). A name and nothing else: `other` (`name
+       `name in the registered non-profit list`, `name rule`). A
+       registered name therefore decides a row whose code or layer type
+       said public without a level, as a name rule does.
+    4. A public code or protected-area owner type without a level and
+       nothing else: `public_level_not_stated` (`code states public, no
+       level (use_group_code)`, the column named being the one that
+       stated it). A name and nothing else: `other` (`name
        present, no rule matched`). Neither: `not_classified` (`no name
        and no code`).
 
@@ -533,8 +539,10 @@ def classify_party_type(
     protected_area : dict or list of dict, optional
         One specification or several, tried in order. Each holds
         `owner_type_column` (the owner type of the polygon covering
-        most of the parcel), `mapping` (owner type to category; a type
-        not listed decides nothing), and the condition: `flag_column`
+        most of the parcel), `mapping` (owner type to category, a
+        `PARTY_TYPES` value; a type not listed decides nothing, and one
+        mapped to `LEVEL_NOT_STATED` places the row only where no later
+        line does), and the condition: `flag_column`
         (true where the enrichment's own threshold is met) or
         `share_column` with `min_share` (for a layer whose enrichment
         writes a share and no flag). `label` names the line in
@@ -545,6 +553,11 @@ def classify_party_type(
         (`load_registered_nonprofits`): names the IRS exempt-organizations
         register holds, each scoped to the state that lists it and
         carrying the category it yields.
+
+    Raises
+    ------
+    ValueError
+        If a protected-area mapping holds a value outside `PARTY_TYPES`.
     """
     curated = state.curated
     index = curated.index
@@ -568,15 +581,26 @@ def classify_party_type(
 
     for area in _area_specs(protected_area):
         kind = area.get('owner_type_column')
+        mapping = area.get('mapping') or {}
+        _check_party_types(f'protected_area on {kind!r}', mapping.values(), PARTY_TYPES)
         is_set = _area_condition(curated, area)
         if is_set is None or kind not in curated.columns:
             continue
-        stated = (
-            curated[kind].astype('string').str.strip().map(area.get('mapping') or {})
-        ).astype(object)
-        placed = result.isna() & is_set & stated.notna()
+        stated = (curated[kind].astype('string').str.strip().map(mapping)).astype(
+            object
+        )
+        placed = result.isna() & is_set & stated.isin(_PLACING_TYPES)
         result[placed] = stated[placed]
         token[placed] = area.get('label') or PROTECTED_AREA_LABEL
+        # A layer's type that is certainly public but states no level
+        # (a special district) decides nothing here, as a code does.
+        unstated = (
+            result.isna()
+            & level_unstated.isna()
+            & is_set
+            & stated.isin([LEVEL_NOT_STATED])
+        )
+        level_unstated[unstated] = kind
 
     name = _first_name(curated, name_columns)
     open_named = result.isna() & name.notna()

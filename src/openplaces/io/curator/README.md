@@ -320,15 +320,23 @@ Steps are organized by the nature of the transformation:
   such step: its `owner_name` stays in the curated parcels whatever
   the installation chose, and only a delivery withholds it.) The first
   line that holds decides: a state's code table (Florida's DOR use codes and
-  PUBLIC_LND, in the US-FL patches), protected land on parcels (in the
-  US-MA patch first MassGIS OpenSpace where it covers half the lot,
+  PUBLIC_LND, in the US-FL patches), protected land on parcels (a
+  state layer first where it covers half the lot: MassGIS OpenSpace
+  in the US-MA patch, CPAD fee holdings in US-CA, NJDEP Green Acres
+  open space in US-NJ, each read from `protected_open_space_owner_type`;
   then PAD-US public fee land where `has_public_land` is set and NGO
-  fee land where `has_nonprofit_land` is, both at half the lot), then
+  fee land where `has_nonprofit_land` is, both at half the lot; a
+  layer type mapped to `public_level_not_stated`, such as a special
+  district, lets the later lines decide first, as a code does;
+  `public_regional` is kept for a body below the state and above the
+  county, so PAD-US DIST, NJDEP Regional and CPAD special districts,
+  which may serve less than a county, map to
+  `public_level_not_stated`), then
   the row's own name against an exact organization list, the
   registered non-profit list and fixed patterns, each scoped to a
   country or a state;
-  `public_level_not_stated` for a public code that states no level and
-  nothing else placed, `other` for a name nothing placed,
+  `public_level_not_stated` for a public code or layer type that
+  states no level and nothing else placed, `other` for a name nothing placed,
   `not_classified` for neither. A sale's party is read from that sale's own
   grantee or grantor only, never from the parcel's owner or another
   row (design limit L25), so every Florida sale reads
