@@ -1,0 +1,90 @@
+# Recipe: State, Local and Nonprofit Open Space of New Jersey (NJDEP
+# Green Acres)
+#
+# Preserved open space in New Jersey, encumbered under the Green Acres
+# program or not, owned in fee by the state, a county, a municipality,
+# a regional body or a non-profit organization, one polygon per
+# preserved tax lot (block and lot), with the owner's type. Read for
+# the parcel enrichment US-NJ_parcel_rules-openspace-njdep-2026, so
+# that the parcel curate can read the owner's level of government
+# (maintainer's ruling M34 "states", 2026-11-29;
+# plans/public-and-nonprofit-acquisitions.md, "Built M34 states").
+#
+# THE ROUTE. NJDEP's own hosted feature layer, the one its current
+# ArcGIS item names (services1.arcgis.com, Open_Space, layer 66; data
+# last edited 2026-11-27), paged with arcgis_rest_scraper (2,000 rows
+# a page), one state-wide file. Not the State's map service copy
+# (maps.nj.gov Framework/Cadastral layer 1): its OBJECTIDs are not
+# stable between requests (measured 2026-11-29: a paged download held
+# every OBJECTID once, yet 12 of 200 sampled ids read another
+# OWNERTYPE a query later, and its code counts differed from the
+# server's own statistics), and it lags NJDEP's layer (92,110 rows
+# against 95,093). GLOBALID is unique on every row and is the key.
+#
+# TERMS (read 2026-11-29). The NJDEP item's licence
+# (arcgis.com item d4df5d8bb5e042debd4b5194bfa408a7) is the NJDEP Data
+# Distribution Agreement: data "provided, as is"; "Digital data
+# received from the NJDEP may not be reproduced or redistributed
+# without all the metadata provided"; maps, publications and reports
+# made with it credit NJDEP GIS with the disclaimer "This
+# (map/publication/report) was developed using New Jersey Department
+# of Environmental Protection Geographic Information System digital
+# data, but this secondary product has not been verified by NJDEP and
+# is not state-authorized or endorsed."; and it is "NOT to be used for
+# describing actual or true property ownership title". The State of New
+# Jersey website Conditions of Use (terms_url, section F): "anyone may
+# view, copy or distribute State information found here without
+# obligation to the State". Open, with the metadata and the credit as
+# conditions.
+#
+# CODES (OWNER_TYPE as NJDEP writes it, kept).
+# Measured 2026-11-29 on US-NJ: 95,093 polygons; OWNER_TYPE Municipal 37,849, State 32,149, County 16,868, Nonprofit 7,746, Regional 405, Private 49, Federal 24, empty 3.
+#
+# Unmapped on purpose: OWNER, CO_OWNERS, MANAGER, TRANSFER_HISTORY and
+# the editor fields (names of owners, managers and editors; a private
+# owner is among them), PRESERVATION_NAME and ALTERNATE_NAME (site
+# names), block and lot fields (PAMS_PIN, PAMS_PIN_OLD, BLOCK, LOT:
+# they identify the owners' lots), MANAGER_TYPE, ACCESS_, PRIMARY_USE,
+# GA_ENCUMBERED, funding, flood buyout and date fields.
+
+description: >-
+  NJDEP Green Acres state, local and nonprofit open space polygons for
+  New Jersey: polygon id and the owner's type.
+
+admin_id: US-NJ
+
+dataset:
+  theme: rules-openspace
+  source:
+    source_id: njdep
+    portal_url: "https://www.arcgis.com/home/item.html?id=d4df5d8bb5e042debd4b5194bfa408a7"
+    download_url_scraper: arcgis_rest_scraper
+    license: >-
+      NJDEP Data Distribution Agreement (item licence): as is; not to be
+      reproduced or redistributed without all the metadata provided;
+      credit NJDEP GIS with its disclaimer on derived products; not a
+      record of property title. State of New Jersey Conditions of Use:
+      'anyone may view, copy or distribute State information found here
+      without obligation to the State'.
+    terms_url: "https://www.nj.gov/nj/legal.shtml"
+    redistribution_restricted: false
+    resale_restricted: false
+  version: 2026
+
+uncompressed_file_name: "nj_openspace_njdep.geojson"
+
+scraper_options:
+  layer_url: "https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Open_Space/FeatureServer/66"
+  out_fields: "GLOBALID,OWNER_TYPE"
+
+columns:
+  protected_open_space_id: GLOBALID
+  protected_open_space_owner_type: OWNER_TYPE
+
+force_2d: true
+
+set_index: protected_open_space_id
+
+# One state-wide file: the enrich step reads it for every county.
+save_to:
+  data_dir: core

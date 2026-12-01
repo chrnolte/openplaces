@@ -50,12 +50,12 @@ public_state,"OFFICE OF STATE PLANNING",US-NH,places orgnames_to_orgtypes.csv
 public_state,"MAINE HISTORIC PRESERVATION COMMISSION",US-ME,places orgnames_to_orgtypes.csv
 public_state,"FISH AND GAME DEPARTMENT",US-ME,places orgnames_to_orgtypes.csv
 public_state,"DACF",US-ME,places orgnames_to_orgtypes.csv
-public_local," (COUNTY|CITY|TOWN)(?: \([A-Z]{2}\))?$",US,places orgnames_to_orgtypes.csv
+public_local,"^(?!.*(LAND TRUST|CONSERVANCY)).* (COUNTY|CITY|TOWN)(?: \([A-Z]{2}\))?$",US,"places orgnames_to_orgtypes.csv; a name holding LAND TRUST or CONSERVANCY is skipped (ruling M32 item 4) and falls through to the next rule"
 public_local,"TOWNS?  ?(0|O)F",US,places orgnames_to_orgtypes.csv
 public_local,"CITY  ?(OF|FO)",US,places orgnames_to_orgtypes.csv
 public_local,"COUNTY( COMM)? *OF",US,places orgnames_to_orgtypes.csv
 public_local,"CITY & COUNTY OF",US,places orgnames_to_orgtypes.csv
-public_local," COUNTY(?!.*(INC|ASS|FOUND))",US,places orgnames_to_orgtypes.csv
+public_local,"^(?!.*(LAND TRUST|CONSERVANCY)).* COUNTY(?!.*(INC|ASS|FOUND))",US,"places orgnames_to_orgtypes.csv; a name holding LAND TRUST or CONSERVANCY is skipped (ruling M32 item 4) and falls through to the next rule"
 public_local,"(FIRE|WATER).*(DEPT|DEPARTMENT|DIST)",US,places orgnames_to_orgtypes.csv
 public_local,"MUNICIPAL WATER WORKS",US,places orgnames_to_orgtypes.csv
 public_local,"CONSERVATION COMM",US,places orgnames_to_orgtypes.csv

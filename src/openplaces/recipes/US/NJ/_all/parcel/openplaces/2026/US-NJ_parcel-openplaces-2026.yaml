@@ -1,0 +1,79 @@
+# Patch: New Jersey parcel curation.
+#
+# 1. Parcels carry the NJDEP Green Acres open space evidence. Adds the
+# open space overlay (US-NJ_parcel_rules-openspace-njdep-2026) to the
+# national parcel curate's evidence merge, under the canonical columns
+# the US-MA patch fills from MassGIS OpenSpace. A state rule because
+# the layer covers New Jersey only. merge_enrichments fills only empty
+# cells.
+#
+# 2. The owner category reads the NJDEP owner type first (maintainer's
+# ruling M34 "states", 2026-11-29; plans/public-and-nonprofit-
+# acquisitions.md, "Built M34 states"), where open space covers at
+# least half the lot (protected_open_space_share 0.5, the threshold
+# the US-MA patch and PAD-US use): the owner type of the polygon
+# covering most of the lot, mapped below; then the national PAD-US
+# lines.
+#   - Federal, State, County and Municipal to their level (county and
+#     municipal to public_local, as the vocabulary defines it).
+#   - Regional to public_level_not_stated: the layer defines no
+#     Regional class (its OWNER_TYPE has no domain or description), so
+#     it does not state that the body is above the county, which
+#     public_regional requires (maintainer's ruling M34 states,
+#     2026-11-30: below the state and above the county). Like a public
+#     code without a level, it lets the later lines decide first.
+#   - Nonprofit to nonprofit_conservation: the layer does not split
+#     land trusts from other non-profits, and a non-profit owner of
+#     preserved open space is read as PAD-US's NGO fee owner is in the
+#     national recipe (ruling M32 item 2).
+#   - Private decides nothing (PAD-US's PVT neither).
+#   - Empty decides nothing.
+# Measured 2026-11-29 on US-NJ-CU: 4,343 of 70,576 parcels lie at least half on open space; not_classified to public_local 2,622, to public_state 1,227, to nonprofit_conservation 494.
+# Measured 2026-11-29 on US-NJ: 95,093 polygons; Municipal 37,849, State 32,149, County 16,868, Nonprofit 7,746, Regional 405, Private 49, Federal 24, empty 3.
+
+admin_id: US-NJ
+stage: curate
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_parcel-openplaces-2026
+pipeline_patch:
+  - extend: merge_enrichments
+    key: recipes
+    values:
+      - recipe_id: US-NJ_parcel_rules-openspace-njdep-2026
+        columns:
+          protected_open_space_share_njdep: protected_open_space_share
+          protected_open_space_id_njdep: protected_open_space_id
+          protected_open_space_owner_type_njdep: protected_open_space_owner_type
+  # Item 2: NJDEP ahead of the national PAD-US lines, which are repeated
+  # here because `set` replaces the whole parameter.
+  - set: classify_party_type
+    params:
+      protected_area:
+        - share_column: protected_open_space_share
+          min_share: 0.5
+          owner_type_column: protected_open_space_owner_type
+          label: NJDEP open space (owner type)
+          mapping:
+            Federal: public_federal
+            State: public_state
+            County: public_local
+            Municipal: public_local
+            Regional: public_level_not_stated
+            Nonprofit: nonprofit_conservation
+        - flag_column: has_public_land
+          owner_type_column: protected_area_owner_type
+          mapping:
+            FED: public_federal
+            STAT: public_state
+            DIST: public_level_not_stated
+            LOC: public_local
+        - flag_column: has_nonprofit_land
+          owner_type_column: protected_area_owner_type
+          mapping:
+            NGO: nonprofit_conservation

@@ -1,0 +1,144 @@
+# Recipe to import every past MassGIS assessor table of every town,
+# one row per property and release: the Massachusetts roll panel.
+#
+# SOURCE. MassGIS publishes, twice a year (January 1 and July 1), one
+# zip holding "all vintages of parcel data for every municipality"
+# (mass.gov, MassGIS Data: Property Tax Parcels). The copy read here is
+# the release of 2025-07-01, L3_AGGREGATE_FGDB_20250701.zip (7.7 GB,
+# 285,053 entries, 27.2 GB unpacked). It holds one file geodatabase per
+# town and release, named M<town>_parcels_CY<yy>_FY<yy>_sde.gdb: 2,734
+# of them over the 351 towns, 2 to 13 per town, CY11 to CY25. CY is the
+# calendar year MassGIS took the town's data in, FY the town's fiscal
+# year of assessment, which the rows also state (FY). 174 town and
+# fiscal-year pairs come in two releases (CY20_FY21 and CY21_FY21, a
+# fiscal year delivered again), so the fiscal year alone does not name
+# a release: `partition_id_column` writes the release label onto every
+# row (`source_release`), and a reader keeps the later release of a
+# repeated fiscal year. Each geodatabase carries the layers M<town>TaxPar
+# (polygons), M<town>Assess (the assessor table read here), M<town>OthLeg,
+# M<town>Misc and two lookup tables; M<town>Assess has the same 37 fields
+# as the statewide L3_ASSESS (`US-MA_parcel-massgis-2025`).
+# Measured 2026-11-29 on US-MA: the zip's directory and the layer schema
+# of town 001's CY12_FY13 release, read through GDAL /vsizip.
+#
+# No download URL: MassGIS answers 403 to scripted requests (as recorded
+# in `US-MA_parcel-massgis-2025`), so the zip is placed in this recipe's
+# external-file folder by hand, like Florida's DOR rolls. A partition
+# whose label a town lacks is skipped (`file_pattern_missing: skip`).
+#
+# TERMS. As recorded for `US-MA_parcel-massgis-2025` (MassGIS FAQ, read
+# 2026-10-15 via its Wayback copy): "the data are in the public domain
+# and therefore can be used by anyone for any purpose." As recorded
+# 2026-10-15, not re-read (site returned 403 on 2026-11-29). The ArcGIS
+# item of the statewide layer
+# (73d4c766167848b795f1048cad3919c7, read 2026-11-29) states only that
+# assessor mapping "is a representation of property boundaries, not an
+# authoritative source", which concerns boundaries, not this table.
+#
+# Left unmapped: CAMA_ID (absent from the six releases before CY12_FY13;
+# measured 2026-11-29, one town per release label), the owner fields (OWNER1, OWN_ADDR, OWN_CITY,
+# OWN_STATE, OWN_ZIP, OWN_CO), the last sale (LS_DATE, LS_PRICE,
+# LS_BOOK, LS_PAGE, REG_ID: sales come from the DOR sales recipe), the
+# site address and its parts, ZONING, STYLE, STORIES and NUM_ROOMS
+# (text codes that vary by town), LOT_SIZE and LOT_UNITS (the unit
+# differs by town; the 2025 recipe converts them, and land is not what
+# this panel is for).
+
+description: >-
+  MassGIS assessor tables of every Massachusetts town for every release
+  MassGIS keeps (CY2011 to CY2025), one row per property and release.
+
+admin_id: US-MA
+
+entity:
+  entity_type: property
+  source:
+    source_id: massgis
+    portal_url: "https://www.mass.gov/info-details/massgis-data-property-tax-parcels"
+    license: >-
+      Public domain (MassGIS FAQ), as recorded 2026-10-15, not re-read
+      (site returned 403). Credit requested: "MassGIS (Bureau of
+      Geographic Information), Commonwealth of Massachusetts EOTSS".
+    terms_url: "https://www.mass.gov/info-details/massgis-frequently-asked-questions"
+    redistribution_restricted: false
+    resale_restricted: false
+  version: panel2025
+
+# One partition per release label. The list is every label the
+# 2025-07-01 zip holds (48); a town without a label skips it.
+download_by:
+  partition: table
+  table_names: [CY11_FY10, CY11_FY11, CY11_FY12, CY11_FY13, CY12_FY11,
+                CY12_FY12, CY12_FY13, CY13_FY12, CY13_FY13, CY13_FY14,
+                CY14_FY12, CY14_FY13, CY14_FY14, CY14_FY15, CY15_FY14,
+                CY15_FY15, CY15_FY16, CY16_FY15, CY16_FY16, CY16_FY17,
+                CY17_FY16, CY17_FY17, CY17_FY18, CY18_FY17, CY18_FY18,
+                CY18_FY19, CY19_FY18, CY19_FY19, CY19_FY20, CY20_FY18,
+                CY20_FY19, CY20_FY20, CY20_FY21, CY20_FY22, CY21_FY20,
+                CY21_FY21, CY21_FY22, CY22_FY21, CY22_FY22, CY22_FY23,
+                CY23_FY22, CY23_FY23, CY23_FY24, CY24_FY23, CY24_FY24,
+                CY24_FY25, CY25_FY24, CY25_FY25]
+
+compressed_file_name: "L3_AGGREGATE_FGDB_20250701.zip"
+# A wildcard: any one release's geodatabase marks the extraction; each
+# town reads its own through `process_by.file_pattern`.
+uncompressed_file_name: "M*_parcels_{table}_sde.gdb"
+# Only this release's geodatabases are unpacked (0.0 to 2.1 GB each),
+# never the 27 GB of the whole zip.
+extract_members: ["M*_parcels_{table}_sde.gdb/*"]
+
+process_by:
+  admin_level: 3
+  file_pattern: "M{town_code}_parcels_{partition_id}_sde.gdb"
+  # The town's assessor table is M<town>Assess in every geodatabase
+  # but one: the CY21_FY21 release of town 261 (US-MA-SAN) names its
+  # layers M000. Every geodatabase holds exactly one layer ending in
+  # Assess, so the second pattern finds it inside the town's own file
+  # and can match nothing else.
+  # Measured 2026-11-30 on US-MA: the layer lists of all 2,734 town geodatabases of the 2025-07-01 zip; 1 lacks M<town>Assess.
+  layer_pattern: ["M{town_code}Assess", "M*Assess"]
+  file_pattern_missing: skip
+  admin_id_crosswalk:
+    # The town numbers of `US-MA_parcel-massgis-2025_admin3-crosswalk`,
+    # written with three digits as the file names have them.
+    recipe_id: "US-MA_property-massgis-panel2025_town-codes"
+    dtype: str
+
+columns:
+  property_id_assessor: PROP_ID
+  parcel_id_admin2: LOC_ID
+  tax_year: FY
+  improvement_value: BLDG_VAL
+  land_value: LAND_VAL
+  other_value: OTHER_VAL
+  total_value: TOTAL_VAL
+  use_group_code: USE_CODE
+  year_built: YEAR_BUILT
+  gross_floor_area_sqft: BLD_AREA
+  living_area_sqft: RES_AREA
+  n_dwellings: UNITS
+  admin3_id_source: TOWN_ID
+
+# A release can repeat a record in every mapped column (Dedham's
+# CY20_FY22 table, 6 rows, while they differ in an unmapped column).
+# The roll-up refuses full-row duplicates, so they are dropped on the
+# mapped columns: identical in all of them, they say the same thing.
+drop_duplicates: [property_id_assessor, parcel_id_admin2,
+                  tax_year, improvement_value, land_value, other_value,
+                  total_value, use_group_code, year_built,
+                  gross_floor_area_sqft, living_area_sqft, n_dwellings,
+                  admin3_id_source]
+
+# Which release each row came from (the partition id), kept through the
+# roll-up below so that a release can be replaced exactly.
+partition_id_column: source_release
+
+columns_to_categorical:
+  - use_group_code
+
+save_to:
+  admin_level: 3
+
+aggregate_by:
+  single_file: true
+  partition_column: source_release

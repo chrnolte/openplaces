@@ -300,9 +300,12 @@ pipeline:
       # polygon covering most of the parcel. Naming the enrichment here
       # makes the DAG schedule its overlay for every parcel unit; a unit
       # without its output is skipped, and the line stays silent there.
+      # has_nonprofit_land: the same rule for fee land of a
+      # non-governmental organization (ruling M32 item 2).
       - recipe_id: US_parcel_rules-protectedarea-usgs-padus41
         columns:
           has_public_land_padus: has_public_land
+          has_nonprofit_land_padus: has_nonprofit_land
           protected_area_owner_type_padus: protected_area_owner_type
 
   # A plat's common land as an area on each of its lots (maintainer's
@@ -936,16 +939,37 @@ pipeline:
     name_columns: [owner_name]
     name_rules: US_parcel-openplaces-2026_party-type-name-rules
     organizations: US_parcel-openplaces-2026_party-type-organizations
+    # After the hand-written list, before the name rules: names the IRS
+    # exempt-organizations register holds (its land-trust charities and
+    # the PAD-US non-profit fee owners it knows), each matched only in
+    # the state that lists it and yielding nonprofit_conservation or
+    # nonprofit_other (rulings M34 x and M34 q2, 2026-11-29; built by
+    # io.curator.registered_nonprofits).
+    registered_nonprofits: US_parcel-openplaces-2026_party-type-registered-nonprofits
+    # Tried in order. PAD-US Own_Type to the vocabulary: government
+    # types where public fee land covers half the parcel, NGO where
+    # fee land of a non-governmental organization does (ruling M32
+    # item 2: the same place in the order and the same 0.5 share).
+    # TERR (territorial), TRIB, JNT, PVT and UNK decide nothing. DIST,
+    # PAD-US's "regional agency special district", is public but does
+    # not say the body is above the county (a special district may
+    # serve part of one), so it states no level in the sense of
+    # public_regional (maintainer's ruling M34 states, 2026-11-30:
+    # regional is below the state and above the county): the name
+    # rules may place it, else it is public_level_not_stated. The
+    # US-MA, US-CA and US-NJ patches put a state layer ahead of these.
     protected_area:
-      flag_column: has_public_land
-      owner_type_column: protected_area_owner_type
-      # PAD-US Own_Type to the vocabulary. TERR (territorial) and every
-      # non-government type decide nothing here.
-      mapping:
-        FED: public_federal
-        STAT: public_state
-        DIST: public_regional
-        LOC: public_local
+      - flag_column: has_public_land
+        owner_type_column: protected_area_owner_type
+        mapping:
+          FED: public_federal
+          STAT: public_state
+          DIST: public_level_not_stated
+          LOC: public_local
+      - flag_column: has_nonprofit_land
+        owner_type_column: protected_area_owner_type
+        mapping:
+          NGO: nonprofit_conservation
 
   # The same two column steps as every curate recipe
   # (plans/same-column-steps-for-every-entity.md, ruling M33). Owner

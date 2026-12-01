@@ -349,7 +349,11 @@ PERSONAL_ATTRIBUTE_PREFIXES = ('owner_', 'grantor', 'grantee')
 #: (`buyer_type`, `seller_type`). `public_level_not_stated` is a party a
 #: source's code calls public without a level, which no other evidence
 #: placed (maintainer's ruling M26 a, 2026-11-28); the five `public_`
-#: values are the public ones. `other` is a party with a name that no
+#: values are the public ones. `public_regional` is a public body below
+#: the state and above the county, for example a metropolitan or
+#: multi-county authority (maintainer's ruling M34 states, 2026-11-30);
+#: a source's district or authority that may serve less than a county
+#: is not regional. `other` is a party with a name that no
 #: rule placed; `not_classified` one with no name and no code to read.
 PARTY_TYPES = (
     'public_federal',

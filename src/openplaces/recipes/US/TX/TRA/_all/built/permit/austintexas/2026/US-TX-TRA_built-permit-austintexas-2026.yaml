@@ -1,0 +1,144 @@
+# Recipe to import the City of Austin's issued building permits.
+#
+# Purpose. Scoring evidence for occupancy_type (plan
+# open-permit-sources-for-occupancy-scoring): the permit class states
+# the use of the building the permit is for. Never an input to a
+# curate decision.
+#
+# What a row is. One building permit (permit type BP) the City of
+# Austin issued. A permit is neither a sale nor a property, so it is
+# ingested as a dataset of the `built` theme, like Boston's
+# (US-MA-BOS_built-permit-bostongov-2026), keyed by the Travis Central
+# Appraisal District's geographic id.
+#
+# Source. City of Austin open data portal, "Issued Construction
+# Permits" (Socrata 3syk-w9eu), all permit types, refreshed daily.
+# The download asks the portal's SODA endpoint for the building
+# permits only (permittype = 'BP') and for the listed fields only, so
+# no contractor field is ever downloaded.
+# Measured 2026-11-30 on US-TX-TRA (SODA counts): 2,387,258 rows of
+# all permit types; 522,625 BP rows, issue dates 1921-09-20 to
+# 2026-11-30. On BP rows: tcad_id non-null 511,496 (97.9%),
+# permit_class 517,738 (99.1%), work_class 517,115 (98.9%),
+# housing_units 469,348 (89.8%). original_city is AUSTIN on 517,241
+# BP rows; the rest name places around the city (Round Rock 836, Del
+# Valle 640, Pflugerville 298, ...).
+#
+# Place. The city reaches into Williamson and Hays counties, and the
+# rows carry no county. All rows are saved under US-TX-TRA. A row on
+# the Williamson or Hays side carries no Travis geographic id (or one
+# that matches no Travis parcel; unverified), so an exact join to the
+# Travis roll leaves it unlinked.
+#
+# Use class. permit_class is mapped to occupancy_description as
+# published: the Census Bureau's construction class with an R- or C-
+# prefix and a number, such as R- 101 Single Family Houses, R- 102
+# Secondary Apartment, R- 103 Two Family Bldgs, C- 104 Three & Four
+# Family Bldgs, C- 105 Five or More Family Bldgs, R- 439 Addition
+# Mobile Home, and the 2xx, 3xx, 4xx and 6xx non-residential,
+# alteration and demolition classes (52 values on BP rows, counted
+# 2026-11-30). Codes stay as published; no translation here.
+# permit_class_mapped (Residential or Commercial, derived from the
+# class) is left unmapped as redundant.
+#
+# Work class. work_class (New, Remodel, Repair, Addition, Addition and
+# Remodel, Demolition, Shell, Relocation, ...) maps to
+# permit_work_type, as Boston's worktype does: it tells new
+# construction from alterations. housing_units (field description:
+# "household units in a building") maps to n_dwellings and
+# number_of_floors to n_stories.
+#
+# Terms (read 2026-11-30). City of Austin Open Data Terms of Use
+# Policy (PDF linked below): "COA data available through
+# Data.AustinTexas.gov and the City of Austin's GIS/Map Downloads page
+# is offered free and without restriction." "Data and content created
+# by COA government employees within the scope of their employment are
+# not subject to copyright protection." Attribution is "not required"
+# but asked for ("Data retrieved from Data.AustinTexas.gov"). No
+# indemnity and no consent-by-use clause. The item's licenseId is
+# USGOV_WORKS.
+#
+# Left unmapped. Personal fields, never downloaded (outside the
+# $select): contractor_trade, contractor_company_name,
+# contractor_full_name, contractor_phone, contractor_address1,
+# contractor_address2 and the contractor fields after them. Free text:
+# description, legal_description (can name a subdivision or a
+# person). Also the valuation and square-footage fields, dates other
+# than issue and expiry, council_district, jurisdiction, link,
+# project_id, masterpermitnum and the coordinates (the geographic id
+# places the permit).
+
+description: >-
+  City of Austin issued building permits: permit number, type, work
+  class, Census permit class, housing units, floors and the TCAD
+  geographic id.
+
+admin_id: US-TX-TRA
+
+dataset:
+  theme: built-permit
+  source:
+    source_id: austintexas
+    license: >-
+      City of Austin Open Data Terms of Use Policy: data "offered free
+      and without restriction"; city employees' work "not subject to
+      copyright protection"; attribution not required, asked for as
+      "Data retrieved from Data.AustinTexas.gov".
+    terms_url: "https://data.austintexas.gov/download/2z87-8uh7/application/pdf"
+    redistribution_restricted: false
+    resale_restricted: false
+    portal_url: "https://data.austintexas.gov/Building-and-Development/Issued-Construction-Permits/3syk-w9eu"
+    download_url: "https://data.austintexas.gov/resource/3syk-w9eu.csv?$select=permit_number,permit_type_desc,permit_class,work_class,status_current,issue_date,expiresdate,tcad_id,housing_units,number_of_floors,original_address1,original_zip&$where=permittype%3D%27BP%27&$order=permit_number&$limit=2000000"
+  version: 2026
+
+uncompressed_file_name: "issued_building_permits.csv"
+
+# Identifiers as text, so that a leading zero survives. The roll
+# recipe (US-TX-TRA_property-traviscad-2026) keeps TCAD's geo_id in
+# the same column, parcel_id_admin2_2; whether the two spell the id
+# alike is not yet measured.
+csv_dtype:
+  permit_number: str
+  tcad_id: str
+  original_zip: str
+
+columns:
+  permit_id: permit_number
+  permit_type: permit_type_desc
+  permit_work_type: work_class
+  occupancy_description: permit_class
+  permit_status: status_current
+  permit_issue_date: issue_date
+  permit_expiration_date: expiresdate
+  parcel_id_admin2_2: tcad_id
+  n_dwellings: housing_units
+  n_stories: number_of_floors
+  address: original_address1
+  postal_code: original_zip
+
+transformations:
+  - type: unary
+    operation: null_if_equal
+    input: parcel_id_admin2_2
+    args: {value: ""}
+    output: parcel_id_admin2_2
+  - type: unary
+    operation: to_numeric
+    input: n_dwellings
+    output: n_dwellings
+  - type: unary
+    operation: to_numeric
+    input: n_stories
+    output: n_stories
+  - type: unary
+    operation: to_datetime
+    input: permit_issue_date
+    output: permit_issue_date
+  - type: unary
+    operation: to_datetime
+    input: permit_expiration_date
+    output: permit_expiration_date
+
+save_to:
+  data_dir: core
+  filename: permit

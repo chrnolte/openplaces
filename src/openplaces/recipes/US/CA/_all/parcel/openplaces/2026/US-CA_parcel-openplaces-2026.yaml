@@ -1,0 +1,107 @@
+# Patch: California parcel curation.
+#
+# 1. Parcels carry the CPAD protected open space evidence. Adds the
+# CPAD fee-holding overlay (US-CA_parcel_rules-openspace-greeninfo-2026)
+# to the national parcel curate's evidence merge, under the canonical
+# columns the US-MA patch fills from MassGIS OpenSpace. A state rule
+# because the layer covers California only. merge_enrichments fills
+# only empty cells.
+#
+# 2. The owner category reads the CPAD owner type first (maintainer's
+# ruling M34 "states", 2026-11-29; plans/public-and-nonprofit-
+# acquisitions.md, "Built M34 states"), where holdings cover at least
+# half the lot (protected_open_space_share 0.5, the threshold the
+# US-MA patch and PAD-US use): the owner type of the holding covering
+# most of the lot, mapped below; then the national PAD-US lines. The
+# values arrive as "AGNCY_LEV / AGNCY_TYP", as GreenInfo writes them.
+#   - City, County, State and Federal agencies to their level; county
+#     and city to public_local, as the vocabulary defines it.
+#   - Special districts (any type) and Joint Powers Authorities to
+#     public_level_not_stated: certainly public, but whether a district
+#     serves part of a county or several counties is not stated, and no
+#     field of the CPAD holdings layer says it, so none is
+#     public_regional, which the maintainer's ruling M34 states
+#     (2026-11-30) reserves for bodies below the state and above the
+#     county. A level is never read from a name. The step
+#     lets such a row fall through to the name rules first, as it does
+#     a public code without a level, and reads it as
+#     public_level_not_stated only where nothing else placed it.
+#   - Non Profit land trusts and conservation organizations to
+#     nonprofit_conservation; Non Profit education and other to
+#     nonprofit_other.
+#   - Not mapped, for the maintainer: "Non Profit / Non Profit -
+#     Cemetery District" (25 holdings; level non-profit, type a public
+#     district) and "Private / Non Profit - Other" (1 holding; level
+#     private, type non-profit). Not mapped on purpose: Home Owners
+#     Association, Private and Tribal (PAD-US's PVT and TRIB decide
+#     nothing either).
+# Measured 2026-11-29 on US-CA: of 162,773 CPAD holdings, 7,700 Non Profit - Land Trust, 1,721 Non Profit - Conservation, 16,076 special district or joint powers, 1,415 left unmapped.
+
+admin_id: US-CA
+stage: curate
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_parcel-openplaces-2026
+pipeline_patch:
+  - extend: merge_enrichments
+    key: recipes
+    values:
+      - recipe_id: US-CA_parcel_rules-openspace-greeninfo-2026
+        columns:
+          protected_open_space_share_greeninfo: protected_open_space_share
+          protected_open_space_id_greeninfo: protected_open_space_id
+          protected_open_space_owner_type_greeninfo: protected_open_space_owner_type
+  # Item 2: CPAD ahead of the national PAD-US lines, which are repeated
+  # here because `set` replaces the whole parameter.
+  - set: classify_party_type
+    params:
+      protected_area:
+        - share_column: protected_open_space_share
+          min_share: 0.5
+          owner_type_column: protected_open_space_owner_type
+          label: CPAD protected areas (owner type)
+          mapping:
+            Federal / Federal Agency: public_federal
+            State / State Agency: public_state
+            County / County Agency: public_local
+            County / County Agency - Parks: public_local
+            County / County Agency - Other: public_local
+            City / City Agency: public_local
+            Joint / Joint Powers Authority: public_level_not_stated
+            Special District / Airport District: public_level_not_stated
+            Special District / Cemetery District: public_level_not_stated
+            Special District / Community Services District: public_level_not_stated
+            Special District / Conservation District: public_level_not_stated
+            Special District / Fire District: public_level_not_stated
+            Special District / Flood District: public_level_not_stated
+            Special District / Irrigation District: public_level_not_stated
+            Special District / Joint Powers Authority: public_level_not_stated
+            Special District / Open Space District: public_level_not_stated
+            Special District / Port/Harbor District: public_level_not_stated
+            Special District / Recreation/Parks District: public_level_not_stated
+            Special District / Sanitation District: public_level_not_stated
+            Special District / School District: public_level_not_stated
+            Special District / Special District: public_level_not_stated
+            Special District / Special District - Other: public_level_not_stated
+            Special District / Transportation Agency: public_level_not_stated
+            Special District / Water District: public_level_not_stated
+            Non Profit / Non Profit - Land Trust: nonprofit_conservation
+            Non Profit / Non Profit - Conservation: nonprofit_conservation
+            Non Profit / Non Profit - Education: nonprofit_other
+            Non Profit / Non Profit - Other: nonprofit_other
+        - flag_column: has_public_land
+          owner_type_column: protected_area_owner_type
+          mapping:
+            FED: public_federal
+            STAT: public_state
+            DIST: public_level_not_stated
+            LOC: public_local
+        - flag_column: has_nonprofit_land
+          owner_type_column: protected_area_owner_type
+          mapping:
+            NGO: nonprofit_conservation

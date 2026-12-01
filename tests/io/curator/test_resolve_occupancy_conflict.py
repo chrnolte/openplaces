@@ -3,8 +3,7 @@
 occupancy_type is NSI-first (parcel fills gaps); reviewed parcel keywords override
 the base; occupancy_type_conflict is a categorical summary with sources grouped
 by unique value ('label1/label2: class | label3: class', see
-table.summarize_conflicts); occupancy_type_review flags a small nonzero
-improvement-value share. Value- and dwelling-based class assignment is covered
+table.summarize_conflicts). Value- and dwelling-based class assignment is covered
 by test_resolve_by_vote. All terminology comes from the recipe config.
 """
 
@@ -53,10 +52,6 @@ OCC_CONFIG = {
         'n_dwellings': 'n_dwellings',
     },
     'rules': {
-        'manufactured_home_value': {
-            'review_max_ratio': 0.025,
-            'class': 'Manufactured Home',
-        },
         'multi_family_dwellings': {'class': 'Multi-Family'},
         'single_family_dwellings': {'class': 'Single-Family'},
     },
@@ -242,25 +237,19 @@ def test_reviewed_keyword_overrides_nsi(monkeypatch, tmp_path):
     assert out['occupancy_type'].iloc[0] == 'Manufactured Home'
 
 
-def test_zero_improvement_keeps_base_and_no_review_flag(monkeypatch, tmp_path):
-    # override_occupancy_by_keywords no longer classes zero-value as
-    # Manufactured Home (that is now a resolve_by_vote indicator); the
-    # base class is kept and, since the review flag is for nonzero
-    # shares only, it stays False.
+@pytest.mark.parametrize('improvement', [0.0, 1000.0])
+def test_low_improvement_share_keeps_base_and_writes_no_flag(
+    monkeypatch, tmp_path, improvement
+):
+    # override_occupancy_by_keywords does not class a zero or small
+    # value share as Manufactured Home (that is a resolve_by_vote
+    # indicator), and writes no review flag for it (ruling M35,
+    # 2026-11-30: occupancy_type_review left curated output).
     _patch(monkeypatch, tmp_path, keyword_rules=[])
-    curated = _base_frame(improvement_value_parcel=[0.0])
+    curated = _base_frame(improvement_value_parcel=[improvement])
     out = rec.override_occupancy_by_keywords(_state(curated), ruleset='kw.csv').curated
     assert out['occupancy_type'].iloc[0] == 'Single-Family'
-    assert bool(out['occupancy_type_review'].iloc[0]) is False
-
-
-def test_low_improvement_ratio_sets_review_flag(monkeypatch, tmp_path):
-    _patch(monkeypatch, tmp_path, keyword_rules=[])
-    # 1000 / (1000 + 50000) = 0.0196 < 0.025 -> review, no class change.
-    curated = _base_frame(improvement_value_parcel=[1000.0])
-    out = rec.override_occupancy_by_keywords(_state(curated), ruleset='kw.csv').curated
-    assert bool(out['occupancy_type_review'].iloc[0]) is True
-    assert out['occupancy_type'].iloc[0] == 'Single-Family'
+    assert 'occupancy_type_review' not in out.columns
 
 
 def test_dwellings_do_not_override_in_resolve_occupancy(monkeypatch, tmp_path):
@@ -305,15 +294,3 @@ def test_secondary_priority_is_no_longer_decided_here(monkeypatch):
     )
     out = classify_occupancy_by_source_vote(_state(curated)).curated
     assert out['occupancy_type'].isna().all()
-
-
-@pytest.mark.parametrize('improvement', [0.0, 1000.0])
-def test_review_flag_never_true_for_zero_improvement(
-    monkeypatch, tmp_path, improvement
-):
-    _patch(monkeypatch, tmp_path, keyword_rules=[])
-    out = rec.override_occupancy_by_keywords(
-        _state(_base_frame(improvement_value_parcel=[improvement])), ruleset='kw.csv'
-    ).curated
-    if improvement == 0.0:
-        assert bool(out['occupancy_type_review'].iloc[0]) is False

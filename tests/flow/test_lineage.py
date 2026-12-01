@@ -253,6 +253,27 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
     }
 
 
+def test_class_decider_reads_the_occupancy_evidence():
+    # The base vote's evidence is listed in the recipe's occupancy
+    # block, not in step arguments; lineage reads it there.
+    building = 'US_building-openplaces-2026'
+    uses = [
+        use
+        for use in lineage.all_steps()
+        if use.recipe_id == building and use.step == 'classify_occupancy_by_source_vote'
+    ]
+    assert [use.reads for use in uses] == [
+        frozenset(
+            {
+                'occupancy_type_building_nsi',
+                'group_footprint_fema',
+                'group_parcel',
+                'occupancy_type_dwelling_overture',
+            }
+        )
+    ]
+
+
 @pytest.mark.parametrize(
     'admin_id', [None, 'US-MA-SOM', 'US-MA-CAM', 'US-WI-DA', 'US-NC-PIT']
 )

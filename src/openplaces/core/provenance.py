@@ -18,7 +18,9 @@ method `column_rule`); a cell filled two ways names both
 where there is one, then what qualifies the fill: the peer group a rate
 was learned on, the entity it was carried through, and whether it was
 learned from open values only. A source the phrase already says (the
-ZIP table behind `imputed from zip`) is left out of the bracket.
+ZIP table behind `imputed from zip`) is left out of the bracket. Every
+bracket item that is not a source is a phrase of
+:data:`openplaces.core.bracket_phrases.BRACKET_PHRASES`.
 Every method, its phrase and its one-line definition are one list,
 :data:`IMPUTATION_METHODS`; :func:`mark_imputed` refuses any other method
 and is the only writer of the word `imputed`.
@@ -46,6 +48,8 @@ from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
+
+from openplaces.core.bracket_phrases import check_bracket_phrase
 
 # The marker word, and the separator of the earlier form's parts, which
 # also joins whole labels in a union of several rows.
@@ -550,7 +554,8 @@ def mark_imputed(
         named): a route that is not a label then keeps the earlier
         form, `<route>+imputed`. Every writer of a new fill names one.
     detail : str, optional
-        A bracket item in words (`peers by street and city`).
+        A bracket item in words (`peers by street and city`), one of
+        :data:`openplaces.core.bracket_phrases.BRACKET_PHRASES`.
     lane : str, optional
         An entity the value was carried through (`parcel`).
     open_only : bool, optional
@@ -569,11 +574,15 @@ def mark_imputed(
     ------
     UnknownImputationMethodError
         If *method* is not a vocabulary name.
+    UnknownBracketPhraseError
+        If *detail* is not a listed bracket phrase.
     ValueError
         If neither a route nor a method is given, which would write the
         marker alone.
     """
     name = None if method is None else check_imputation_method(method)
+    if detail is not None:
+        detail = check_bracket_phrase(detail)
     if (name in _COLUMN_METHODS) != (column is not None):
         raise ValueError(
             'A column rule names the column it read (column=), and only '
