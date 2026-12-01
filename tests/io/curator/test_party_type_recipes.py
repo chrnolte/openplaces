@@ -24,7 +24,7 @@ def test_shipped_tables_load_inside_the_vocabulary():
     organizations = pt.load_organizations(ORGANIZATIONS)
     assert all(kind.startswith('nonprofit_') for _, kind, _ in organizations)
     codes = dict(pt.load_code_table(FL_CODES))
-    assert list(codes) == ['use_group_code', 'owner_public_code']
+    assert list(codes) == ['tax_class_code', 'owner_public_code']
 
 
 def test_florida_public_owner_code_decides_no_level():

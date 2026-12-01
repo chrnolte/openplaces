@@ -11,7 +11,7 @@
 # value are populated (979/1000 and 631/1000 sampled records
 # respectively), so land/building value is included as a bonus.
 #
-# NOTE: `use_group`/`use_subgroup` are unmapped today, so every
+# NOTE: `tax_class_description`/`tax_subclass_description` are unmapped today, so every
 # use-code-derived indicator downstream is inert for this county. Of the 74
 # raw fields across 80,386 features, most candidates are dead: `PARCELTYPE`
 # is administrative (Base Parcel 80,211 / Non Par 163 / Other 6 / ROW Overlap
@@ -78,11 +78,11 @@ columns:
   parcel_id_assessor: PIN_NUMBER
   # Raw land class code (with the source's trailing space), kept verbatim
   # so the code itself stays on the parcel entity; the verified labels are
-  # written to use_group by the remap_pattern transformation below, and
+  # written to tax_class_description by the remap_pattern transformation below, and
   # derive_use_classes combines both ('MOBILE HOME PARK | C-92 ').
-  use_subgroup: PARDESC1
+  tax_subclass_description: PARDESC1
   # PARDESC3 (an improvement-type code, blank on 91% of parcels and
-  # unverified) is deliberately no longer mapped: use_group now carries the
+  # unverified) is deliberately no longer mapped: tax_class_description now carries the
   # CHEER-verified PARDESC1 labels instead.
   address: PHYSTRADR
   owner_name: OWNAM1
@@ -106,12 +106,12 @@ transformations:
   # CHEER-verified PARDESC1 expansions (see the header note for the
   # evidence). The labels are chosen to match the existing shared keyword
   # rulesets (land-use-keywords, parcel-occupancy-keywords) so no new
-  # global rules are needed; unmatched codes leave use_group missing and
-  # travel on in use_subgroup unchanged. Patterns are end-anchored because
+  # global rules are needed; unmatched codes leave tax_class_description missing and
+  # travel on in tax_subclass_description unchanged. Patterns are end-anchored because
   # the source pads every code with a trailing space.
-  - output: use_group
+  - output: tax_class_description
     type: remap_pattern
-    input: use_subgroup
+    input: tax_subclass_description
     patterns:
       - {pattern: 'D-10\s*$', value: SINGLE FAMILY RESIDENCE}
       - {pattern: 'C-92\s*$', value: MOBILE HOME PARK}

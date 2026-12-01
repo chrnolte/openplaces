@@ -1,5 +1,5 @@
 # Wisconsin property classes (PROPCLASS of the statewide parcel layer,
-# held in use_group) -> occupancy group (group_parcel), written from the
+# held in tax_class_description) -> occupancy group (group_parcel), written from the
 # classes' statutory definitions, never from the groups that co-occur
 # with a class in the data. Read by translate_descriptions in the US-WI
 # patch of US_parcel-openplaces-2026, which replaces the cohort fill

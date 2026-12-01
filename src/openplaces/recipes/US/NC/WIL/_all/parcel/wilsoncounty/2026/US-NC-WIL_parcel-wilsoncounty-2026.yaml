@@ -126,8 +126,8 @@ columns:
   owner_admin2_id_admin1: State
   owner_postal_code: ZIPCode
   legal_description: LegalDescription1
-  use_group: Description1
-  use_group_code: ParcelDescrCode2
+  tax_class_description: Description1
+  tax_class_code: ParcelDescrCode2
   tax_neighborhood_code: NeighborhoodCodeDesc
   tax_year: TaxYear
   year_built: YearActuallyBuilt1Imp
@@ -306,8 +306,8 @@ columns_to_categorical:
   - heating_type
   - building_style
   - garage_type
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - tax_neighborhood_code
   - last_sale_doc_type
   - last_sale_qualification_code

@@ -105,7 +105,7 @@ fixed_width:
 columns:
   parcel_id_assessor: parid
   tax_year: taxyr
-  use_group_code: luc
+  tax_class_code: luc
   land_area_ac: calcacres
   tax_neighborhood_code: nbhd
   topography: topo1
@@ -204,7 +204,7 @@ drop_columns:
   - sewer_3
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - topography
   - water_source
   - sewer_type

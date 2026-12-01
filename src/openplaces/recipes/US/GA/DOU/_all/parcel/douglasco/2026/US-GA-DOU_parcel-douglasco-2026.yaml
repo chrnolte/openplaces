@@ -65,14 +65,14 @@ columns:
   living_area_sqft: heatedarea
   land_area_ac: totalacres
   zoning_code: ZONING_GIS
-  land_use_group: FLU_GIS
+  planned_use_code: FLU_GIS
   subdivision: SUBDIVISION
   tax_neighborhood_code: neigh
 
 columns_to_categorical:
   - owner_admin2_id_admin1
   - zoning_code
-  - land_use_group
+  - planned_use_code
   - tax_neighborhood_code
 
 parcel_id_local:

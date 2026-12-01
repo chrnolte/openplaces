@@ -255,7 +255,7 @@ def attribute_of(column: str) -> str:
 
     1. a `_source` sidecar (`year_built_source`);
     2. a modifier in `COLUMN_MODIFIERS` (`improvement_value_per_area`,
-       `group_building_nsi_all`, `address_original`);
+       `occupancy_group_building_nsi_all`, `address_original`);
     3. a provenance suffix (`structure_value_building_nsi`,
        `year_built_source_footprint_ncdps`);
     4. a qualifier matching `QUALIFIER_PATTERN`

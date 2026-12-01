@@ -40,10 +40,10 @@ category and by evidence.
 
 The label is a plain phrase with the column in brackets, as the
 provenance labels are (maintainer, 2026-11-27: no `+` notation, the
-source in brackets): `source code (use_group_code)`, `protected areas
+source in brackets): `source code (tax_class_code)`, `protected areas
 database (owner type)`, `organization list`, `name rule`, `name present,
 no rule matched`, `no name and no code`, `code states public, no level
-(use_group_code)`. The cells are decided, not filled, so no label says
+(tax_class_code)`. The cells are decided, not filled, so no label says
 `imputed`. A phrase holds no `+`, `.` or `/`, so the readers that split
 a label into parts (`core.provenance.label_parts`, delivery redaction)
 see one part that names no source and no layer; a restricted roll's
@@ -74,7 +74,7 @@ LEVEL_NOT_STATED = 'public_level_not_stated'
 _PLACING_TYPES = tuple(t for t in PARTY_TYPES if t != LEVEL_NOT_STATED)
 
 #: The `{column}_source` labels: which evidence decided, in words.
-#: `{column}` is the code column that decided (`use_group_code`).
+#: `{column}` is the code column that decided (`tax_class_code`).
 CODE_LABEL = 'source code ({column})'
 PROTECTED_AREA_LABEL = 'protected areas database (owner type)'
 ORGANIZATION_LABEL = 'organization list'
@@ -413,7 +413,7 @@ def classify_party_type(
     phrase:
 
     1. *codes*: each source column of the code table in turn
-       (`source code (use_group_code)`). A code marked
+       (`source code (tax_class_code)`). A code marked
        `LEVEL_NOT_STATED` (public, no level) decides nothing here.
     2. *protected_area*: each specification in turn, the owner type of
        the protected land covering most of the parcel, where the
@@ -424,7 +424,7 @@ def classify_party_type(
        list, then the name rules (`organization list`, `name rule`).
     4. A public code without a level and nothing else:
        `public_level_not_stated` (`code states public, no level
-       (use_group_code)`). A name and nothing else: `other` (`name
+       (tax_class_code)`). A name and nothing else: `other` (`name
        present, no rule matched`). Neither: `not_classified` (`no name
        and no code`).
 

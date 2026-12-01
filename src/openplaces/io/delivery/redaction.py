@@ -87,7 +87,7 @@ source" and exonerated an estimate inside a restricted county.
 
 import pandas as pd
 
-from openplaces.core.attribute_registry import load_registry
+from openplaces.core.attribute_registry import former_column_name, load_registry
 from openplaces.core.provenance import describe_imputation_methods, label_parts
 from openplaces.core.schema import ENTITY_TYPES, admin_scope_covers
 from openplaces.geo.address import POSTAL_CITY_BACKENDS
@@ -195,7 +195,14 @@ def _names_attribute(
     `address_street_dwelling_overture` names a different entity, and
     `n_dwellings_overture` another source (*other_sources*), so each
     carries another source's value, not this one's.
+
+    Both names are compared as they were before ruling M38's renames
+    (`core.attribute_registry.former_column_name`): the assessor's class
+    columns no longer share a prefix with the column a roll maps, and a
+    renamed prefix must not release what the former one withheld.
     """
+    column = former_column_name(column)
+    attribute = former_column_name(attribute)
     if column == attribute:
         return True
     if not column.startswith(f'{attribute}_'):

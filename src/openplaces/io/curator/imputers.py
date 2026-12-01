@@ -59,8 +59,9 @@ def fill_missing_numeric(
 _DWELLING_CLASS_COLUMNS = (
     'occupancy_type_building_nsi',
     'occupancy_type',
-    'purpose_subgroup',
-    'use_subgroup',
+    'damage_subcategory',
+    'tax_subclass_description',
+    'tax_subclass_group',
 )
 
 
@@ -96,7 +97,8 @@ def impute_n_dwellings(
     column : str, optional
         Occupancy-class column to read. Defaults to the first of
         ``occupancy_type_building_nsi``, ``occupancy_type``,
-        ``purpose_subgroup``, ``use_subgroup`` present on the curated
+        ``damage_subcategory``, ``tax_subclass_description``,
+        ``tax_subclass_group`` present on the curated
         frame. A named column that is absent is skipped, like a missing
         default, rather than raising.
     target : str, optional

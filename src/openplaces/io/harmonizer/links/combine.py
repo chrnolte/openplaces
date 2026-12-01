@@ -100,7 +100,7 @@ def _blank_as_missing(values: pd.Series) -> pd.Series:
     """*values* with empty and whitespace-only strings made missing.
 
     A source that writes an empty string states nothing, but pandas
-    counts it as a value: a statewide layer's empty `use_group`
+    counts it as a value: a statewide layer's empty `tax_class_description`
     replaced a county's label on every lot it covered (measured
     2026-11-18 on US-NC-ONS: 92,350 lots). Only text columns are
     touched; a category column loses only its blank categories.

@@ -53,7 +53,7 @@
 #     near zero in Avon, Bethlehem and Warren, where that layer's
 #     addresses carry no house number, and 30% in Cornwall; 85-91%
 #     in Torrington, Thomaston, Barkhamsted and New Hartford.
-#   use_group_code: 67,347 filled (Single Family 48,744, Condo
+#   tax_class_code: 67,347 filled (Single Family 48,744, Condo
 #     11,298).
 #   sale_qualification_code: 71,682 'NU:' (no code), 27,990 coded,
 #     59 distinct values, all graded by the curate patch.
@@ -72,7 +72,7 @@
 #     are kept as received and the curate patch
 #     (US-CT_transaction-openplaces-2026) grades each. 852,839 rows
 #     carry no code; 75 distinct codes otherwise, statewide.
-#   use_group_code: Residential Type where given, else Property Type
+#   tax_class_code: Residential Type where given, else Property Type
 #     (the residential subtype is the finer of the two: Property Type
 #     reads 'Residential' on 20,418 of the region's rows where
 #     Residential Type says which). 382,446 rows carry neither.
@@ -138,7 +138,7 @@ columns:
   admin3_name: town
   address: address
   price_raw: saleamount
-  use_group_code: property_type_reported
+  tax_class_code: property_type_reported
   sale_qualification_code: non_use_code
 
 transformations:
@@ -154,7 +154,7 @@ transformations:
 keep_unnamed_columns: true
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - sale_qualification_code
 
 save_to:

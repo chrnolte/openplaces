@@ -119,7 +119,7 @@ def structure_value_zero_reasons(
         Parcel land-use classes (`land_use_class_parcel`) of exempt
         owners.
     exempt_use_groups : sequence of str
-        Use groups (`use_group_combined_parcel`, matched per
+        Use groups (`tax_class_label_parcel`, matched per
         ' | '-joined part, ignoring case) the crosswalks give exempt
         parcels.
     manufactured_home_land_use_classes : sequence of str
@@ -161,7 +161,7 @@ def structure_value_zero_reasons(
         | homes.ge(1).fillna(False)
     )
     exempt_value = _column(curated, 'improvement_value_exempt', 'float')
-    use_group = _column(curated, 'use_group_combined_parcel')
+    tax_class_label = _column(curated, 'tax_class_label_parcel')
     nsi_point = _column(curated, 'building_id_nsi').notna()
     roll_record = (
         _column(curated, 'year_built_parcel', 'float').notna()
@@ -177,7 +177,7 @@ def structure_value_zero_reasons(
             'exempt',
             occupancy.isin(exempt_classes).fillna(False)
             | land_use.isin(exempt_land_use_classes).fillna(False)
-            | _any_part_in(use_group, exempt_use_groups)
+            | _any_part_in(tax_class_label, exempt_use_groups)
             | exempt_value.gt(0).fillna(False),
         ),
         ('included_elsewhere', lot_value_elsewhere(curated)),
@@ -206,7 +206,7 @@ def structure_value_zero_reasons(
         'structure_value',
         'occupancy_type',
         'land_use_class_parcel',
-        'use_group_combined_parcel',
+        'tax_class_label_parcel',
         'improvement_value_exempt',
         'priority_on_parcel',
         'area_m2',

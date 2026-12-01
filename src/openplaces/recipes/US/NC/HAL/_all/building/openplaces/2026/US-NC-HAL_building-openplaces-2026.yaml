@@ -45,4 +45,4 @@ pipeline_patch:
         before the vote reads it
       column: occupancy_statement_parcel
       indicators:
-        - {type: equals, column: use_group_combined_parcel, value: Residential}
+        - {type: equals, column: tax_class_label_parcel, value: Residential}

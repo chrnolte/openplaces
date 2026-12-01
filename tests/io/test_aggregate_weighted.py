@@ -131,23 +131,23 @@ def test_explicit_aggregation_function_override():
 
 
 def test_registry_join_nonnull_column_aggregates():
-    # use_group is registered with aggregation='join_nonnull', a registry
+    # tax_class_description is registered with aggregation='join_nonnull', a registry
     # name that has to be resolved to a callable before groupby.agg sees it.
     df = pd.DataFrame(
         {
             'parcel_id_new': ['a', 'a', 'b'],
-            'use_group': ['residential', 'commercial', 'residential'],
+            'tax_class_description': ['residential', 'commercial', 'residential'],
             'area_ha': [1.0, 3.0, 5.0],
         }
     )
 
     result = aggregate_rows_weighted(df, by='parcel_id_new', wcol='area_ha')
 
-    assert set(result.loc['a', 'use_group'].split(' + ')) == {
+    assert set(result.loc['a', 'tax_class_description'].split(' + ')) == {
         'residential',
         'commercial',
     }
-    assert result.loc['b', 'use_group'] == 'residential'
+    assert result.loc['b', 'tax_class_description'] == 'residential'
 
 
 def test_address_column_uses_the_address_specific_join():

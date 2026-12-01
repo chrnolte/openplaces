@@ -94,13 +94,19 @@ def test_two_non_overlapping_sources_each_seed_their_own_rows(monkeypatch):
 # swapped places between two runs of the same code on the same data).
 KEEP = [
     'parcel_id_local',
-    'use_group',
+    'tax_class_description',
     'improvement_value',
     'land_value',
     'year_built',
     'n_dwellings',
 ]
-TRACKED = ['use_group', 'improvement_value', 'land_value', 'year_built', 'n_dwellings']
+TRACKED = [
+    'tax_class_description',
+    'improvement_value',
+    'land_value',
+    'year_built',
+    'n_dwellings',
+]
 
 
 @pytest.mark.parametrize('tracked', [TRACKED, TRACKED[::-1]])
@@ -108,7 +114,7 @@ def test_sidecars_follow_the_order_track_provenance_names(monkeypatch, tracked):
     first = gpd.GeoDataFrame(
         {
             'parcel_id_local': ['p1'],
-            'use_group': ['residential'],
+            'tax_class_description': ['residential'],
             'improvement_value': [1.0],
             'year_built': [1964.0],
         },

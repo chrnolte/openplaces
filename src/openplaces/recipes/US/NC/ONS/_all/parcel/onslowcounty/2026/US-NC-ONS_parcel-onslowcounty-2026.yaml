@@ -57,7 +57,7 @@
 # NOTE: LANDUSEDES duplicates LANDUSECOD ('01' in both) rather than
 # describing it, so only the code is mapped; the broader PROPERTYTY
 # ('R'/'C'/...) carries the usable class distinction and becomes
-# use_group.
+# tax_class_description.
 
 description: >-
   Onslow County, NC parcel roll (land/building values, year built, zoning,
@@ -111,8 +111,8 @@ columns:
   legal_description: LEGAL1
   subdivision: SUBDIVISIO
   zoning_code: ZONING
-  use_group: PROPERTYTY
-  use_group_code: LANDUSECOD
+  tax_class_description: PROPERTYTY
+  tax_class_code: LANDUSECOD
   tax_neighborhood_code: NBHD
   tax_year: VALUEYEAR
   year_built: YEARBUILT
@@ -237,8 +237,8 @@ columns_to_categorical:
   - exterior_wall
   - building_style
   - quality_grade
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - zoning_code
   - tax_neighborhood_code
   - owner_admin2_id_admin1

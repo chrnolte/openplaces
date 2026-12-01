@@ -12,7 +12,7 @@
 # respectively), so land/building value is included as a bonus, along with
 # heated area.
 #
-# NOTE: no assessor land-use code either, so `use_group`/`use_subgroup` are
+# NOTE: no assessor land-use code either, so `tax_class_description`/`tax_subclass_description` are
 # deliberately unmapped and every use-code-derived indicator downstream is
 # inert for this county. Checked all 42 raw fields: `USE_` is populated on 5%
 # of parcels with a single value ('U'); `PCL_CLASS` (99% populated) is a tax

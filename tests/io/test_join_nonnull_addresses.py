@@ -49,7 +49,7 @@ def test_agg_func_for_routes_address_to_the_address_aware_joiner():
 
 
 def test_agg_func_for_leaves_other_join_nonnull_columns_alone():
-    # e.g. use_group: concatenation is safe there, no re-parsing downstream.
-    func = _agg_func_for('use_group', 'join_nonnull')
+    # e.g. tax_class_description: concatenation is safe there, no re-parsing downstream.
+    func = _agg_func_for('tax_class_description', 'join_nonnull')
     assert func is not join_nonnull_addresses
     assert func(['A', 'B']) == 'A + B'

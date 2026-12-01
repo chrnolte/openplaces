@@ -10,7 +10,7 @@
 #
 # The tax-roll link_by_id joins ride HERE, not in the attribute recipe,
 # because detect_shared_land_groups reads
-# land_value / improvement_value / use_subgroup -- in counties whose values
+# land_value / improvement_value / tax_subclass_description -- in counties whose values
 # arrive only via a separate roll table, the join is those columns' only
 # route (the plan's rule: a cheap step stays in the geometry recipe iff a
 # geometry step after it depends on its columns).
@@ -72,15 +72,17 @@ pipeline:
       - parcel_id_assessor
       - parcel_id_admin2
       - admin4_id
-      - use_group
-      - use_subgroup
+      - tax_class_description
+      - tax_class_group
+      - tax_subclass_description
+      - tax_subclass_group
       # The raw code columns ride along with their crosswalked twins so
       # they survive a degenerate parcel_id_local join too -- otherwise a
       # county whose land use lives only in the code (and whose id join
       # fails) loses it entirely, which is the combination the fallback
       # in the attribute recipe's derive_use_classes exists to cover.
-      - use_group_code
-      - use_subgroup_code
+      - tax_class_code
+      - tax_subclass_code
       - improvement_value
       - land_value
       - year_built
@@ -104,7 +106,8 @@ pipeline:
     # n_dwellings_preliminary for estimate_property_counts
     # (US_parcel-spine-2026).
     track_provenance:
-      - use_group
+      - tax_class_description
+      - tax_class_group
       - improvement_value
       - land_value
       - year_built
@@ -151,7 +154,7 @@ pipeline:
   # Link discovered assessor tables to the spine, aggregating stacked
   # condominium/unit records (a bundled additional_layers property table,
   # e.g. MassGIS's L3_ASSESS, joins here too -- join_nonnull columns like
-  # address/use_group now properly concatenate every unit's value instead of
+  # address/tax_class_description now properly concatenate every unit's value instead of
   # picking one arbitrarily; see link_by_id's aggregate-mode docs).
   #
   # A parcel table's own rows bring every registered parcel attribute.
@@ -193,17 +196,20 @@ pipeline:
         - improvement_value
         - total_value
         - tax_year
-        - use_group
-        - use_group_code
-        - use_subgroup
-        - use_subgroup_code
+        - tax_class_description
+        - tax_class_group
+        - tax_class_code
+        - tax_subclass_description
+        - tax_subclass_group
+        - tax_subclass_code
         - building_style
         - n_dwellings
         - address
         - city
         - postal_code
     track_provenance:
-      - use_group
+      - tax_class_description
+      - tax_class_group
       - improvement_value
       - land_value
       - total_value
@@ -242,7 +248,8 @@ pipeline:
     layer_columns:
       property: *parcel_level_columns
     track_provenance:
-      - use_group
+      - tax_class_description
+      - tax_class_group
       - improvement_value
       - land_value
       - total_value
@@ -266,7 +273,8 @@ pipeline:
     layer_columns:
       property: *parcel_level_columns
     track_provenance:
-      - use_group
+      - tax_class_description
+      - tax_class_group
       - improvement_value
       - land_value
       - total_value

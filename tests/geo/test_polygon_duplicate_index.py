@@ -42,7 +42,7 @@ def test_coverage_fractions_reports_full_coverage_when_ids_are_unique():
 def _overlapping(index):
     return gpd.GeoDataFrame(
         {
-            'use_group': ['residential', 'residential', 'commercial'],
+            'tax_class_description': ['residential', 'residential', 'commercial'],
             'geometry': [
                 box(0, 0, 1, 1),
                 box(0, 0, 1, 1),

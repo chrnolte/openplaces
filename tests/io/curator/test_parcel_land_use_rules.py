@@ -39,7 +39,7 @@ RULES = [
         'class': 'Manufactured Home Park',
         'min_score': 2,
         'indicators': [
-            {'type': 'keyword', 'column': 'use_group_combined', 'pattern': 'MOBILE'},
+            {'type': 'keyword', 'column': 'tax_class_label', 'pattern': 'MOBILE'},
             {
                 'type': 'in_set',
                 'column': 'group_parcel',
@@ -51,7 +51,7 @@ RULES = [
         'class': 'RV Park',
         'min_score': 2,
         'indicators': [
-            {'type': 'keyword', 'column': 'use_group_combined', 'pattern': 'RV'},
+            {'type': 'keyword', 'column': 'tax_class_label', 'pattern': 'RV'},
             {
                 'type': 'in_set',
                 'column': 'group_parcel',
@@ -87,7 +87,7 @@ def _state(df: pd.DataFrame) -> CurateState:
 def _frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
-            'use_group_combined': ['RESIDENTIAL'],
+            'tax_class_label': ['RESIDENTIAL'],
             'group_parcel': ['Single Family'],
             'footprint_area_log_zscore': [0.0],
         }
@@ -99,7 +99,7 @@ def _frame(**overrides) -> pd.DataFrame:
 
 def test_winner_selection_unchanged_with_shared_indicators():
     df = _frame(
-        use_group_combined=['MOBILE HOME PARK'], group_parcel=['Manufactured Home']
+        tax_class_label=['MOBILE HOME PARK'], group_parcel=['Manufactured Home']
     )
     out = _classify(_state(df), rules=RULES).curated
     assert out['land_use_class'].iloc[0] == 'Manufactured Home Park'
@@ -107,7 +107,7 @@ def test_winner_selection_unchanged_with_shared_indicators():
 
 def test_score_columns_exposes_raw_score_even_when_not_winning():
     df = _frame(
-        use_group_combined=['MOBILE HOME PARK'],
+        tax_class_label=['MOBILE HOME PARK'],
         group_parcel=['Manufactured Home'],
         footprint_area_log_zscore=[-2.0],
     )
@@ -182,7 +182,7 @@ def test_review_column_false_for_clear_winner():
 
 def test_flag_column_still_works():
     df = _frame(
-        use_group_combined=['MOBILE HOME PARK'], group_parcel=['Manufactured Home']
+        tax_class_label=['MOBILE HOME PARK'], group_parcel=['Manufactured Home']
     )
     out = _classify(
         _state(df),
@@ -204,7 +204,7 @@ MULTIPLE_SF_RULE = {
     'indicators': [
         {
             'type': 'keyword',
-            'column': 'use_group_combined',
+            'column': 'tax_class_label',
             'pattern': 'MULTIPLE HOUSES',
         },
         {
@@ -225,7 +225,7 @@ MULTIPLE_SF_RULE = {
 def _ordinary_single_family_frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
-            'use_group_combined': ['RESIDENTIAL PRIMARY'],
+            'tax_class_label': ['RESIDENTIAL PRIMARY'],
             'group_parcel': ['Single Family'],
             'n_primary_buildings_per_parcel': [1],
             'n_small_elongated_buildings_per_parcel': [0],
@@ -263,7 +263,7 @@ def test_multiple_single_family_fires_with_genuine_multiplicity_evidence():
 
 
 def test_multiple_single_family_fires_on_keyword_alone_plus_weak_indicators():
-    df = _ordinary_single_family_frame(use_group_combined=['MULTIPLE HOUSES'])
+    df = _ordinary_single_family_frame(tax_class_label=['MULTIPLE HOUSES'])
     out = _classify(_state(df), rules=[MULTIPLE_SF_RULE]).curated
     assert out['land_use_class'].iloc[0] == 'Multiple Single-Family'
 
@@ -490,14 +490,14 @@ CONDOMINIUM_RULE = {
                 },
                 {
                     'type': 'in_set',
-                    'column': 'group_footprint_fema',
+                    'column': 'occupancy_group_footprint_fema',
                     'values': ['Multi Family', 'Single Family'],
                 },
             ],
         },
         {
             'type': 'keyword',
-            'column': 'use_group_combined',
+            'column': 'tax_class_label',
             'pattern': 'CONDO|CONDOMINIUM',
         },
     ],
@@ -523,7 +523,7 @@ TOWNHOME_RULE = {
                 },
                 {
                     'type': 'keyword',
-                    'column': 'use_group_combined',
+                    'column': 'tax_class_label',
                     'pattern': 'TOWNHOUSE|TOWNHOME|ROW HOUSE|ROW-HOUSE',
                 },
             ],
@@ -538,7 +538,7 @@ TOWNHOME_RULE = {
                 },
                 {
                     'type': 'in_set',
-                    'column': 'group_footprint_fema',
+                    'column': 'occupancy_group_footprint_fema',
                     'values': ['Single Family', 'Multi Family'],
                 },
             ],
@@ -556,7 +556,7 @@ TOWNHOME_RULE = {
 def _townhome_shaped_frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
-            'use_group_combined': ['RESIDENTIAL PRIMARY'],
+            'tax_class_label': ['RESIDENTIAL PRIMARY'],
             'group_parcel': ['Single Family'],
             'n_buildings_per_parcel': [1],
             'max_parcels_per_footprint': [2],
@@ -596,7 +596,7 @@ def test_condominium_fires_on_keyword_alone_plus_residential_context():
     # pinning down explicitly.
     df = pd.DataFrame(
         {
-            'use_group_combined': ['RESIDENTIAL CONDOMINIUM'],
+            'tax_class_label': ['RESIDENTIAL CONDOMINIUM'],
             'group_parcel': ['Single Family'],
             'land_value': [15_000],
             'improvement_value': [85_000],
@@ -665,7 +665,7 @@ MULTIPLE_SF_RULE_WITH_FEMA = {
                 },
                 {
                     'type': 'in_set',
-                    'column': 'group_footprint_fema',
+                    'column': 'occupancy_group_footprint_fema',
                     'values': ['Single Family'],
                 },
             ],
@@ -680,7 +680,7 @@ def test_multiple_single_family_any_of_does_not_fire_from_group_and_fema_alone()
     # score is 2 (no-small-elongated + any_of), not 3 -- the rule must not
     # fire. Without any_of (FEMA as an independent vote), this would
     # incorrectly reach score 3 and fire.
-    df = _ordinary_single_family_frame(group_footprint_fema=['Single Family'])
+    df = _ordinary_single_family_frame(occupancy_group_footprint_fema=['Single Family'])
     out = _classify(_state(df), rules=[MULTIPLE_SF_RULE_WITH_FEMA]).curated
     assert pd.isna(out['land_use_class'].iloc[0])
 
@@ -691,7 +691,7 @@ MH_PARK_RULE = {
     'indicators': [
         {
             'type': 'keyword',
-            'column': 'use_group_combined',
+            'column': 'tax_class_label',
             'pattern': 'MOBILE|MANUFACTURED|MH PARK',
         },
         {'type': 'in_set', 'column': 'group_parcel', 'values': ['Manufactured Home']},
@@ -702,7 +702,7 @@ MH_PARK_RULE = {
         },
         {
             'type': 'in_set',
-            'column': 'group_footprint_fema',
+            'column': 'occupancy_group_footprint_fema',
             'values': ['Manufactured Home'],
         },
     ],
@@ -716,10 +716,10 @@ def test_manufactured_home_park_fires_on_group_and_fema_vote():
     # together still reach min_score 2.
     df = pd.DataFrame(
         {
-            'use_group_combined': ['WVC'],
+            'tax_class_label': ['WVC'],
             'group_parcel': ['Manufactured Home'],
             'n_small_elongated_buildings_per_parcel': [1],
-            'group_footprint_fema': ['Manufactured Home'],
+            'occupancy_group_footprint_fema': ['Manufactured Home'],
         }
     )
     out = _classify(_state(df), rules=[MH_PARK_RULE]).curated
@@ -732,7 +732,7 @@ def test_rule_wins_are_recorded_in_source_sidecar():
     df = pd.concat(
         [
             _frame(
-                use_group_combined=['MOBILE HOME PARK'],
+                tax_class_label=['MOBILE HOME PARK'],
                 group_parcel=['Manufactured Home'],
             ),
             _frame(),
@@ -771,7 +771,7 @@ def test_ruleset_class_where_null_speaks_only_where_the_other_reading_is_empty(
     monkeypatch.setattr(occupancy, 'load_ruleset', lambda *a, **k: rules)
     curated = pd.DataFrame(
         {
-            'use_group_combined': ['CONDO UNIT', 'HOMESITE', None],
+            'tax_class_label': ['CONDO UNIT', 'HOMESITE', None],
             'building_style': ['MOBILE HOME', 'DOUBLE WIDE MOHO', 'CONDO'],
         }
     )
@@ -789,7 +789,7 @@ def test_ruleset_class_where_null_speaks_only_where_the_other_reading_is_empty(
             {
                 'output': 'keyword_class',
                 'type': 'ruleset_class',
-                'column': 'use_group_combined',
+                'column': 'tax_class_label',
                 'ruleset': 'x.csv',
             },
             {

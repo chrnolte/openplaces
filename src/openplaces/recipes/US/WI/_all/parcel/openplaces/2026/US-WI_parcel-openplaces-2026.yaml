@@ -17,8 +17,8 @@
 #
 # Design limits checked: L25 (no fill from a co-occurring value; this
 # patch removes one), L6 (no provider weights: one roll, one vote, as
-# before), L19 (no vectorized use-code text), L22 (use_group, the source
-# column, is read and never overwritten).
+# before), L19 (no vectorized use-code text), L22 (tax_class_description,
+# the source column, is read and never overwritten).
 
 admin_id: US-WI
 stage: curate
@@ -35,6 +35,8 @@ pipeline_patch:
     step:
       step: translate_descriptions
       output: group_parcel
-      columns: [use_group]
+      # PROPCLASS reaches the spine as the source's words; Wisconsin
+      # ships no crosswalk, so tax_class_group is never written here.
+      columns: [tax_class_description]
       keywords: group-parcel-wi
       fill_only: false

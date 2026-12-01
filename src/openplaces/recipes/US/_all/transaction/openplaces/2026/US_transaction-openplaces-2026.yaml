@@ -79,9 +79,9 @@ pipeline:
   # on Collier County FL 288,597 of 916,076 sales are such units,
   # 2026-09-21). A deed of several properties takes their sums for the
   # extensive columns, the earliest year built, and a use class only
-  # where every one agrees. `use_group_code` rides along because a roll
+  # where every one agrees. `tax_class_code` rides along because a roll
   # states the use as a code and nothing on the property side produces
-  # the decoded `use_group` for Florida's DOR codes yet.
+  # the translated `tax_class_group` for Florida's DOR codes yet.
   #
   # Reading the property before the parcel also keeps a parcel-side
   # fault out of the sale: Lake County FL's parcel spine carries, as a
@@ -96,9 +96,14 @@ pipeline:
       improvement_value: sum
       n_dwellings: sum
       year_built: min
-      use_group: agree
-      use_subgroup: agree
-      use_group_code: agree
+      # The class's words and a crosswalk's translation agree each on
+      # their own (ruling M38 split the former single column); within one
+      # unit a roll states one or the other.
+      tax_class_description: agree
+      tax_class_group: agree
+      tax_subclass_description: agree
+      tax_subclass_group: agree
+      tax_class_code: agree
 
   # Then the parcel, filling what no property supplied (`fill_only`, the
   # default): a state with no roll (Wisconsin, Massachusetts) takes its
@@ -114,8 +119,10 @@ pipeline:
       improvement_value: sum
       n_dwellings: sum
       year_built: min
-      use_group: agree
-      use_subgroup: agree
+      tax_class_description: agree
+      tax_class_group: agree
+      tax_subclass_description: agree
+      tax_subclass_group: agree
 
   # A second document for the same parcel at the same price within a
   # month is usually the other leg of a double closing. Whether to
@@ -216,15 +223,15 @@ pipeline:
         column: price
       # Restricted on the sale record's own decoded use label: Florida's
       # SDF carries the DOR use code decoded to 'Single Family', and the
-      # parcel link's `use_group` is empty for Florida (the DOR code has
-      # no crosswalk into the hub vocabulary yet). When it does, this
-      # should read `use_group`.
+      # parcel link's `tax_class_group` is empty for Florida (the DOR code
+      # has no crosswalk into the hub vocabulary yet). When it does, this
+      # should read `tax_class_group`.
       - output: single_family_sales_disclosure_share
         type: group_share
         column: price
         predicate: above
         threshold_column: sale_nominal_price_floor
-        restrict: {column: use_group_code, equals: Single Family}
+        restrict: {column: tax_class_code, equals: Single Family}
 
   # Price over the assessed value of everything the deed conveyed: the
   # land and improvement values gathered above are summed over the
@@ -331,8 +338,8 @@ pipeline:
 # state lacks is written empty rather than dropped, so both bundles
 # share a schema. Wisconsin has no multi-year roll and so no
 # `at_sale_*` values (`property_match_type` says `single_vintage`
-# there); Florida's `use_group` is empty until the DOR code gets a
-# crosswalk, which is why `use_group_code` ships beside it.
+# there); Florida's `tax_class_group` is empty until the DOR code gets
+# a crosswalk, which is why `tax_class_code` ships beside it.
 #
 # Deliberately absent: `grantor` and `grantee`. They are in the curated
 # table on an installation that chose to keep them, and
@@ -363,10 +370,16 @@ share:
     - sale_nominal_price_floor
     - sale_price_to_assessed_ratio
     - single_family_sales_disclosure_share
-    # The property, as the current layer describes it
-    - use_group
-    - use_group_code
-    - use_subgroup
+    # The property, as the current layer describes it: the assessor's
+    # class in its own words, as a crosswalk translated its code, and
+    # the code (ruling M38, 2026-11-30). For one release the bundle
+    # also carries these under their former names
+    # (io.delivery.DEPRECATED_BUNDLE_COLUMNS).
+    - tax_class_description
+    - tax_class_group
+    - tax_class_code
+    - tax_subclass_description
+    - tax_subclass_group
     - land_value
     - improvement_value
     - year_built

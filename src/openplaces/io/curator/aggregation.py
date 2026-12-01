@@ -621,7 +621,7 @@ def aggregate_from_entities(
     where : dict, optional
         Reduce only the reference rows whose ``column`` matches
         ``pattern`` in full (a regular expression), e.g. ``{column:
-        use_group_code, pattern: '102.*'}`` for a roll's condominium
+        tax_class_code, pattern: '102.*'}`` for a roll's condominium
         units. Rows without a value in ``column`` are left out. Default
         None (every row).
     row_minimum : dict, optional

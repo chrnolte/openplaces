@@ -19,8 +19,8 @@
 # sale_qualification_code, the Auditor's own validity label (VALID
 # SALE, NOT VALID, LIQUIDATION/FORECLOSURE, ...; 16 values), graded by
 # US-OH-CL_transaction-openplaces-2026; saletypedesc -> sale_vacant
-# (LAND, LAND & BUILDING, BUILDING); luc -> use_group_code and lucdesc
-# -> use_group (the Ohio land-use code and its label).
+# (LAND, LAND & BUILDING, BUILDING); luc -> tax_class_code and lucdesc
+# -> tax_class_description (the Ohio land-use code and its label).
 # Kept as received (`keep_unnamed_columns`): nopar (parcels in the
 # sale), class and classdesc (property class), saleyear.
 #
@@ -80,8 +80,8 @@ columns:
   transaction_id_source: transno
   sale_qualification_code: salevaldesc
   sale_vacant: saletypedesc
-  use_group_code: luc
-  use_group: lucdesc
+  tax_class_code: luc
+  tax_class_description: lucdesc
 
 transformations:
   - {type: unary, operation: to_numeric, input: price_raw, output: price}
@@ -93,8 +93,8 @@ keep_unnamed_columns: true
 columns_to_categorical:
   - sale_qualification_code
   - sale_vacant
-  - use_group_code
-  - use_group
+  - tax_class_code
+  - tax_class_description
 
 parcel_id_local:
   source: parcel_id_assessor

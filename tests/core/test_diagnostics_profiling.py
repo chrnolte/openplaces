@@ -41,9 +41,9 @@ def test_profile_columns_distinguishes_placeholder_from_real_null():
 
 
 def test_profile_columns_no_entity_type_skips_registry_check():
-    gdf = pd.DataFrame({'use_group': ['RESIDENTIAL', 'COMMERCIAL']})
+    gdf = pd.DataFrame({'tax_class_description': ['RESIDENTIAL', 'COMMERCIAL']})
     profile = profile_columns(gdf)
-    row = profile.loc['use_group']
+    row = profile.loc['tax_class_description']
     assert row['expected_data_type'] is None
     assert bool(row['dtype_mismatch']) is False
 
@@ -58,20 +58,22 @@ def test_profile_columns_flags_real_dtype_mismatch():
 
 
 def test_profile_columns_string_dtype_not_flagged_for_categorical():
-    # use_group is registered categorical; plain string/object dtype (before
+    # tax_class_description is registered categorical; plain string/object dtype (before
     # any explicit `columns_to_categorical` cast) must NOT be flagged as a
     # mismatch -- this is the normal, expected state for a freshly-ingested
     # column.
-    gdf = pd.DataFrame({'use_group': ['RESIDENTIAL', 'COMMERCIAL', None]})
+    gdf = pd.DataFrame({'tax_class_description': ['RESIDENTIAL', 'COMMERCIAL', None]})
     profile = profile_columns(gdf, entity_type='parcel')
-    row = profile.loc['use_group']
+    row = profile.loc['tax_class_description']
     assert row['expected_data_type'] == 'categorical'
     assert bool(row['dtype_mismatch']) is False
 
     # Already cast to pandas Categorical must also not be flagged.
-    gdf2 = pd.DataFrame({'use_group': pd.Categorical(['RESIDENTIAL', 'COMMERCIAL'])})
+    gdf2 = pd.DataFrame(
+        {'tax_class_description': pd.Categorical(['RESIDENTIAL', 'COMMERCIAL'])}
+    )
     profile2 = profile_columns(gdf2, entity_type='parcel')
-    assert bool(profile2.loc['use_group', 'dtype_mismatch']) is False
+    assert bool(profile2.loc['tax_class_description', 'dtype_mismatch']) is False
 
 
 def test_profile_columns_resolves_provenance_suffixed_column():
@@ -94,10 +96,12 @@ def test_profile_columns_skips_geometry_column():
 
 
 def test_summarize_categoricals_detects_near_categorical_column():
-    gdf = pd.DataFrame({'use_group': ['RESIDENTIAL'] * 8 + ['COMMERCIAL'] * 2})
+    gdf = pd.DataFrame(
+        {'tax_class_description': ['RESIDENTIAL'] * 8 + ['COMMERCIAL'] * 2}
+    )
     result = summarize_categoricals(gdf)
-    assert 'use_group' in result
-    assert result['use_group']['RESIDENTIAL'] == 8
+    assert 'tax_class_description' in result
+    assert result['tax_class_description']['RESIDENTIAL'] == 8
 
 
 def test_summarize_categoricals_excludes_id_like_column():
@@ -110,13 +114,13 @@ def test_summarize_categoricals_excludes_id_like_column():
 
 
 def test_summarize_categoricals_force_includes_registered_attribute():
-    # use_group is registered categorical (attribute_registry.csv); even
+    # tax_class_description is registered categorical (attribute_registry.csv); even
     # with low duplication (every value distinct), it should still be
     # reported, since sparse-but-genuinely-categorical data shouldn't be
     # dropped by the duplication heuristic alone.
-    gdf = pd.DataFrame({'use_group': ['A', 'B', 'C', 'D', 'E']})
+    gdf = pd.DataFrame({'tax_class_description': ['A', 'B', 'C', 'D', 'E']})
     result = summarize_categoricals(gdf)
-    assert 'use_group' in result
+    assert 'tax_class_description' in result
 
 
 def test_summarize_categoricals_skips_high_cardinality_non_registered_column():

@@ -48,12 +48,12 @@ def _build_category_parents() -> dict[str, dict[str, str]]:
     }
 
 
-# building.group -- standardized building use groups, as defined in the
-# purpose-subgroup-remap CSV. Covers NSI HAZUS occupancy classes; additional
+# building.occupancy_group -- standardized building use groups, as defined in
+# the NSI occupancy-type-remap CSV. Covers NSI HAZUS occupancy classes; additional
 # categories from other datasets (FEMA, OBM, etc.) may be added to
 # category_colors.csv with consistent color shading.
 #
-# building.purpose_group -- NSI: RES / COM / IND / PUB, post-label remapping.
+# building.damage_category -- NSI: RES / COM / IND / PUB, post-label remapping.
 #
 # footprint.occupancy_type -- curate-stage canonical classes, colored
 # consistently with _GROUP's matching entries where the concepts overlap
@@ -68,8 +68,8 @@ def _build_category_parents() -> dict[str, dict[str, str]]:
 # the ordered categorical priority set in the source-labels CSV.
 _CATEGORY_COLORS_BY_COLUMN = _build_category_colors()
 _CATEGORY_PARENTS = _build_category_parents()
-_GROUP = _CATEGORY_COLORS_BY_COLUMN['group']
-_PURPOSE_GROUP = _CATEGORY_COLORS_BY_COLUMN['purpose_group']
+_GROUP = _CATEGORY_COLORS_BY_COLUMN['occupancy_group']
+_PURPOSE_GROUP = _CATEGORY_COLORS_BY_COLUMN['damage_category']
 _OCCUPANCY_TYPE = _CATEGORY_COLORS_BY_COLUMN['occupancy_type']
 _SOURCE = _CATEGORY_COLORS_BY_COLUMN['geometry_source']
 
@@ -301,14 +301,18 @@ def get_diverging_colormap(name: str) -> mpl.colors.Colormap:
 
 
 # Public registry  {column_name: {label: color}}
-# 'use_group'/'purpose_group' precede 'group' so the substring match in
-# match_palette prefers the occupancy palette for use_group*/purpose_group*
-# columns. use_group (parcel "what it is used for") shares the occupancy palette;
-# match_palette falls back when its land-use labels do not match.
+# 'tax_class'/'damage_category' precede the group keys so the substring
+# match in match_palette prefers the occupancy palette for tax_class*
+# and damage_category* columns. The assessor's class shares the
+# occupancy palette; match_palette falls back when its land-use labels
+# do not match. 'tax_subclass' and 'group_parcel' keep the group
+# palette they matched through the former bare group key.
 CATEGORY_COLORS = {
-    'use_group': _PURPOSE_GROUP,
-    'purpose_group': _PURPOSE_GROUP,
-    'group': _GROUP,
+    'tax_class': _PURPOSE_GROUP,
+    'damage_category': _PURPOSE_GROUP,
+    'occupancy_group': _GROUP,
+    'tax_subclass': _GROUP,
+    'group_parcel': _GROUP,
     'occupancy_type': _OCCUPANCY_TYPE,
     'geometry_source': _SOURCE,
 }

@@ -170,14 +170,14 @@ columns:
   address: dlgf_prop_address
   city: dlgf_prop_address_city
   postal_code: dlgf_prop_address_zip
-  use_group_code: dlgf_prop_class_code
+  tax_class_code: dlgf_prop_class_code
   tax_district: cnty_tax_dist_cd
   source_date: loaddate
 
 columns_to_categorical:
   - city
   - postal_code
-  - use_group_code
+  - tax_class_code
   - tax_district
 
 # Expose the raw state parcel number under the canonical name

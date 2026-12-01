@@ -36,7 +36,7 @@
 # farm_land 37.5%, farm_build 7.6%. Median on class 0040 (residential):
 # land 6,152, building 36,578.
 #
-# MAPPED. use_group_code from class (the Illinois property class, kept
+# MAPPED. tax_class_code from class (the Illinois property class, kept
 # as published: 0040 residential 6,898 rows, 0021 farmland 4,447, 0011
 # farm with buildings 1,297, 0030 residential vacant 900, 0060
 # commercial 713, 0090 exempt 493, and 16 rarer codes); blank on the
@@ -59,7 +59,7 @@
 # 2026-08-17. Server against parquet: non_farm_b or farm_build above
 # zero 9,075 / improvement_value 9,060; non_farm_l or farm_land 14,733
 # / land_value 14,698; farm_land 5,825 / land_value_preferential
-# 5,791; class filled 15,242 / use_group_code 15,203.
+# 5,791; class filled 15,242 / tax_class_code 15,203.
 #
 # LICENCE. Checked 2026-10-21: the item, the county's public web map
 # and its web app carry no licence or terms text, and the county site
@@ -89,7 +89,7 @@ process_by:
 
 columns:
   parcel_id_assessor: PIN
-  use_group_code: class
+  tax_class_code: class
   tax_district: tax_code
   land_area_ac: gross_acre
   address: site_addre
@@ -102,9 +102,9 @@ transformations:
   # Blank strings stand for "no CAMA record" on 245 polygons.
   - type: unary
     operation: null_if_equal
-    input: use_group_code
+    input: tax_class_code
     args: {value: " "}
-    output: use_group_code
+    output: tax_class_code
   - type: unary
     operation: null_if_equal
     input: tax_district
@@ -145,7 +145,7 @@ transformations:
     output: improvement_value
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_district
 
 parcel_id_local:

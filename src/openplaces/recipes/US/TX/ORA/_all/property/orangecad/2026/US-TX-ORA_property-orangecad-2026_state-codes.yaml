@@ -19,13 +19,13 @@
 # land, class C) have none. StateCodeImp equals the account's first
 # Improvement StateCode on 100.0% of the 37,320 accounts in both.
 #
-# RULE. use_group_code is StateCodeImp, else StateCodeLand, matching
+# RULE. tax_class_code is StateCodeImp, else StateCodeLand, matching
 # what TxGIO's STAT_LAND_USE reports elsewhere (the improvement class on
 # improved accounts, the land class on vacant ones). Codes are the Texas
 # Comptroller state categories: a first character A to X with a
 # district-set second character, the same vocabulary TxGIO's
 # one-character crosswalk keys on, so the sidecar
-# ..._state-codes_use-group-code-remap.csv is that crosswalk (without
+# ..._state-codes_tax-class-code-remap.csv is that crosswalk (without
 # its Kleberg-scoped row).
 #
 # MEASURED on the 2026 export. StateCodeImp filled on 77.8% of
@@ -70,7 +70,7 @@ encoding: latin-1
 csv_dtype: str
 
 columns:
-  use_group_code: StateCodeImp
+  tax_class_code: StateCodeImp
 
 transformations:
   # Same key as the roll: QuickRefID, not PropertyID (see its header).
@@ -81,15 +81,15 @@ transformations:
       chars: "R0"
     output: parcel_id_assessor
   - type: expression
-    expression: "use_group_code.fillna(StateCodeLand)"
-    inputs: [use_group_code, StateCodeLand]
-    output: use_group_code
+    expression: "tax_class_code.fillna(StateCodeLand)"
+    inputs: [tax_class_code, StateCodeLand]
+    output: tax_class_code
 
 drop_columns:
   - StateCodeLand
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 supplements: US-TX-ORA_property-orangecad-2026
 

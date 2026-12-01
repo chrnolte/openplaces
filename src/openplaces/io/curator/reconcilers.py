@@ -469,7 +469,7 @@ def null_out_of_range(
 def override_occupancy_by_keywords(
     state: CurateState,
     ruleset: str,
-    parcel_column: str = 'use_group_combined_parcel',
+    parcel_column: str = 'tax_class_label_parcel',
 ) -> CurateState:
     """Override the occupancy class where a reviewed keyword names another.
 

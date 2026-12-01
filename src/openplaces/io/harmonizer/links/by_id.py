@@ -502,7 +502,7 @@ def _link_auto_discovered(
     A standalone roll that is also one of the spine's own geometry
     sources (state.metadata['spine_source_recipe_ids'], set by
     resolve_spine) would otherwise re-derive its keep_columns attributes
-    (e.g. use_group/use_subgroup) by aggregating across every spine row
+    (e.g. tax_class_description) by aggregating across every spine row
     sharing its join key -- overwriting an already-correct per-geometry
     value with one pooled from unrelated rows. Those columns are already
     on the spine directly from the same source's own row wherever its
@@ -784,7 +784,7 @@ def _link_aggregate(
     Looked up by the *output* name -- the canonical slot being filled --
     not the reference's own column name, so a rename (e.g. price ->
     last_sale_price) still resolves the right aggregation. 'join_nonnull'
-    (e.g. address, use_group) is not a pandas groupby function on its
+    (e.g. address, tax_class_description) is not a pandas groupby function on its
     own -- routed through _agg_func_for (the same helper aggregate_rows
     uses) to concatenate every distinct non-null value instead of
     silently degrading to 'first' (an arbitrary row's value, discarding
@@ -795,7 +795,7 @@ def _link_aggregate(
     only by an APT/UNIT/# suffix, and the plain joiner's ' + '-
     concatenation of every unit's full address corrupts downstream
     address parsing (no parser can split a multi-address blob back
-    into one street/number). 'use_group' and other join_nonnull
+    into one street/number). 'tax_class_description' and other join_nonnull
     columns keep the plain joiner -- their concatenated values are
     consumed directly, never re-parsed.
 

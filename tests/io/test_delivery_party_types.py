@@ -52,7 +52,7 @@ def _parcels():
 def test_the_recipes_declare_what_the_categories_are_read_from():
     parcel = share_derived_from(get_recipe_by_id('US_parcel-openplaces-2026'))
     assert 'owner_name' in parcel['owner_type']
-    assert {'use_group_code', 'protected_area_owner_type'} <= set(parcel['owner_type'])
+    assert {'tax_class_code', 'protected_area_owner_type'} <= set(parcel['owner_type'])
     sales = share_derived_from(get_recipe_by_id('US_transaction-openplaces-2026'))
     assert sales == {'buyer_type': ['grantee'], 'seller_type': ['grantor']}
 

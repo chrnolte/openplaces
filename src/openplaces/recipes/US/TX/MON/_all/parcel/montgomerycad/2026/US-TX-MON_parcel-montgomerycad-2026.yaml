@@ -48,7 +48,7 @@
 # ingester's own path (aggregates only; share of the 244,715
 # single-family properties, improvement state class A of the roll's
 # File #7, whose key has a polygon value):
-# use_group_code (stateCd) 97.1%, year_built 89.7% (0 read as missing;
+# tax_class_code (stateCd) 97.1%, year_built 89.7% (0 read as missing;
 # nonzero on 70.0% of polygons, median 2007), address 95.8%,
 # legal_description 97.1%.
 
@@ -89,7 +89,7 @@ process_by:
 
 columns:
   parcel_id_assessor: pid
-  use_group_code: stateCd
+  tax_class_code: stateCd
   year_built: imprvActualYearBuilt
   address: situs
   legal_description: legalDescription
@@ -103,7 +103,7 @@ transformations:
     output: parcel_id_assessor
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 parcel_id_local:
   source: parcel_id_assessor

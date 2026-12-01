@@ -15,6 +15,8 @@ import warnings
 import numpy as np
 import pandas as pd
 
+from openplaces.core.tax_class import coalesce_tax_class
+
 # Tail-weighted quantile grid (>=10 points, finer in the tails) for the
 # geometry-indicator distributions.
 _QUANTILES = [
@@ -110,9 +112,9 @@ def compute_geometry_indicators(curated) -> pd.DataFrame:
 
 
 def _quantile_table(indicators: pd.DataFrame) -> pd.DataFrame:
-    """Tail-weighted quantiles of each indicator, grouped by use_group."""
+    """Tail-weighted quantiles of each indicator, grouped by tax class."""
     rows = []
-    for use_group, group in indicators.groupby('use_group', dropna=False):
+    for tax_class, group in indicators.groupby('tax_class', dropna=False):
         n = len(group)
         n_stories_cov = round(float(group['n_stories'].notna().mean()), 3)
         for indicator in _INDICATORS:
@@ -122,7 +124,7 @@ def _quantile_table(indicators: pd.DataFrame) -> pd.DataFrame:
             for q, value in series.quantile(_QUANTILES).items():
                 rows.append(
                     {
-                        'use_group': use_group,
+                        'tax_class': tax_class,
                         'indicator': indicator,
                         'quantile': q,
                         'value': value,
@@ -164,7 +166,7 @@ def _eta_squared(x: pd.Series, groups: pd.Series) -> float:
 def _separability_table(indicators: pd.DataFrame) -> pd.DataFrame:
     """Per-indicator use-group separability: one-vs-rest AUC and eta^2."""
     rows = []
-    groups = indicators['use_group']
+    groups = indicators['tax_class']
     classes = list(pd.unique(groups.dropna()))
     for indicator in _INDICATORS:
         x = indicators[indicator]
@@ -179,7 +181,7 @@ def _separability_table(indicators: pd.DataFrame) -> pd.DataFrame:
             rows.append(
                 {
                     'indicator': indicator,
-                    'use_group': cls,
+                    'tax_class': cls,
                     'n': int(in_cls.sum()),
                     'auc_one_vs_rest': round(_auc_one_vs_rest(x[mask], in_cls), 4),
                     'eta_squared': eta2,
@@ -191,8 +193,8 @@ def _separability_table(indicators: pd.DataFrame) -> pd.DataFrame:
 def save_geometry_statistics(state) -> None:
     """Write geometry-indicator quantiles and use-group separability to cache.
 
-    Groups footprints by their parcel ``use_group`` evidence and saves, per use
-    group, tail-weighted quantiles of each geometry indicator (including the
+    Groups footprints by their parcel's assessor class (``tax_class``) and
+    saves, per class, tail-weighted quantiles of each geometry indicator (including the
     manufactured-home criterion inputs aspect ratio and area, and inferred
     n_stories), plus a separability summary (one-vs-rest AUC and eta^2). No-op
     unless ``state.save_statistics`` is set; never raises.
@@ -208,31 +210,30 @@ def save_geometry_statistics(state) -> None:
         warnings.warn(f'save_geometry_statistics: skipped ({exc}).')
         return
 
-    use_col = (
-        'use_group_parcel'
-        if 'use_group_parcel' in curated.columns
-        else next((c for c in curated.columns if c.startswith('use_group')), None)
-    )
+    use = coalesce_tax_class(curated, suffix='_parcel')
+    if use is None:
+        use_col = next((c for c in curated.columns if c.startswith('tax_class')), None)
+        use = curated[use_col] if use_col is not None else None
     use = (
-        curated[use_col].astype('string')
-        if use_col is not None
+        use.astype('string')
+        if use is not None
         else pd.Series('all', index=curated.index, dtype='string')
     ).fillna('n/a')
-    indicators = indicators.assign(use_group=use.to_numpy())
+    indicators = indicators.assign(tax_class=use.to_numpy())
 
     entity = state.recipe.get('entity')
     quant_path = cache_path(
         state.admin_id, entity, filename='geometry-indicator-quantiles.csv'
     )
     sep_path = cache_path(
-        state.admin_id, entity, filename='use_group-geometry-separability.csv'
+        state.admin_id, entity, filename='tax_class-geometry-separability.csv'
     )
     quant_path.parent.mkdir(parents=True, exist_ok=True)
     _quantile_table(indicators).to_csv(quant_path, index=False)
     _separability_table(indicators).to_csv(sep_path, index=False)
 
 
-_GROUP_KEY = 'use_group_combined_parcel'
+_GROUP_KEY = 'tax_class_label_parcel'
 
 
 def _group_dwelling_candidates(
@@ -240,7 +241,7 @@ def _group_dwelling_candidates(
 ) -> pd.DataFrame:
     """Per parcel use-group: footprint count, mean Overture dwellings, group, flag.
 
-    Returns one row per ``use_group_combined_parcel`` value with the footprint
+    Returns one row per ``tax_class_label_parcel`` value with the footprint
     count, the mean ``n_dwellings_overture`` per footprint (missing treated as
     0), the modal ``group_parcel``, and ``flag_multifamily_low_dwellings`` (True
     when the group coerces to *multi_family_class* but the mean dwelling count is
@@ -289,7 +290,7 @@ def save_group_dwelling_candidates(state) -> None:
 
     Surfaces candidates for manual group corrections. Writes the per use-group
     candidate table (see :func:`_group_dwelling_candidates`) plus a
-    use_group -> NSI group co-occurrence audit (counts and within-use
+    tax class -> NSI group co-occurrence audit (counts and within-use
     fractions). No-op unless save_statistics is set; never raises.
     """
     from openplaces.path import cache_path
@@ -309,9 +310,9 @@ def save_group_dwelling_candidates(state) -> None:
         multi_family_class = mf_rule.get('class', 'Multi-Family')
         candidates = _group_dwelling_candidates(curated, rules, multi_family_class)
         linkage = None
-        if 'group_building_nsi' in curated.columns:
+        if 'occupancy_group_building_nsi' in curated.columns:
             linkage = (
-                curated[[_GROUP_KEY, 'group_building_nsi']]
+                curated[[_GROUP_KEY, 'occupancy_group_building_nsi']]
                 .dropna()
                 .value_counts()
                 .rename('count')
@@ -340,9 +341,9 @@ def save_group_dwelling_candidates(state) -> None:
 # provisional cascade order; the report informs the final rank choice.
 _EVIDENCE_SOURCES = {
     'nsi': 'occupancy_type_building_nsi',
-    'fema': 'group_footprint_fema',
+    'fema': 'occupancy_group_footprint_fema',
     'parcel': 'group_parcel',
-    'overture': 'occupancy_type_dwelling_overture',
+    'overture': 'occupancy_class_from_n_dwellings_overture',
 }
 
 

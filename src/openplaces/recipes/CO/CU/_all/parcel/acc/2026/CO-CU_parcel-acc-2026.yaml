@@ -68,7 +68,7 @@ process_by:
 columns:
   parcel_id_admin3: num_pred
   admin3_id_admin1: divipola
-  land_use_group: dest_econo
+  tax_class_description: dest_econo
   m2: area_geom
 
 # Copied to `parcel_id_local`, as in the IGAC recipes.

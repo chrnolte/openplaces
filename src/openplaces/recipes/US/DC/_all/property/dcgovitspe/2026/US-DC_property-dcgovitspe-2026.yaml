@@ -54,9 +54,9 @@
 #
 # USE CODE. USECODE 'Property Use Code', three digits with leading
 # zeros (csv_dtype str keeps them), 92 codes, null on 430 active
-# rows; mapped as published to use_group_code. PROPTYPE 'Type of
+# rows; mapped as published to tax_class_code. PROPTYPE 'Type of
 # property, obtained from use code' is its description and is mapped
-# to use_group in the source's wording. It is cut at 30 characters
+# to tax_class_description in the source's wording. It is cut at 30 characters
 # by the extract ('Residential-Single Family (Row' is how the source
 # spells code 011), and 3 of the 92 codes carry two descriptions.
 # No crosswalk to the openplaces use groups is written here.
@@ -139,7 +139,7 @@
 # filled and distinct on every row; no personal column survives.
 # Measured 2026-10-19 on US-DC: total_value sums to 383.9 bn USD over active SSL.
 # Measured 2026-10-19 on US-DC: last_sale_price on 177,881 rows, > 0 on 127,810.
-# Measured 2026-10-19 on US-DC: use_group_code on 215,536 of 215,966 rows.
+# Measured 2026-10-19 on US-DC: tax_class_code on 215,536 of 215,966 rows.
 #
 # LEFT UNDECIDED. (1) tax_year: the extract does not name the tax
 # year of the 'Proposed' values; with the current bill year 2026
@@ -182,8 +182,8 @@ columns:
   land_value: NEWLAND
   improvement_value: NEWIMPR
   total_value: NEWTOTAL
-  use_group_code: USECODE
-  use_group: PROPTYPE
+  tax_class_code: USECODE
+  tax_class_description: PROPTYPE
   land_area_sqft: LANDAREA
   address: PREMISEADD
   address_unit: UNITNUMBER
@@ -260,8 +260,8 @@ transformations:
     output: last_sale_price
 
 columns_to_categorical:
-  - use_group_code
-  - use_group
+  - tax_class_code
+  - tax_class_description
   - tax_neighborhood_code
   - last_sale_qualification_code
   - last_sale_vacant

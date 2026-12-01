@@ -33,8 +33,8 @@ def test_dwelling_class_column_is_chosen_by_vocabulary_not_column_order():
     subgroup code came first imputed nothing at all.
     """
     columns = {
-        'occupancy_type_dwelling_overture': ['Single-Family', 'Single-Family'],
-        'use_subgroup_code': ['R1', 'R2'],
+        'occupancy_class_from_n_dwellings_overture': ['Single-Family', 'Single-Family'],
+        'tax_subclass_code': ['R1', 'R2'],
         'occupancy_type_building_nsi': [
             'Multi-Family, 3-4 units',
             'Single Family',

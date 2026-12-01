@@ -111,7 +111,7 @@ pipeline_patch:
       columns:
         n_dwellings: sum
       where:
-        column: use_group_code
+        column: tax_class_code
         pattern: '102.*'
       row_minimum:
         n_dwellings: 1
@@ -120,7 +120,7 @@ pipeline_patch:
     step:
       step: translate_descriptions
       output: group_parcel
-      columns: [use_group_code]
+      columns: [tax_class_code]
       keywords: group-parcel-ma
       fill_only: false
   - insert_after: reconcile_land_use

@@ -59,7 +59,7 @@ columns:
   land_value: LandAppr
   improvement_value: ImprAppr
   total_value: TotAppr
-  use_group_code: LUCode
+  tax_class_code: LUCode
   n_dwellings: LivUnits
   land_area_ac: LandAcres
   tax_neighborhood_code: NbrHood
@@ -67,7 +67,7 @@ columns:
   subdivision: Subdiv
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
 
 parcel_id_local:

@@ -66,7 +66,7 @@ pipeline_patch:
   - set: impute_land_value             # override parameters
     params: {min_rows: 50}
   - insert_after: derive_indicators    # add a step (insert_before too)
-    step: {step: exclude_by_value, column: use_group_code, values: ["000"]}
+    step: {step: exclude_by_value, column: tax_class_code, values: ["000"]}
   - replace: order_columns             # swap a step's whole config
     step: {step: order_columns}
   - remove: derive_group_count         # drop a step

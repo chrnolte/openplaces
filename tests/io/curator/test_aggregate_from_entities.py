@@ -375,7 +375,7 @@ def test_a_curated_entity_on_the_finer_side_gathers_its_parcels(monkeypatch):
         {
             'area_ha': [1.0, 3.0, 0.5],
             'land_value': [100.0, 300.0, 50.0],
-            'use_group': ['Residential', 'Commercial', 'Residential'],
+            'tax_class_description': ['Residential', 'Commercial', 'Residential'],
             'land_value_source': ['roll', 'roll', 'layer'],
         },
         index=pd.Index(['pa', 'pb', 'pc'], name='parcel_id'),
@@ -421,15 +421,19 @@ def test_a_curated_entity_on_the_finer_side_gathers_its_parcels(monkeypatch):
         _state(curated),
         'US_parcel-spine-2026',
         key=None,
-        columns={'area_ha': 'sum', 'land_value': 'sum', 'use_group': 'agree'},
+        columns={
+            'area_ha': 'sum',
+            'land_value': 'sum',
+            'tax_class_description': 'agree',
+        },
     )
     out = state.curated
     # Sums over the deed's parcels, scaled by share: 0.25 + 2.25, 25 + 225.
     assert out.loc['t1', 'area_ha'] == 2.5
     assert out.loc['t1', 'land_value'] == 250.0
-    assert pd.isna(out.loc['t1', 'use_group'])
+    assert pd.isna(out.loc['t1', 'tax_class_description'])
     assert out.loc['t2', 'area_ha'] == 0.5
-    assert out.loc['t2', 'use_group'] == 'Residential'
+    assert out.loc['t2', 'tax_class_description'] == 'Residential'
     # A shared-key link is left out of the gather.
     assert pd.isna(out.loc['t3', 'land_value'])
     # Provenance follows the parcels' sidecars.
@@ -592,7 +596,7 @@ def condo_lots(monkeypatch):
     rows = pd.DataFrame(
         {
             'parcel_id_local': ['C1'] * 4 + ['C2'] * 7 + ['C3', 'C4', 'C4'],
-            'use_group_code': ['995', '102', '102', '102']
+            'tax_class_code': ['995', '102', '102', '102']
             + ['995', '102', '102', '102', '102', '108', '357']
             + ['104', '1020', '1020'],
             'n_dwellings': [3.0, 1.0, 1.0, 1.0]
@@ -619,7 +623,7 @@ def _count_condo_units(curated):
         _state(curated),
         'r',
         columns={'n_dwellings': 'sum'},
-        where={'column': 'use_group_code', 'pattern': '102.*'},
+        where={'column': 'tax_class_code', 'pattern': '102.*'},
         row_minimum={'n_dwellings': 1},
         prefer=['n_dwellings'],
     ).curated
@@ -662,7 +666,7 @@ def test_where_rejects_unknown_keys(condo_lots):
             _state(curated),
             'r',
             columns={'n_dwellings': 'sum'},
-            where={'column': 'use_group_code', 'values': ['102']},
+            where={'column': 'tax_class_code', 'values': ['102']},
         )
 
 
@@ -676,7 +680,7 @@ def test_the_massachusetts_patch_counts_condominium_units():
     # Right after the national property reduction, which fills first.
     assert steps[0].get('where') is None
     condo = steps[1]
-    assert condo['where'] == {'column': 'use_group_code', 'pattern': '102.*'}
+    assert condo['where'] == {'column': 'tax_class_code', 'pattern': '102.*'}
     assert condo['row_minimum'] == {'n_dwellings': 1}
     assert condo['prefer'] == ['n_dwellings']
     assert condo['columns'] == {'n_dwellings': 'sum'}

@@ -33,7 +33,7 @@ PROPERTY_ADDRESS = [
     'address_source',
 ]
 UNREGISTERED = ['address_original', 'city_original', 'keyword_class', 'admin4_id']
-OTHER = ['land_value', 'use_group_code']
+OTHER = ['land_value', 'tax_class_code']
 
 
 def _frame() -> pd.DataFrame:

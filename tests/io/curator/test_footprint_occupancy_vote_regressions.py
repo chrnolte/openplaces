@@ -44,14 +44,14 @@ PARCEL_INDICATOR_STEPS = {
 # silently never fire -- see test_every_vote_input_is_available.
 DEFAULTS = {
     'occupancy_type': None,
-    'use_group_combined_parcel': None,
-    'use_group_combined_labeled_parcel': None,
+    'tax_class_label_parcel': None,
+    'tax_class_text_parcel': None,
     # The roll's structure description; most rolls publish none.
     'building_style_parcel': None,
     'group_parcel': None,
     # The roll's class as override_occupancy_by_keywords writes it before the vote.
     'occupancy_type_parcel': None,
-    'group_footprint_fema': None,
+    'occupancy_group_footprint_fema': None,
     'occupancy_type_building_nsi': None,
     'land_use_class_parcel': None,
     'land_use_class_source_parcel': None,
@@ -123,7 +123,7 @@ def _run(recipe, rows: list[dict]) -> pd.DataFrame:
     # None itself (see test_raw_code_does_not_fire_a_text_rule).
     rows = [
         {
-            'use_group_combined_labeled_parcel': row.get('use_group_combined_parcel'),
+            'tax_class_text_parcel': row.get('tax_class_label_parcel'),
             **row,
         }
         for row in rows
@@ -336,7 +336,7 @@ def test_halifax_roll_is_no_house_statement_for_the_overture_guard(recipe):
     # The Halifax patch withdraws the roll's statement on "Residential"
     # parcels, so the count decides there as it did before.
     patched, _ = apply_recipe_patches(recipe, 'US-NC-HAL')
-    row = {**_TWO_STORY_HOUSE_TWO_ADDRESSES, 'use_group_combined_parcel': 'Residential'}
+    row = {**_TWO_STORY_HOUSE_TWO_ADDRESSES, 'tax_class_label_parcel': 'Residential'}
     out = _run(patched, [row])
     assert out['dwelling_multiplicity'].astype(object).iloc[0] == 'multi'
 
@@ -408,7 +408,7 @@ def test_shape_alone_cannot_overrule_a_roll_and_nsi_naming_site_built(
         {
             'occupancy_type_parcel': 'Single-Family',
             'occupancy_type_building_nsi': 'Single Family, 1 story',
-            'group_footprint_fema': 'Manufactured Home',
+            'occupancy_group_footprint_fema': 'Manufactured Home',
         },
         # A zero improvement value with the roll silent.
         {
@@ -428,7 +428,7 @@ _SITE_BUILT_NO_VALUE = {
     'occupancy_type_parcel': 'Single-Family',
     'occupancy_type_building_nsi': 'Single Family, 1 story',
     'improvement_value_parcel': 0.0,
-    'use_group_combined_parcel': 'Residential',
+    'tax_class_label_parcel': 'Residential',
 }
 
 
@@ -536,8 +536,8 @@ class TestSharedWallGuard:
         'partner',
         [
             {'occupancy_type_building_nsi': 'Manufactured Home'},
-            {'group_footprint_fema': 'Manufactured Home'},
-            {'use_group_combined_parcel': 'MOBILE HOME'},
+            {'occupancy_group_footprint_fema': 'Manufactured Home'},
+            {'tax_class_label_parcel': 'MOBILE HOME'},
         ],
         ids=['nsi', 'fema', 'roll-keyword'],
     )
@@ -558,7 +558,7 @@ def test_manufactured_home_signals_also_prove_single_dwelling(recipe):
         [
             {
                 'occupancy_type_building_nsi': 'Manufactured Home',
-                'group_footprint_fema': 'Manufactured Home',
+                'occupancy_group_footprint_fema': 'Manufactured Home',
                 'length_m': 18.0,
                 'width_m': 5.0,
             }
@@ -585,8 +585,8 @@ def test_minimum_area_floor_applies_to_every_route_to_the_class(recipe):
         [
             {
                 'n_dwellings_overture': 1,
-                'use_group_combined_parcel': 'MANUFACTURED HOME',
-                'group_footprint_fema': 'Manufactured Home',
+                'tax_class_label_parcel': 'MANUFACTURED HOME',
+                'occupancy_group_footprint_fema': 'Manufactured Home',
                 'occupancy_type_building_nsi': 'Manufactured Home',
                 'p_manufactured_home': 0.99,
                 'length_m': 5.0,
@@ -743,7 +743,7 @@ def test_residuals_do_not_overwrite_a_nonresidential_base(recipe):
             {
                 'occupancy_type': 'Commercial',
                 'n_dwellings_overture': 2,
-                'use_group_combined_parcel': 'APARTMENTS',
+                'tax_class_label_parcel': 'APARTMENTS',
             },
         ],
     )
@@ -765,7 +765,7 @@ def test_nsi_and_fema_agreement_alone_cannot_prove_multi(recipe):
         [
             {
                 'occupancy_type_building_nsi': 'Multi-Family, 2 units',
-                'group_footprint_fema': 'Multi-Family',
+                'occupancy_group_footprint_fema': 'Multi-Family',
                 'n_dwellings_overture': 1,
             }
         ],
@@ -787,7 +787,7 @@ def test_a_specific_multi_unit_claim_corroborates_the_pooled_pair(recipe):
         [
             {
                 'occupancy_type_building_nsi': 'Multi-Family, 10-19 units',
-                'group_footprint_fema': 'Multi-Family',
+                'occupancy_group_footprint_fema': 'Multi-Family',
                 'n_dwellings_overture': 1,
             }
         ],
@@ -872,7 +872,7 @@ def test_section_keyword_outranks_a_contradicting_shape(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': 'DOUBLE WIDE MOHO',
+                'tax_class_label_parcel': 'DOUBLE WIDE MOHO',
                 'length_m': 20.0,
                 'width_m': 4.5,
             }
@@ -889,7 +889,7 @@ def test_wide_unelongated_manufactured_home_is_multi_section(recipe):
             recipe,
             [
                 {
-                    'use_group_combined_parcel': _MH_NO_SECTION,
+                    'tax_class_label_parcel': _MH_NO_SECTION,
                     'length_m': 18.0,
                     'width_m': 9.0,
                 }
@@ -906,7 +906,7 @@ def test_narrow_elongated_manufactured_home_is_single_wide(recipe):
             recipe,
             [
                 {
-                    'use_group_combined_parcel': _MH_NO_SECTION,
+                    'tax_class_label_parcel': _MH_NO_SECTION,
                     'length_m': 20.0,
                     'width_m': 4.5,
                 }
@@ -928,7 +928,7 @@ def test_contradictory_shape_records_no_section_count(recipe):
             recipe,
             [
                 {
-                    'use_group_combined_parcel': _MH_NO_SECTION,
+                    'tax_class_label_parcel': _MH_NO_SECTION,
                     'length_m': 12.0,
                     'width_m': 6.0,
                 }
@@ -948,7 +948,7 @@ def test_triple_wide_is_not_rounded_down_to_a_double(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': 'TRIPLE WIDE',
+                'tax_class_label_parcel': 'TRIPLE WIDE',
                 'length_m': 20.0,
                 'width_m': 12.0,
             }
@@ -964,12 +964,12 @@ def _section_rows(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': 'DOUBLE WIDE MOHO',
+                'tax_class_label_parcel': 'DOUBLE WIDE MOHO',
                 'length_m': 20.0,
                 'width_m': 4.5,
             },
             {
-                'use_group_combined_parcel': _MH_NO_SECTION,
+                'tax_class_label_parcel': _MH_NO_SECTION,
                 'length_m': 20.0,
                 'width_m': 4.5,
             },
@@ -995,7 +995,7 @@ def test_a_restricted_rolls_section_count_is_withheld_and_shape_ships(recipe):
         'source_id': 'closedroll',
         'entity_type': 'property',
         'admin_id': 'US-XX-AAA',
-        'attributes': ['use_group_combined_labeled_parcel'],
+        'attributes': ['tax_class_text_parcel'],
         'layer_source': False,
         'via_entities': ['parcel'],
         'reasons': ['redistribution restricted'],
@@ -1025,7 +1025,7 @@ def test_site_built_house_gets_no_section_count(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': 'SINGLE FAMILY',
+                'tax_class_label_parcel': 'SINGLE FAMILY',
                 'n_dwellings_overture': 1,
                 'length_m': 18.0,
                 'width_m': 9.0,
@@ -1049,15 +1049,18 @@ def test_single_family_keyword_reads_a_dropped_l(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': label,
-                'use_group_combined_labeled_parcel': label,
+                'tax_class_label_parcel': label,
+                'tax_class_text_parcel': label,
                 'n_dwellings_overture': 1,
                 'length_m': 15.0,
                 'width_m': 12.0,
             }
         ],
     )
-    assert out['occupancy_keyword_class'].astype(object).iloc[0] == 'Single-Family'
+    assert (
+        out['occupancy_class_tax_class_keywords'].astype(object).iloc[0]
+        == 'Single-Family'
+    )
     assert out['occupancy_type'].astype(object).iloc[0] == 'Single-Family'
 
 
@@ -1076,14 +1079,17 @@ def test_three_family_and_decker_keywords_read_multi_family(recipe, label):
         recipe,
         [
             {
-                'use_group_combined_parcel': label,
+                'tax_class_label_parcel': label,
                 'n_dwellings_overture': 3,
                 'length_m': 15.0,
                 'width_m': 10.0,
             }
         ],
     )
-    assert out['occupancy_keyword_class'].astype(object).iloc[0] == 'Multi-Family'
+    assert (
+        out['occupancy_class_tax_class_keywords'].astype(object).iloc[0]
+        == 'Multi-Family'
+    )
 
 
 def test_a_shed_on_a_multi_family_parcel_is_secondary(recipe):
@@ -1098,14 +1104,14 @@ def test_a_shed_on_a_multi_family_parcel_is_secondary(recipe):
         [
             # The shed: secondary, small, no dwellings of its own.
             {
-                'use_group_combined_parcel': 'RES THREE FAMILY',
+                'tax_class_label_parcel': 'RES THREE FAMILY',
                 'priority_on_parcel': 'secondary',
                 'length_m': 6.0,
                 'width_m': 4.5,
             },
             # A second building with its own dwelling points keeps the class.
             {
-                'use_group_combined_parcel': 'RES THREE FAMILY',
+                'tax_class_label_parcel': 'RES THREE FAMILY',
                 'priority_on_parcel': 'secondary',
                 'n_dwellings_overture': 3,
                 'length_m': 15.0,
@@ -1113,7 +1119,7 @@ def test_a_shed_on_a_multi_family_parcel_is_secondary(recipe):
             },
             # The principal building, as before.
             {
-                'use_group_combined_parcel': 'RES THREE FAMILY',
+                'tax_class_label_parcel': 'RES THREE FAMILY',
                 'n_dwellings_overture': 3,
                 'length_m': 15.0,
                 'width_m': 10.0,
@@ -1143,7 +1149,7 @@ def test_an_apartment_building_without_a_dwelling_point_stays_multi_family(
         [
             # An apartment building: secondary, 360 m2, no points of its own.
             {
-                'use_group_combined_parcel': 'APARTMENTS',
+                'tax_class_label_parcel': 'APARTMENTS',
                 'priority_on_parcel': 'secondary',
                 'n_dwellings_overture': 0,
                 'length_m': 30.0,
@@ -1151,7 +1157,7 @@ def test_an_apartment_building_without_a_dwelling_point_stays_multi_family(
             },
             # The carport beside it stays an accessory structure.
             {
-                'use_group_combined_parcel': 'APARTMENTS',
+                'tax_class_label_parcel': 'APARTMENTS',
                 'priority_on_parcel': 'secondary',
                 'n_dwellings_overture': 0,
                 'length_m': 12.0,
@@ -1167,7 +1173,7 @@ def test_an_apartment_building_without_a_dwelling_point_stays_multi_family(
 def test_raw_code_does_not_fire_a_text_rule(recipe):
     """A code-only county's land use must not match keyword patterns.
 
-    Both keyword rulesets read use_group_combined_labeled_parcel, which
+    Both keyword rulesets read tax_class_text_parcel, which
     withholds the raw-code fallback, precisely so a county whose land use
     arrives only as an uncrosswalked assessor code cannot false-match an
     English pattern -- here a fabricated code whose '(DW)' fragment would
@@ -1177,9 +1183,9 @@ def test_raw_code_does_not_fire_a_text_rule(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': '0475-MH(DW)-R',
-                'use_group_combined_labeled_parcel': None,
-                'group_footprint_fema': 'Manufactured Home',
+                'tax_class_label_parcel': '0475-MH(DW)-R',
+                'tax_class_text_parcel': None,
+                'occupancy_group_footprint_fema': 'Manufactured Home',
                 'occupancy_type_building_nsi': 'Manufactured Home',
                 'p_manufactured_home': 0.99,
                 'length_m': 16.0,
@@ -1188,7 +1194,7 @@ def test_raw_code_does_not_fire_a_text_rule(recipe):
         ],
     )
     assert pd.isna(out['section_keyword_class'].astype(object).iloc[0])
-    assert pd.isna(out['occupancy_keyword_class'].astype(object).iloc[0])
+    assert pd.isna(out['occupancy_class_tax_class_keywords'].astype(object).iloc[0])
 
 
 def test_section_count_survives_the_integer_cast(recipe):
@@ -1206,7 +1212,7 @@ def test_section_count_survives_the_integer_cast(recipe):
         recipe,
         [
             {
-                'use_group_combined_parcel': 'DOUBLE WIDE',
+                'tax_class_label_parcel': 'DOUBLE WIDE',
                 'length_m': 18.0,
                 'width_m': 9.0,
             }
@@ -1242,7 +1248,7 @@ class TestManufacturedHomeValueTestBasis:
     # supplying the second point this decision's min_score of 2 needs. The
     # value indicator alone can never win, which is the point of testing it
     # alongside a corroborator rather than by itself.
-    MH_KEYWORD = {'use_group_combined_parcel': 'DOUBLE WIDE MOHO'}
+    MH_KEYWORD = {'tax_class_label_parcel': 'DOUBLE WIDE MOHO'}
 
     def test_a_manufactured_home_beside_a_house_keeps_its_evidence(self, recipe):
         """The case parcel-level values got wrong: the parcel carries real
@@ -1505,7 +1511,7 @@ class TestSecondaryFootprintsAreNotManufacturedByValueAlone:
 _HOUSE = {'n_dwellings_overture': 1, 'length_m': 15.0, 'width_m': 12.0}
 # A keyword-labeled mobile-home parcel's home: large and elongated.
 _KEYWORD_HOME = {
-    'use_group_combined_parcel': 'MOBILE HOME',
+    'tax_class_label_parcel': 'MOBILE HOME',
     'length_m': 20.0,
     'width_m': 4.5,
 }
@@ -1570,7 +1576,7 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
                 {
                     'parcel_id': 'a',
                     'priority_on_parcel': 'secondary',
-                    'use_group_combined_parcel': 'MOBILE HOME',
+                    'tax_class_label_parcel': 'MOBILE HOME',
                     'length_m': 6.0,
                     'width_m': 5.0,
                 },
@@ -1578,7 +1584,7 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
                 {
                     'parcel_id': 'b',
                     'priority_on_parcel': 'secondary',
-                    'use_group_combined_parcel': 'MOBILE HOME',
+                    'tax_class_label_parcel': 'MOBILE HOME',
                     'length_m': 6.0,
                     'width_m': 5.0,
                 },
@@ -1592,7 +1598,7 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
     def test_label_path_cap_is_55_only_with_a_unit_count(self, recipe):
         shed_45 = {
             'priority_on_parcel': 'secondary',
-            'use_group_combined_parcel': 'MOBILE HOME',
+            'tax_class_label_parcel': 'MOBILE HOME',
             'length_m': 9.0,
             'width_m': 5.0,
         }
@@ -1615,7 +1621,7 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
     def test_record_keeps_as_many_homes_as_it_lists(self, recipe):
         shed_30 = {
             'priority_on_parcel': 'secondary',
-            'use_group_combined_parcel': 'MOBILE HOME',
+            'tax_class_label_parcel': 'MOBILE HOME',
             'length_m': 6.0,
             'width_m': 5.0,
         }
@@ -1902,7 +1908,7 @@ class TestMultiFamilyProvenance:
                 {
                     'n_dwellings_overture': 1,
                     'occupancy_type_building_nsi': 'Multi-Family, 10-19 units',
-                    'group_footprint_fema': 'Multi-Family',
+                    'occupancy_group_footprint_fema': 'Multi-Family',
                     'n_stories': 3,
                 }
             ],
@@ -1915,10 +1921,10 @@ class TestStructureDescriptionLane:
     """The roll's dwelling style speaks where the land use is silent."""
 
     DUPLEX = {
-        'use_group_combined_parcel': 'RESIDENTIAL PRIMARY',
+        'tax_class_label_parcel': 'RESIDENTIAL PRIMARY',
         'building_style_parcel': 'Duplex/Triplex',
         'occupancy_type_building_nsi': 'Multi-Family, 2 units',
-        'group_footprint_fema': 'Multi-Family',
+        'occupancy_group_footprint_fema': 'Multi-Family',
         'n_dwellings_overture': 1,
     }
 
@@ -1930,9 +1936,9 @@ class TestStructureDescriptionLane:
         assert source.split('+')[:2] == ['assessor_keyword', 'nsi_fema']
 
     def test_style_is_ignored_where_the_land_use_names_a_class(self, recipe):
-        row = {**self.DUPLEX, 'use_group_combined_parcel': 'SINGLE FAMILY'}
+        row = {**self.DUPLEX, 'tax_class_label_parcel': 'SINGLE FAMILY'}
         out = _run(recipe, [row])
-        assert out['style_keyword_class'].isna().iloc[0]
+        assert out['occupancy_class_style_keywords'].isna().iloc[0]
         assert out['occupancy_type'].astype(object).iloc[0] == 'Single-Family'
 
     def test_style_alone_does_not_decide(self, recipe):
@@ -1941,7 +1947,7 @@ class TestStructureDescriptionLane:
         row = {
             **self.DUPLEX,
             'occupancy_type_building_nsi': 'Single Family, 1 story, no basement',
-            'group_footprint_fema': 'Single Family',
+            'occupancy_group_footprint_fema': 'Single Family',
             'n_stories': 1,
         }
         result = _classify(recipe, [row])

@@ -52,8 +52,8 @@ header: none
 names:
   - parcel_id_assessor
   - tax_district
-  - use_group
-  - use_subgroup
+  - tax_class_description
+  - tax_subclass_description
   - legal_description
   - address
   - city
@@ -85,8 +85,8 @@ drop_duplicates:
   - grantee
   - address
   - city
-  - use_group
-  - use_subgroup
+  - tax_class_description
+  - tax_subclass_description
   - legal_description
 
 # Parse the typed columns (read as text above) so every per-year file has the

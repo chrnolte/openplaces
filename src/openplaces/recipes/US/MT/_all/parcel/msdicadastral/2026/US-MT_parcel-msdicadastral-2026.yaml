@@ -123,7 +123,7 @@
 # holds 23 distinct values in the live data, a mix of expanded labels
 # ("Vacant Land", "Condominium") and a few still-coded ones ("IR -
 # Industrial Rural") rather than the clean 27-code domain in the
-# metadata -- mapped as-is to `use_group` since both forms are usable
+# metadata -- mapped as-is to `tax_class_description` since both forms are usable
 # grouping labels.
 #
 # End-to-end verified for Treasure County (US-MT-TR, the smallest
@@ -194,7 +194,7 @@ columns:
   legal_description: LegalDescriptionShort
   subdivision: Subdivision
   tax_district: LevyDistrict
-  use_group: PropType
+  tax_class_description: PropType
   total_value: TotalValue
   land_value: TotalLandValue
   improvement_value: TotalBuildingValue
@@ -202,7 +202,7 @@ columns:
 
 columns_to_categorical:
   - tax_district
-  - use_group
+  - tax_class_description
 
 # Expose the raw statewide geocode under the canonical name
 # parcel_id_assessor (a copy of parcel_id_admin2), so it is the raw

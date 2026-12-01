@@ -92,7 +92,7 @@ def _patch(monkeypatch, tmp_path, keyword_rules):
 def _base_frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
-            'use_group_combined_parcel': ['RES'],
+            'tax_class_label_parcel': ['RES'],
             'group_parcel': ['Single Family'],
             'occupancy_type': ['Single-Family'],
             'occupancy_type_building_nsi': ['Single Family, 1 story'],
@@ -127,7 +127,7 @@ def test_conflict_is_categorical_summary_and_base_kept(monkeypatch, tmp_path):
     _patch(monkeypatch, tmp_path, keyword_rules=[])
     curated = pd.DataFrame(
         {
-            'use_group_combined_parcel': ['RES', 'RES2'],
+            'tax_class_label_parcel': ['RES', 'RES2'],
             'group_parcel': ['Single Family', 'Single Family'],
             'occupancy_type': ['Manufactured Home', 'Single-Family'],
             'occupancy_type_building_nsi': [
@@ -154,7 +154,7 @@ def test_conflict_buckets_non_residential(monkeypatch, tmp_path):
     _patch(monkeypatch, tmp_path, keyword_rules=[])
     curated = pd.DataFrame(
         {
-            'use_group_combined_parcel': ['RES', 'COM'],
+            'tax_class_label_parcel': ['RES', 'COM'],
             'group_parcel': ['Single Family', 'Office'],
             'occupancy_type': ['Single-Family', 'Retail'],
             'occupancy_type_building_nsi': ['Retail', 'Warehouse'],
@@ -188,7 +188,7 @@ def test_conflict_lists_all_present_sources(monkeypatch, tmp_path):
     }
     curated = pd.DataFrame(
         {
-            'use_group_combined_parcel': ['RES', 'RES'],
+            'tax_class_label_parcel': ['RES', 'RES'],
             'group_parcel': ['Multi Family', 'Single Family'],
             'occupancy_type_footprint_fema': ['Single Family', 'Single Family'],
             'occupancy_type': ['Single-Family', 'Single-Family'],
@@ -237,7 +237,7 @@ def test_reviewed_keyword_overrides_nsi(monkeypatch, tmp_path):
             }
         ],
     )
-    curated = _base_frame(use_group_combined_parcel=['MANUFACTURED HOUSING'])
+    curated = _base_frame(tax_class_label_parcel=['MANUFACTURED HOUSING'])
     out = rec.override_occupancy_by_keywords(_state(curated), ruleset='kw.csv').curated
     assert out['occupancy_type'].iloc[0] == 'Manufactured Home'
 
@@ -274,7 +274,7 @@ def test_dwellings_do_not_override_in_resolve_occupancy(monkeypatch, tmp_path):
 
 def test_missing_occupancy_config_columns_noop(monkeypatch, tmp_path):
     _patch(monkeypatch, tmp_path, keyword_rules=[])
-    curated = pd.DataFrame({'use_group_combined_parcel': ['RES']})  # no occupancy_type
+    curated = pd.DataFrame({'tax_class_label_parcel': ['RES']})  # no occupancy_type
     out = rec.override_occupancy_by_keywords(_state(curated), ruleset='kw.csv').curated
     assert 'occupancy_type_conflict' not in out.columns
 

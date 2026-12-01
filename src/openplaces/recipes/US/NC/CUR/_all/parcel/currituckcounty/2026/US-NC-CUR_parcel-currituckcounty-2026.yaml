@@ -85,7 +85,7 @@ uncompressed_file_name: "currituck_parcels.geojson"
 # added as a `*-remap.csv` sidecar beside this recipe, these codes group
 # parcels (cohort statistics use them) but assert no land-use vocabulary:
 # `derive_use_classes` withholds the raw-code fallback from
-# `use_group_combined_labeled`, which is what the occupancy keyword ruleset
+# `tax_class_text`, which is what the occupancy keyword ruleset
 # reads. Do not infer the mapping from correlated evidence -- a crosswalk
 # has to be what the county published, not what the data suggests.
 
@@ -104,7 +104,7 @@ columns:
   owner_postal_code: MAIL_ZIP
   legal_description: LEGAL
   subdivision: SUBD_NAME
-  use_group_code: LUC
+  tax_class_code: LUC
   tax_year: TAXYR
   last_sale_date: SALE_DATE
   last_sale_price: SALE_PRICE
@@ -130,7 +130,7 @@ transformations:
     output: last_sale_book_page
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - last_sale_qualification_code
   - owner_admin2_id_admin1
 

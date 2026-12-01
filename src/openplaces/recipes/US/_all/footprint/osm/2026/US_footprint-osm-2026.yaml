@@ -50,11 +50,11 @@ process_by:
 
 columns:
   building_id_osm: osm_id
-  use_group: type
+  tax_class_description: type
   name: name
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
 
 overlay_admin_ids:
   admin_level: 3

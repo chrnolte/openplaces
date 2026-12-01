@@ -249,7 +249,7 @@ def test_randomized_rows_match_the_previous_code(monkeypatch):
 GEOSPINE_COLUMNS = [
     'parcel_id_local',
     'admin4_id',
-    'use_group',
+    'tax_class_description',
     'improvement_value',
     'land_value',
     'year_built',

@@ -34,7 +34,7 @@
 # BSMTUNFINSF + BSMTTOTALFINSF, has_basement where that is above 0;
 # porch_area_sqft PORCH; has_carport where CARPORT is above 0;
 # tax_neighborhood_code LEA (the land economic area, the county's
-# market-area code); use_group_code LANDABSTRACTCODE; use_subgroup_code
+# market-area code); tax_class_code LANDABSTRACTCODE; tax_subclass_code
 # IMPABSTRACTCODE (12xx residential).
 #
 # GARAGES, NOT MAPPED. The garage columns do not read as labelled. On
@@ -72,7 +72,7 @@
 # roof_material 98.8%, heating_type 98.4%, has_central_air true 69.2%,
 # porch_area_sqft 92.0%, basement_area_sqft and has_basement 67.4%,
 # basement_finished_area_sqft 38.9%, tax_neighborhood_code 95.3%
-# (1,187 codes), use_subgroup_code 100%, use_group_code 91.5%,
+# (1,187 codes), tax_subclass_code 100%, tax_class_code 91.5%,
 # renovation_year 13.4%, n_dwellings 7.7%, n_outbuildings 6.2%,
 # foundation_description 4.9%, has_carport 1.4%,
 # construction_description 0.9%, gross_floor_area_sqft 0.2%.
@@ -125,8 +125,8 @@ columns:
   property_id_assessor: ACCOUNTNO
   parcel_id_assessor: PARCELNO
   tax_neighborhood_code: LEA
-  use_group_code: LANDABSTRACTCODE
-  use_subgroup_code: IMPABSTRACTCODE
+  tax_class_code: LANDABSTRACTCODE
+  tax_subclass_code: IMPABSTRACTCODE
   year_built: YEARBUILT
   living_area_sqft: RESIDENTIALSF
   gross_floor_area_sqft: COMMERCIALSF
@@ -178,8 +178,8 @@ transformations:
 
 columns_to_categorical:
   - tax_neighborhood_code
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
 
 parcel_id_local:
   source: parcel_id_assessor

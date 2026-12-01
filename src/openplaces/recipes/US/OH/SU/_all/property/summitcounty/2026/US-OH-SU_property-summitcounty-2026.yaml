@@ -66,7 +66,7 @@ csv_dtype: str
 columns:
   parcel_id_assessor: PARCEL
   tax_year: TAXYR
-  use_group_code: LUC
+  tax_class_code: LUC
   address_number: ADRNO
   city: CITY
   postal_code: ZIPCD
@@ -103,7 +103,7 @@ transformations:
     output: address_street
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 parcel_id_local:
   source: parcel_id_assessor

@@ -72,7 +72,14 @@ def test_ruleset_class_first_match_wins_and_unmatched_is_missing(ruleset_state):
         ],
     )
     df = pd.DataFrame(
-        {'use_group': ['MH PARK', 'MANUFACTURED HOME', 'MODULAR HOME', 'WAREHOUSE']}
+        {
+            'tax_class_description': [
+                'MH PARK',
+                'MANUFACTURED HOME',
+                'MODULAR HOME',
+                'WAREHOUSE',
+            ]
+        }
     )
     out = derive_indicators(
         _state(df, recipe={'admin_id': 'US', 'entity': {}}),
@@ -80,7 +87,7 @@ def test_ruleset_class_first_match_wins_and_unmatched_is_missing(ruleset_state):
             {
                 'output': 'keyword_class',
                 'type': 'ruleset_class',
-                'column': 'use_group',
+                'column': 'tax_class_description',
                 'ruleset': 'land-use-keywords.csv',
             }
         ],
@@ -114,14 +121,14 @@ def test_ruleset_class_reviewed_only_drops_unreviewed_matches(ruleset_state):
             },
         ],
     )
-    df = pd.DataFrame({'use_group': ['MANUFACTURED HOME', 'MODULAR HOME']})
+    df = pd.DataFrame({'tax_class_description': ['MANUFACTURED HOME', 'MODULAR HOME']})
     out = derive_indicators(
         _state(df, recipe={'admin_id': 'US', 'entity': {}}),
         [
             {
                 'output': 'keyword_class',
                 'type': 'ruleset_class',
-                'column': 'use_group',
+                'column': 'tax_class_description',
                 'ruleset': 'land-use-keywords.csv',
                 'reviewed_only': True,
             }
@@ -247,7 +254,7 @@ def test_group_statistic_zscore_scores_within_each_cohort():
 
     df = pd.DataFrame(
         {
-            'use_group': ['A', 'A', 'A', 'B', 'B'],
+            'tax_class_description': ['A', 'A', 'A', 'B', 'B'],
             'area': [10.0, 20.0, 300.0, 5.0, 5.0],
         }
     )
@@ -257,7 +264,7 @@ def test_group_statistic_zscore_scores_within_each_cohort():
             {
                 'output': 'z',
                 'type': 'group_statistic',
-                'group_column': 'use_group',
+                'group_column': 'tax_class_description',
                 'value_column': 'area',
                 'statistic': 'zscore',
                 'transform': 'log1p',

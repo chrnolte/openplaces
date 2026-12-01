@@ -113,9 +113,11 @@ pipeline:
           # Pull basic parcel metadata; skip value columns (improvement_value, land_value,
           # year_built) since they are apportioned in curation from the curated parcels.
           - parcel_id_local
-          - use_group
-          - use_subgroup
-          - use_group_combined
+          - tax_class_description
+          - tax_class_group
+          - tax_subclass_description
+          - tax_subclass_group
+          - tax_class_label
           - address
       - recipe_id: dwelling-overture-2025
         columns:
@@ -128,7 +130,7 @@ pipeline:
         collect_ids: true
         columns:
           - occupancy_type
-          - group
+          - occupancy_group
           - structure_value
           # NSI's replacement cost new (fullrep), beside its depreciated
           # value above; curate gives each its own measure column

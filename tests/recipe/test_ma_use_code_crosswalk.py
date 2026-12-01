@@ -19,13 +19,13 @@ MASSGIS = 'US-MA_parcel-massgis-2025'
 
 def _apply(admin_id, codes):
     spine = pd.DataFrame(
-        {'use_group_code': codes},
+        {'tax_class_code': codes},
         index=pd.Index([f'p{i}' for i in range(len(codes))], name='parcel_id'),
     )
     state = HarmonizeState(
         recipe={}, admin_id=admin_id, verbose=False, timer=None, spine=spine
     )
-    return links._apply_remap_csvs(state, MASSGIS).spine.set_index('use_group_code')
+    return links._apply_remap_csvs(state, MASSGIS).spine.set_index('tax_class_code')
 
 
 def test_boston_codes_follow_bostons_list():
@@ -33,14 +33,14 @@ def test_boston_codes_follow_bostons_list():
         'US-MA-BOS', ['995', '985', '983', '925', '986', '356', '908', '025', '902']
     )
     # A condominium main record: no use group, not exempt.
-    assert pd.isna(out.loc['995', 'use_group'])
-    assert out.loc['995', 'use_subgroup'] == 'condominium main'
+    assert pd.isna(out.loc['995', 'tax_class_group'])
+    assert out.loc['995', 'tax_subclass_group'] == 'condominium main'
     for code in ['985', '983', '925', '986', '902']:
-        assert out.loc[code, 'use_group'] == 'exempt', code
-    assert out.loc['983', 'use_subgroup'] == 'cemetery'
-    assert out.loc['356', 'use_group'] == 'commercial'
-    assert out.loc['908', 'use_group'] == 'residential'
-    assert out.loc['025', 'use_group'] == 'mixed'
+        assert out.loc[code, 'tax_class_group'] == 'exempt', code
+    assert out.loc['983', 'tax_subclass_group'] == 'cemetery'
+    assert out.loc['356', 'tax_class_group'] == 'commercial'
+    assert out.loc['908', 'tax_class_group'] == 'residential'
+    assert out.loc['025', 'tax_class_group'] == 'mixed'
 
 
 def test_elsewhere_995_stays_dors_exempt_and_classes_fill_gaps():
@@ -63,35 +63,35 @@ def test_elsewhere_995_stays_dors_exempt_and_classes_fill_gaps():
             '101',
         ],
     )
-    assert out.loc['995', 'use_group'] == 'exempt'
+    assert out.loc['995', 'tax_class_group'] == 'exempt'
     # Commercial and industrial condominium codes take their class.
-    assert out.loc['3270', 'use_group'] == 'commercial'
-    assert out.loc['343', 'use_group'] == 'commercial'
-    assert out.loc['4021', 'use_group'] == 'industrial'
+    assert out.loc['3270', 'tax_class_group'] == 'commercial'
+    assert out.loc['343', 'tax_class_group'] == 'commercial'
+    assert out.loc['4021', 'tax_class_group'] == 'industrial'
     # Multiple use, three- and four-digit.
-    assert out.loc['0104', 'use_group'] == 'mixed'
-    assert out.loc['0322', 'use_subgroup'] == 'mixed use, primarily commercial'
-    assert out.loc['017', 'use_subgroup'] == 'mixed use, primarily residential'
+    assert out.loc['0104', 'tax_class_group'] == 'mixed'
+    assert out.loc['0322', 'tax_subclass_group'] == 'mixed use, primarily commercial'
+    assert out.loc['017', 'tax_subclass_group'] == 'mixed use, primarily residential'
     # Housing under exempt owners is residential, other 9xx exempt.
-    assert out.loc['9590', 'use_group'] == 'residential'
-    assert out.loc['959R', 'use_group'] == 'residential'
-    assert out.loc['945', 'use_group'] == 'residential'
-    assert out.loc['996', 'use_group'] == 'exempt'
-    assert out.loc['925V', 'use_group'] == 'exempt'
+    assert out.loc['9590', 'tax_class_group'] == 'residential'
+    assert out.loc['959R', 'tax_class_group'] == 'residential'
+    assert out.loc['945', 'tax_class_group'] == 'residential'
+    assert out.loc['996', 'tax_class_group'] == 'exempt'
+    assert out.loc['925V', 'tax_class_group'] == 'exempt'
     # A code no class defines stays empty; listed codes are unchanged.
-    assert pd.isna(out.loc['000', 'use_group'])
-    assert out.loc['101', 'use_subgroup'] == 'single family'
+    assert pd.isna(out.loc['000', 'tax_class_group'])
+    assert out.loc['101', 'tax_subclass_group'] == 'single family'
 
 
 def test_each_key_appears_once_per_scope():
-    table = get_recipe_by_id(f'{MASSGIS}_use-group-code-remap', dtype=str)
+    table = get_recipe_by_id(f'{MASSGIS}_tax-class-code-remap', dtype=str)
     scope = table['admin_id'].fillna('')
-    assert not table.assign(scope=scope).duplicated(['use_group_code', 'scope']).any()
+    assert not table.assign(scope=scope).duplicated(['tax_class_code', 'scope']).any()
 
 
 def test_no_commercial_or_industrial_subgroup_names_a_condominium():
     # The land-use keyword table reads "condo" as the residential
     # Condominium class.
-    table = get_recipe_by_id(f'{MASSGIS}_use-group-code-remap', dtype=str)
-    new = table[table['use_group_code'].str.match(r'3|4') & table['admin_id'].notna()]
-    assert not new['use_subgroup'].str.contains('condo', case=False).any()
+    table = get_recipe_by_id(f'{MASSGIS}_tax-class-code-remap', dtype=str)
+    new = table[table['tax_class_code'].str.match(r'3|4') & table['admin_id'].notna()]
+    assert not new['tax_subclass_group'].str.contains('condo', case=False).any()

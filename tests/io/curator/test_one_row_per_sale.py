@@ -158,7 +158,7 @@ def test_value_map_without_default_leaves_unnamed_values_missing():
 def test_group_share_is_the_countys_disclosure_rate_on_every_row():
     df = pd.DataFrame(
         {
-            'use_group': ['Single Family'] * 4 + ['Commercial'],
+            'tax_class_description': ['Single Family'] * 4 + ['Commercial'],
             'price': [100.0, None, 1000.0, 250000.0, 1.0],
         }
     )
@@ -171,7 +171,10 @@ def test_group_share_is_the_countys_disclosure_rate_on_every_row():
                 'column': 'price',
                 'predicate': 'above',
                 'threshold': 1000,
-                'restrict': {'column': 'use_group', 'equals': 'Single Family'},
+                'restrict': {
+                    'column': 'tax_class_description',
+                    'equals': 'Single Family',
+                },
             }
         ],
     )
@@ -232,7 +235,7 @@ def test_disclosure_share_reads_the_detected_floor():
         + [500.0, 250000.0]
         + [float(x) for x in range(20000, 320000, 1000)]
     )
-    df = pd.DataFrame({'price': prices, 'use_group': 'Single Family'})
+    df = pd.DataFrame({'price': prices, 'tax_class_description': 'Single Family'})
     state = derive_indicators(
         _state(df),
         indicators=[
@@ -243,7 +246,10 @@ def test_disclosure_share_reads_the_detected_floor():
                 'column': 'price',
                 'predicate': 'above',
                 'threshold_column': 'floor',
-                'restrict': {'column': 'use_group', 'equals': 'Single Family'},
+                'restrict': {
+                    'column': 'tax_class_description',
+                    'equals': 'Single Family',
+                },
             },
         ],
     )

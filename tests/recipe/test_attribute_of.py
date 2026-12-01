@@ -16,12 +16,12 @@ from openplaces.recipe import attribute_of, is_known_column
 
 #: Group C: modifiers and a source's own `_source` field (15).
 MODIFIER_FORMS = {
-    'group_building_nsi_all': 'group',
-    'group_footprint_fema_all': 'group',
+    'occupancy_group_building_nsi_all': 'occupancy_group',
+    'occupancy_group_footprint_fema_all': 'occupancy_group',
     'occupancy_type_building_nsi_all': 'occupancy_type',
     'occupancy_type_footprint_fema_all': 'occupancy_type',
     'parcel_id_local_all': 'parcel_id_local',
-    'use_group_combined_parcel_all': 'use_group_combined',
+    'tax_class_label_parcel_all': 'tax_class_label',
     'improvement_value_per_area': 'improvement_value',
     'total_value_per_area': 'total_value',
     'structure_value_per_area': 'structure_value',

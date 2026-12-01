@@ -81,7 +81,7 @@
 #     distinct values matching the county list above one-for-one
 #     (concatenated, no spaces: "NewYork", "StLawrence") -- used
 #     as process_by.admin_id_column below.
-#   PROP_CLASS (-> use_group_code) populated 3,807,758/3,827,530
+#   PROP_CLASS (-> tax_class_code) populated 3,807,758/3,827,530
 #     (99.5%); confirmed via a live groupby query to be NYS ORPTS's
 #     standard 3-digit Property Type Classification (210 dominant at
 #     1,826,530 rows -- one-family residence -- consistent with a
@@ -243,7 +243,7 @@ columns:
   address_street_name: LOC_STREET
   address_unit: LOC_UNIT
   postal_code: LOC_ZIP
-  use_group_code: PROP_CLASS
+  tax_class_code: PROP_CLASS
   land_value: LAND_AV
   total_value: TOTAL_AV
   market_value: FULL_MARKET_VAL
@@ -263,7 +263,7 @@ columns:
   owner_postal_code: MAIL_ZIP
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - building_style
   - heating_type
   - owner_admin2_id_admin1

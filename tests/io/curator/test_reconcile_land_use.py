@@ -29,8 +29,8 @@ CLASS_MAP = pd.Series(
 
 COLUMNS = [
     {'column': 'group_parcel', 'label': 'parcel'},
-    {'column': 'group_building_nsi', 'label': 'nsi'},
-    {'column': 'group_footprint_fema', 'label': 'fema'},
+    {'column': 'occupancy_group_building_nsi', 'label': 'nsi'},
+    {'column': 'occupancy_group_footprint_fema', 'label': 'fema'},
 ]
 
 
@@ -71,8 +71,8 @@ def test_majority_vote_wins_over_tiebreaker(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'group_parcel': ['Manufactured Home'],
-            'group_building_nsi': ['Single Family'],
-            'group_footprint_fema': ['Single Family'],
+            'occupancy_group_building_nsi': ['Single Family'],
+            'occupancy_group_footprint_fema': ['Single Family'],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -84,8 +84,8 @@ def test_two_way_tie_breaks_to_group_parcel(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'group_parcel': ['Manufactured Home'],
-            'group_building_nsi': ['Single Family'],
-            'group_footprint_fema': [None],
+            'occupancy_group_building_nsi': ['Single Family'],
+            'occupancy_group_footprint_fema': [None],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -97,8 +97,8 @@ def test_all_distinct_breaks_to_group_parcel(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'group_parcel': ['Retail'],
-            'group_building_nsi': ['Single Family'],
-            'group_footprint_fema': ['Manufactured Home'],
+            'occupancy_group_building_nsi': ['Single Family'],
+            'occupancy_group_footprint_fema': ['Manufactured Home'],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -110,8 +110,8 @@ def test_tie_without_tiebreaker_falls_to_earliest_listed_column(monkeypatch, tmp
     df = pd.DataFrame(
         {
             'group_parcel': [None],
-            'group_building_nsi': ['Multi Family'],
-            'group_footprint_fema': ['Single Family'],
+            'occupancy_group_building_nsi': ['Multi Family'],
+            'occupancy_group_footprint_fema': ['Single Family'],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -125,8 +125,8 @@ def test_missing_values_cast_no_vote(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'group_parcel': [None, None],
-            'group_building_nsi': [None, None],
-            'group_footprint_fema': ['Single Family', None],
+            'occupancy_group_building_nsi': [None, None],
+            'occupancy_group_footprint_fema': ['Single Family', None],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -139,8 +139,8 @@ def test_rule_assigned_rows_are_not_overwritten(monkeypatch, tmp_path):
         {
             'land_use_class': pd.Categorical(['Manufactured Home Park', None]),
             'group_parcel': ['Single Family', 'Single Family'],
-            'group_building_nsi': ['Single Family', 'Single Family'],
-            'group_footprint_fema': [None, None],
+            'occupancy_group_building_nsi': ['Single Family', 'Single Family'],
+            'occupancy_group_footprint_fema': [None, None],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -154,8 +154,8 @@ def test_winning_group_missing_from_class_map_leaves_row_unfilled(
     df = pd.DataFrame(
         {
             'group_parcel': ['Garage'],  # not in the (test) class map
-            'group_building_nsi': [None],
-            'group_footprint_fema': [None],
+            'occupancy_group_building_nsi': [None],
+            'occupancy_group_footprint_fema': [None],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -167,8 +167,8 @@ def test_conflict_column_groups_sources_by_value(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'group_parcel': ['Single Family', 'Single Family'],
-            'group_building_nsi': ['Single Family', 'Single Family'],
-            'group_footprint_fema': ['Manufactured Home', 'Single Family'],
+            'occupancy_group_building_nsi': ['Single Family', 'Single Family'],
+            'occupancy_group_footprint_fema': ['Manufactured Home', 'Single Family'],
         }
     )
     out = _reconcile(df, monkeypatch, tmp_path)
@@ -181,12 +181,12 @@ def test_conflict_report_counts_sorted_desc(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'group_parcel': ['Single Family'] * 3,
-            'group_building_nsi': [
+            'occupancy_group_building_nsi': [
                 'Manufactured Home',
                 'Manufactured Home',
                 'Multi Family',
             ],
-            'group_footprint_fema': [None] * 3,
+            'occupancy_group_footprint_fema': [None] * 3,
         }
     )
     _reconcile(df, monkeypatch, tmp_path)

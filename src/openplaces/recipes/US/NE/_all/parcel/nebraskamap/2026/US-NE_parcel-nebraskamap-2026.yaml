@@ -89,7 +89,7 @@
 #     open registry gap rather than repeating the omission
 #     silently. Left unmapped here pending a registry decision.
 #   - `Property_Parcel_Status`, `Property_Parcel_Type` (mapped
-#     to `use_group_code` below, not left unmapped -- see below),
+#     to `tax_class_code` below, not left unmapped -- see below),
 #     `Zoning` (mapped to `zoning_code`), `Location`, `City_Size`,
 #     `Parcel_Size` -- Nebraska DOR's six-part classification
 #     stratification code (see `Classification_Code` note above).
@@ -241,7 +241,7 @@ columns:
   improvement_value: Improvements_Value
   special_feature_value: Other_Impr_Value
   current_use_value: Ag_Land_Value
-  use_group_code: Property_Parcel_Type
+  tax_class_code: Property_Parcel_Type
   zoning_code: Zoning
   tax_district: TAXDIST
   deed_reference: Source_Document

@@ -157,15 +157,15 @@ def test_order_columns_recognizes_parcel_flags():
 
 def test_order_columns_drops_multiple_transient_columns():
     # order_columns's drop param is what US_footprint-cheer-2026.yaml relies
-    # on to keep occupancy_type_dwelling_overture (+ its _source sidecar) and
+    # on to keep occupancy_class_from_n_dwellings_overture (+ its _source sidecar) and
     # group_parcel out of the canonical output while still using them as
     # transient inputs earlier in the pipeline.
     df = pd.DataFrame(
         {
             'occupancy_type': ['Single-Family'],
             'group_parcel': ['Single Family'],
-            'occupancy_type_dwelling_overture': ['Single-Family'],
-            'occupancy_type_dwelling_overture_source': ['overture'],
+            'occupancy_class_from_n_dwellings_overture': ['Single-Family'],
+            'occupancy_class_from_n_dwellings_overture_source': ['overture'],
             'geometry': [None],
         }
     )
@@ -173,13 +173,13 @@ def test_order_columns_drops_multiple_transient_columns():
         _state(df),
         drop=[
             'group_parcel',
-            'occupancy_type_dwelling_overture',
-            'occupancy_type_dwelling_overture_source',
+            'occupancy_class_from_n_dwellings_overture',
+            'occupancy_class_from_n_dwellings_overture_source',
         ],
     ).curated
     assert 'group_parcel' not in out.columns
-    assert 'occupancy_type_dwelling_overture' not in out.columns
-    assert 'occupancy_type_dwelling_overture_source' not in out.columns
+    assert 'occupancy_class_from_n_dwellings_overture' not in out.columns
+    assert 'occupancy_class_from_n_dwellings_overture_source' not in out.columns
     assert 'occupancy_type' in out.columns
 
 
@@ -340,7 +340,7 @@ def _patch_resolve(monkeypatch, tmp_path, keyword_rules):
 def _resolve_frame(**overrides):
     df = pd.DataFrame(
         {
-            'use_group_combined_parcel': ['RES'],
+            'tax_class_label_parcel': ['RES'],
             'group_parcel': ['Single Family'],
             'occupancy_type': ['Single-Family'],
             'occupancy_type_building_nsi': ['Single Family, 1 story'],
@@ -384,7 +384,7 @@ def test_resolve_correction_tokens(monkeypatch, tmp_path):
     )
     out = rec.override_occupancy_by_keywords(
         _state(
-            _resolve_frame(use_group_combined_parcel=['MANUFACTURED HOUSING']),
+            _resolve_frame(tax_class_label_parcel=['MANUFACTURED HOUSING']),
             recipe={'entity': 'e', 'admin_id': 'US', 'occupancy': OCC},
         ),
         ruleset='kw.csv',

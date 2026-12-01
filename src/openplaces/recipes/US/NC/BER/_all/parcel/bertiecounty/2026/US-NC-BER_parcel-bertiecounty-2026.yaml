@@ -48,7 +48,7 @@ columns:
   # EXEMPT / BUSINESS), 99.6% populated. PARZONE is the zoning district,
   # 32% populated -- partial because this county zones only part of its
   # area, not because the field is unreliable.
-  use_group: PARCLASS
+  tax_class_description: PARCLASS
   zoning_code: PARZONE
   owner_address: ADDR1
   owner_address_2: ADDR2
@@ -62,7 +62,7 @@ columns:
   n_buildings: NUMBLDG
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
   - zoning_code
   - owner_admin2_id_admin1
 

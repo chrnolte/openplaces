@@ -20,9 +20,9 @@
 #
 # CLASS (R Residential 523,743; C Commercial 35,870; G Government
 # 16,885; I Industrial 3,544; F Agricultural 2,227; U Utilities 1,943;
-# O Other 787) and its label CLASSDESC are mapped to use_group_code /
-# use_group; the 159 three-digit USECODE values and USEDESC labels to
-# use_subgroup_code / use_subgroup. USECODE keeps its leading zero
+# O Other 787) and its label CLASSDESC are mapped to tax_class_code /
+# tax_class_description; the 159 three-digit USECODE values and USEDESC labels to
+# tax_subclass_code / tax_subclass_description. USECODE keeps its leading zero
 # only because csv_dtype reads it as text.
 #
 # ROOM COUNTS, measured in memory through this recipe after
@@ -143,10 +143,10 @@ columns:
   parcel_id_assessor: PARID
   city: PROPERTYCITY
   postal_code: PROPERTYZIP
-  use_group_code: CLASS
-  use_group: CLASSDESC
-  use_subgroup_code: USECODE
-  use_subgroup: USEDESC
+  tax_class_code: CLASS
+  tax_class_description: CLASSDESC
+  tax_subclass_code: USECODE
+  tax_subclass_description: USEDESC
   tax_year: TAXYEAR
   year_built: YEARBLT
   living_area_sqft: FINISHEDLIVINGAREA
@@ -234,10 +234,10 @@ drop_columns:
   - half_bathroom_equivalent
 
 columns_to_categorical:
-  - use_group
-  - use_group_code
-  - use_subgroup
-  - use_subgroup_code
+  - tax_class_description
+  - tax_class_code
+  - tax_subclass_description
+  - tax_subclass_code
   - building_style
   - quality_grade
   - condition

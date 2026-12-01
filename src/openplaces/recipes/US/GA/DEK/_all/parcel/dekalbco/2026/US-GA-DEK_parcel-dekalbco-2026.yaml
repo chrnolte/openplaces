@@ -90,7 +90,7 @@ columns:
   land_value: LAND_VALUE
   improvement_value: BUILD_VALUE
   total_value: TOTAPR1
-  use_group_code: LANDUSECODE
+  tax_class_code: LANDUSECODE
   land_use_group: PROP_CLASS
   zoning_code: ZONING
   land_area_ac: ACREAGE
@@ -98,7 +98,7 @@ columns:
 
 columns_to_categorical:
   - owner_admin2_id_admin1
-  - use_group_code
+  - tax_class_code
   - land_use_group
   - zoning_code
 

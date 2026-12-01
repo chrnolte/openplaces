@@ -47,13 +47,16 @@ def test_list_column_of_categorical_dtype():
         {
             'geo_id': ['a', 'a'],
             'land_value': [10.0, 20.0],
-            'use_group': pd.Categorical(['residential', 'commercial']),
+            'tax_class_description': pd.Categorical(['residential', 'commercial']),
         }
     )
 
-    result = aggregate_rows(df, by='geo_id', list_columns=['use_group'])
+    result = aggregate_rows(df, by='geo_id', list_columns=['tax_class_description'])
 
-    assert result.loc['a', 'use_group_list'] == ['residential', 'commercial']
+    assert result.loc['a', 'tax_class_description_list'] == [
+        'residential',
+        'commercial',
+    ]
 
 
 def test_area_sort_does_not_multiply_rows_on_a_duplicate_index():

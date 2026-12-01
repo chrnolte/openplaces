@@ -93,8 +93,8 @@ columns:
   owner_address: MAIL_ADDR1
   legal_description: LEGAL1
   subdivision: SUBDIVNAME
-  use_group: PROPTYPE
-  use_subgroup: BLDG_TYPE
+  tax_class_description: PROPTYPE
+  tax_subclass_description: BLDG_TYPE
   tax_neighborhood_code: NBHD
   tax_year: ASMNT_YR
   year_built: R_YR_BUILT
@@ -231,8 +231,8 @@ columns_to_categorical:
   - exterior_wall
   - building_style
   - foundation_description
-  - use_group
-  - use_subgroup
+  - tax_class_description
+  - tax_subclass_description
   - tax_neighborhood_code
   - last_sale_qualification_code
 

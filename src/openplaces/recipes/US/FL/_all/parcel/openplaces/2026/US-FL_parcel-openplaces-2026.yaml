@@ -24,7 +24,7 @@
 # (architect, 2026-11-28; counts in US-FL_property-openplaces-2026).
 # Rows a code calls public without a level, and nothing else places,
 # read public_level_not_stated, labeled `code states public, no level
-# (use_group_code)`.
+# (tax_class_code)`.
 # Measured 2026-11-28 on US-FL-LA: 132 parcels public without a level (use code 80: 104).
 # Measured 2026-11-28 on US-FL-PO: 546 parcels public without a level (use code 80: 538).
 #

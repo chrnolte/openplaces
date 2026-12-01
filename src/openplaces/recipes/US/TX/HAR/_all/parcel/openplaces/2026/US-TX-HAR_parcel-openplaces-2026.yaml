@@ -19,7 +19,7 @@
 #    storage tanks) leaves the cohort fill's group.
 #
 # The state class crosswalk beside the HCAD roll
-# (US-TX-HAR_property-hcad-2026_use-group-code-remap.csv) is the other
+# (US-TX-HAR_property-hcad-2026_tax-class-code-remap.csv) is the other
 # half of the fix: it stops F1 reading "commercial and industrial", the
 # label whose keyword INDUSTRIAL classed these parcels Industrial.
 # Findings and measurements: plans/houston-sliver-check.md. Design

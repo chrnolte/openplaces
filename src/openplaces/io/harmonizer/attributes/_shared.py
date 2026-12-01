@@ -125,16 +125,18 @@ def reverse_occ_units(total_units: float) -> str:
 
 
 # Columns carried from a polygon reference (e.g. parcel) to the spine. Parcels
-# carry the use_* vocabulary ("what it is used for"); the purpose_* entries keep
-# a building/footprint polygon reference working. Only columns present on the
+# carry the assessor's class (tax_*); the damage_* entries keep a
+# building/footprint polygon reference working. Only columns present on the
 # reference are carried (see the `if c in ref.columns` filters at the call sites).
 _POLYGON_REF_COLS = [
-    'use_group',
-    'use_subgroup',
-    'use_group_combined',
-    'purpose_group',
-    'purpose_subgroup',
-    'purpose_group_combined',
+    'tax_class_description',
+    'tax_class_group',
+    'tax_subclass_description',
+    'tax_subclass_group',
+    'tax_class_label',
+    'damage_category',
+    'damage_subcategory',
+    'damage_category_combined',
     'improvement_value',
     'land_value',
     'year_built',
@@ -144,7 +146,7 @@ _POLYGON_REF_COLS = [
 # Columns carried from a point reference (e.g. NSI buildings) to the spine.
 _POINT_REF_COLS = [
     'occupancy_type',
-    'group',
+    'occupancy_group',
     'structure_value',
     'year_built_block_median',
     'source',

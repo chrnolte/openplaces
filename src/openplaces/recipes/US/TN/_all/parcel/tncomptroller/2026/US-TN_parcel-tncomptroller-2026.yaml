@@ -210,7 +210,7 @@
 #     own field list, not merely assumed absent) -- they live only
 #     on the restricted, "approved access" internal layer this
 #     recipe does not use. `last_sale_price`, `last_sale_date`,
-#     `land_value`, `improvement_value`, `year_built`, `use_group`,
+#     `land_value`, `improvement_value`, `year_built`, `tax_class_description`,
 #     `zoning_code` are therefore not available from this source at
 #     all, for any of the 86 counties.
 #

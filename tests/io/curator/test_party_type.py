@@ -276,7 +276,7 @@ def test_labels_are_plain_phrases_every_reader_passes_through():
     is_imputed = provenance.is_imputed
 
     labels = [
-        label.format(column='use_group_code') if '{column}' in label else label
+        label.format(column='tax_class_code') if '{column}' in label else label
         for label in pt.LABELS
     ]
     for label in labels:

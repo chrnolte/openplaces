@@ -59,8 +59,8 @@
 # numeric values become n_stories; the letter codes are nulled.
 # YEAR_BLT is a single space (not blank) on 16,033 rows; cast below.
 #
-# P_TYPE (49 class codes, R 77,599 rows) maps to use_group_code and
-# LUC (157 codes) to use_subgroup_code; neither has a label in the
+# P_TYPE (49 class codes, R 77,599 rows) maps to tax_class_code and
+# LUC (157 codes) to tax_subclass_code; neither has a label in the
 # export. LAND_DESC is free text and is not mapped. DWELLING_T
 # (DETACH, TOWN, DUPHLF, CONDO, SEMI-D, ROW, MODULR, ...) is the
 # structure type, so building_style. MUNI_NAME (50 municipalities)
@@ -171,8 +171,8 @@ csv_dtype:
 columns:
   address: SITUS
   city: MUNI_NAME
-  use_group_code: P_TYPE
-  use_subgroup_code: LUC
+  tax_class_code: P_TYPE
+  tax_subclass_code: LUC
   building_style: DWELLING_T
   year_built: YEAR_BLT
   living_area_sqft: SQFT
@@ -188,8 +188,8 @@ columns:
 # parcel (see ROW SHAPE) without collapsing rows whose Link is null.
 drop_duplicates:
   - Link
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
   - address
   - year_built
   - living_area_sqft
@@ -281,8 +281,8 @@ drop_columns:
   - half_bathroom_equivalent
 
 columns_to_categorical:
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
   - building_style
   - exterior_wall
   - foundation_description

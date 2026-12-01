@@ -1,0 +1,14 @@
+old_name,new_name,forms,ruling
+use_group_combined_labeled,tax_class_text,_source;_parcel;_all;_parcel_all;_parcel_source,M38 2026-11-30
+use_group_combined,tax_class_label,_source;_parcel;_all;_parcel_all;_parcel_source,M38 2026-11-30
+use_subgroup_code,tax_subclass_code,_source;_parcel;_all,M38 2026-11-30
+use_group_code,tax_class_code,_source;_parcel;_all,M38 2026-11-30
+use_subgroup,tax_subclass_description,_source;_parcel;_all,M38 2026-11-30
+use_group,tax_class_description,_source;_parcel;_all,M38 2026-11-30
+group_building_nsi,occupancy_group_building_nsi,_source;_all,M38 2026-11-30
+group_footprint_fema,occupancy_group_footprint_fema,_source;_all,M38 2026-11-30
+group,occupancy_group,,M38 2026-11-30
+occupancy_class,occupancy_category,_source;_all,M38 2026-11-30
+purpose_group_combined,damage_category_combined,_source;_parcel;_all;_building_nsi;_footprint_fema,M38 2026-11-30
+purpose_subgroup,damage_subcategory,_source;_parcel;_all;_building_nsi;_footprint_fema;_label,M38 2026-11-30
+purpose_group,damage_category,_source;_parcel;_all;_building_nsi;_footprint_fema;_label,M38 2026-11-30

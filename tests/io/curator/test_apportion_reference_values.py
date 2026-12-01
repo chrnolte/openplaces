@@ -276,7 +276,9 @@ def test_pairs_with_missing_reference_id_are_ignored():
 
 def test_no_known_value_columns_returns_empty():
     pairs = _pairs([('F1', 'P1', 100.0)])
-    ref = pd.DataFrame({'use_group': ['residential']}, index=pd.Index(['P1']))
+    ref = pd.DataFrame(
+        {'tax_class_description': ['residential']}, index=pd.Index(['P1'])
+    )
     out = apportion_reference_values(pairs, ref, spine_id_col='fid')
     assert out.empty and len(out.columns) == 0
 

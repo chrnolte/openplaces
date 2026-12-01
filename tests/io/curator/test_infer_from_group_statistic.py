@@ -104,7 +104,7 @@ def test_blank_override_suppresses_statistic_instead_of_falling_back(monkeypatch
 def test_diagnostic_flags_low_dwelling_multifamily():
     curated = pd.DataFrame(
         {
-            'use_group_combined_parcel': ['mf_bad', 'mf_bad', 'mf_ok', 'mf_ok', 'sf'],
+            'tax_class_label_parcel': ['mf_bad', 'mf_bad', 'mf_ok', 'mf_ok', 'sf'],
             'group_parcel': [
                 'Multi Family',
                 'Multi Family',
@@ -128,7 +128,7 @@ def test_diagnostic_flags_low_dwelling_multifamily():
         },
     ]
     out = _group_dwelling_candidates(curated, rules, 'Multi-Family')
-    flags = out.set_index('use_group_combined_parcel')['flag_multifamily_low_dwellings']
+    flags = out.set_index('tax_class_label_parcel')['flag_multifamily_low_dwellings']
     assert bool(flags['mf_bad']) is True  # multi-family but mean 1.0 < 1.5
     assert bool(flags['mf_ok']) is False  # multi-family, mean 3.0
     assert bool(flags['sf']) is False  # not multi-family

@@ -177,15 +177,15 @@
 #   - PROP_CODE: "Oregon Department of Revenue property classification
 #     for assessment codes. Populated from attributes LANDCLASS
 #     (Clackamas County), PROPCLASS (Multnomah County) and PCA3
-#     (Washington County)." -> use_group_code: this is the actual
+#     (Washington County)." -> tax_class_code: this is the actual
 #     per-county source code LANDUSE (below) was derived from, per
 #     Metro's own field definition, so it is the code that belongs
-#     paired with use_group. 115 distinct values (644,052/647,192,
+#     paired with tax_class_description. 115 distinct values (644,052/647,192,
 #     99.5%, populated); codes are inconsistently zero-padded across
 #     the 3 source counties (lengths 1-3), a Metro compilation
 #     artifact, not a conversion error here.
 #   - LANDUSE: "Land use category, derived from PROP_CODE." ->
-#     use_group. A clean, already-English 9-value vocabulary (AGR,
+#     tax_class_description. A clean, already-English 9-value vocabulary (AGR,
 #     COM, FOR, IND, MFR, PUB, RUR, SFR, VAC), verified via a live
 #     distinct-values query; 634,980/647,192 (98.1%) populated.
 #   - TAXCODE: "County tax code (levy code in Multnomah County)" --
@@ -229,7 +229,7 @@
 #     643,146/647,192, 99.4%, populated), but NOT the code LANDUSE was
 #     derived from (that is PROP_CODE, above) and Metro provides no
 #     decoded label for it here -- left unmapped rather than mis-paired
-#     with use_group_code; a future crosswalk-based harmonize step
+#     with tax_class_code; a future crosswalk-based harmonize step
 #     could use it.
 #   - ORTAXLOT: "Statewide standard map and tax lot number. The
 #     attribute is defined in the Oregon Cadastral Data Exchange
@@ -342,8 +342,8 @@ columns:
   improvement_value: BLDGVAL
   total_value: TOTALVAL
   year_built: YEARBUILT
-  use_group: LANDUSE
-  use_group_code: PROP_CODE
+  tax_class_description: LANDUSE
+  tax_class_code: PROP_CODE
   living_area_sqft: BLDGSQFT
   land_area_sqft: A_T_ACRES
   last_sale_date: SALEDATE
@@ -351,8 +351,8 @@ columns:
 
 columns_to_categorical:
   - city
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
 
 # Expose the raw county-assessor account number under the canonical
 # name parcel_id_assessor (a copy of parcel_id_admin3 -- PRIMACCNUM),

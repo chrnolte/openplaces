@@ -281,7 +281,7 @@ license: >-
 #   - LU19_SRC -- per-row provenance of how LU19 was derived (e.g.
 #     assessor vs. aerial vs. city-supplied, per the item's own
 #     description); genuinely useful context for how much to trust a
-#     given row's `use_group_code`, but no registry field for a
+#     given row's `tax_class_code`, but no registry field for a
 #     per-row classification-provenance string exists.
 #   - UNBUILT_SF -- an estimated unbuilt/developable square footage;
 #     no registry field for a development-capacity estimate.
@@ -330,14 +330,14 @@ columns:
   parcel_id_admin3: APN
   city: CITY
   land_area_sqft: ACRES
-  use_group_code: LU19
-  use_group: LU19_CLASS
+  tax_class_code: LU19
+  tax_class_description: LU19_CLASS
   zoning_code: SCAG_ZN_CO
 
 columns_to_categorical:
   - city
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - zoning_code
 
 # Expose the raw assessor-original parcel number under the canonical
@@ -355,9 +355,9 @@ transformations:
   # never collides with a genuine 4-digit code.
   - type: unary
     operation: null_if_equal
-    input: use_group_code
+    input: tax_class_code
     args: {value: "9999"}
-    output: use_group_code
+    output: tax_class_code
   - type: unary
     operation: null_if_equal
     input: zoning_code

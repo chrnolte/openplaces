@@ -1,4 +1,4 @@
-use_group_code,use_group,use_subgroup
+tax_class_code,tax_class_group,tax_subclass_group
 E26,exempt,municipal water
 E27,exempt,state gameland
 E28,exempt,railroad right of way

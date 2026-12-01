@@ -367,7 +367,7 @@ def _agg_func_for(canonical_name: str, fname: str):
     Identical to a plain `_AGG_ALIASES.get(fname, fname)` lookup, except
     *address* gets :func:`join_nonnull_addresses` instead of the plain
     :func:`join_nonnull_strings` every other 'join_nonnull' column
-    (e.g. `use_group`) still uses -- see that function's docstring for
+    (e.g. `tax_class_description`) still uses -- see that function's docstring for
     why a plain string join corrupts a multi-unit building's address.
     """
     if fname == 'join_nonnull' and canonical_name == 'address':

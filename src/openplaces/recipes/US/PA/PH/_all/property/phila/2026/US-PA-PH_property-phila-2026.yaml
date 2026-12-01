@@ -26,8 +26,8 @@
 # every row, condominium units included. A roll: no `supplements:`,
 # no aggregation_function.
 #
-# category_code / category_code_description (use_group_code /
-# use_group): 1 SINGLE FAMILY 462,992; 2 MULTI FAMILY 41,399; 6 VACANT
+# category_code / category_code_description (tax_class_code /
+# tax_class_description): 1 SINGLE FAMILY 462,992; 2 MULTI FAMILY 41,399; 6 VACANT
 # LAND 39,802; 3 MIXED USE 14,165; 4 COMMERCIAL 12,506; 14 APARTMENTS
 # > 4 UNITS 4,062; smaller classes after. Code 16 (31 rows) has no
 # description. building_code_description_new (135 labels such as
@@ -229,8 +229,8 @@ columns:
   parcel_id_assessor: pin
   address: location
   postal_code: zip_code
-  use_group_code: category_code
-  use_group: category_code_description
+  tax_class_code: category_code
+  tax_class_description: category_code_description
   building_style: building_code_description_new
   year_built: year_built
   living_area_sqft: total_livable_area
@@ -317,8 +317,8 @@ transformations:
     output: n_garage_spaces
 
 columns_to_categorical:
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - building_style
   - quality_grade
   - condition

@@ -62,7 +62,7 @@ process_by:
 
 columns:
   parcel_id_assessor: Parcel
-  use_group_code: Landuse
+  tax_class_code: Landuse
   land_value: Land
   improvement_value: Bldg
   total_value: Total
@@ -82,7 +82,7 @@ transformations:
     output: address_street
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 parcel_id_local:
   source: parcel_id_assessor

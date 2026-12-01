@@ -446,7 +446,7 @@ def test_reconcile_attributes_declares_its_evidence_columns():
         'n_buildings_nsi',
         'n_dwellings_overture',
         'n_dwellings_nsi',
-        'use_group_combined_parcel',
+        'tax_class_label_parcel',
         'n_parcels_per_building',
         'n_buildings_per_parcel',
         'parcel_id_local',
@@ -454,7 +454,7 @@ def test_reconcile_attributes_declares_its_evidence_columns():
     parcel = by_recipe['US_parcel-spine-2026']
     assert {
         'address_street_dwelling_overture',
-        'group_building_nsi',
+        'occupancy_group_building_nsi',
         'occupancy_type_footprint_fema',
         'height_footprint_fema',
         'n_footprints_fema_per_parcel',

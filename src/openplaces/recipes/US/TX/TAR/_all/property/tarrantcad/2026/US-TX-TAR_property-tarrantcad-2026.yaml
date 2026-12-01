@@ -93,8 +93,8 @@
 # (several accounts on one parcel, as in Travis). A is the 599,911
 # single-family properties (improvement state class A, File #7); B
 # (10,757), E (807) and M (11,219) the other residential classes.
-# use_group_code A 100.0% (B 99.9%, E 99.9%, M 0.1%), 23 codes;
-# use_subgroup_code 100.0% in every class; tax_neighborhood_code 100.0%
+# tax_class_code A 100.0% (B 99.9%, E 99.9%, M 0.1%), 23 codes;
+# tax_subclass_code 100.0% in every class; tax_neighborhood_code 100.0%
 # in every class, 3,395 codes; address_number, address_street and city
 # A 100.0%; postal_code A 88.3% (B 94.5%, E 96.3%, M 96.2%).
 # land_area_ac is nonzero on 96.9% of rows, median 0.1864 acres
@@ -187,8 +187,8 @@ transformations:
 columns:
   tax_neighborhood_code: hood_cd
   parcel_id_admin2_2: geo_id
-  use_group_code: land_state_cd
-  use_subgroup_code: imprv_state_cd
+  tax_class_code: land_state_cd
+  tax_subclass_code: imprv_state_cd
   address_number: situs_num
   address_street: situs_street
   city: situs_city
@@ -200,8 +200,8 @@ columns:
 
 columns_to_categorical:
   - tax_neighborhood_code
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
 
 # geo_id links properties to TxGIO parcels; see JOIN KEYS.
 parcel_id_local:

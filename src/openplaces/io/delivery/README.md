@@ -33,6 +33,24 @@ compact delivery. Each canonical column's `{col}_source` sidecar is appended
 automatically and written into *both* the canonical and the evidence file, so
 either reads on its own.
 
+**A renamed shipped column ships under its former name too, for one
+release, and that name is deprecated.** Ruling M38 (2026-11-30) renamed
+the assessor's class columns. Where a bundle's canonical columns hold
+the new ones, `export_delivery` adds the former columns after
+withholding (`deprecated.DEPRECATED_BUNDLE_COLUMNS`), each holding its
+new parts coalesced per row, with a `_source` sidecar the same way:
+
+| Deprecated bundle column | Read from (first with a value) |
+|---|---|
+| `use_group` | `tax_class_description`, then `tax_class_group` |
+| `use_group_code` | `tax_class_code` |
+| `use_subgroup` | `tax_subclass_description`, then `tax_subclass_group` |
+
+A reader moves to the new names within the release; the entry is then
+deleted. Stored curated files written before the rename read under the
+new names (`core.attribute_registry.rename_stored_columns`, applied by
+`io.tables.read_parquet`); they are not rewritten.
+
 **Four files, unless the entity is not a place.** The point file is built from
 `long` and `lat`, which `_share_spec` therefore requires in `share: columns:`,
 so a geometry-less entity could not be delivered at all until

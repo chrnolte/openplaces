@@ -285,14 +285,14 @@ class TestGroupStatisticImputer:
     def test_a_cohort_statistic_is_marked_derived(self):
         df = pd.DataFrame(
             {
-                'use_group_combined': ['A', 'A', 'B'],
-                'group_building_nsi': ['RES1', 'RES1', None],
+                'tax_class_label': ['A', 'A', 'B'],
+                'occupancy_group_building_nsi': ['RES1', 'RES1', None],
             }
         )
         out = impute_from_group_statistic(
             _state(df),
-            group_column='use_group_combined',
-            value_column='group_building_nsi',
+            group_column='tax_class_label',
+            value_column='occupancy_group_building_nsi',
             output='group_parcel',
         ).curated
 

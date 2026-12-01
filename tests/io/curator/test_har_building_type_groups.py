@@ -36,7 +36,9 @@ def _translate(code, table):
 
 def test_every_group_is_one_the_land_use_class_map_knows():
     table = _table()
-    known = pd.read_csv(_folder() / f'{PARCEL}_land-use-class-map.csv')['group']
+    known = pd.read_csv(_folder() / f'{PARCEL}_land-use-class-map.csv')[
+        'occupancy_group'
+    ]
     assert set(table['group_parcel']) <= set(known)
     assert table['match_type'].eq('regex').all()
     assert table['reviewed'].eq('true').all()

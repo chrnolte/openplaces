@@ -26,7 +26,7 @@ def _make_ingester(recipe, chunk_admin_id):
 
 def _gdf():
     return gpd.GeoDataFrame(
-        {'use_subgroup_code': ['1', '2']},
+        {'tax_subclass_code': ['1', '2']},
         geometry=[box(i, i, i + 1, i + 1) for i in range(2)],
         crs='EPSG:4326',
     )
@@ -39,8 +39,8 @@ RECIPE = {
         {
             'type': 'unary',
             'operation': 'set_null',
-            'input': 'use_subgroup_code',
-            'output': 'use_subgroup_code',
+            'input': 'tax_subclass_code',
+            'output': 'tax_subclass_code',
             'admin_ids': ['XX-AA-BBB'],
         }
     ],
@@ -49,9 +49,9 @@ RECIPE = {
 
 def test_chunk_inside_scope_is_transformed():
     df = _make_ingester(RECIPE, 'XX-AA-BBB')._preprocess_recipe_data(_gdf())
-    assert pd.Series(df['use_subgroup_code']).isna().all()
+    assert pd.Series(df['tax_subclass_code']).isna().all()
 
 
 def test_other_chunk_of_the_same_download_is_untouched():
     df = _make_ingester(RECIPE, 'XX-AA-CCC')._preprocess_recipe_data(_gdf())
-    assert df['use_subgroup_code'].tolist() == ['1', '2']
+    assert df['tax_subclass_code'].tolist() == ['1', '2']

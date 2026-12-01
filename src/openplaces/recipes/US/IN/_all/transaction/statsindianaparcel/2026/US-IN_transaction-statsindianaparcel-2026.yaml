@@ -208,7 +208,7 @@ drop_duplicates:
   - land_value
   - improvement_value
   - total_value
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
   - tax_district
 
@@ -222,14 +222,14 @@ columns:
   land_value: P2_2_AV_Land
   improvement_value: P2_3_AV_Improvement
   total_value: P2_5_Total_AV
-  use_group_code: P2_6_Prop_Class_Code
+  tax_class_code: P2_6_Prop_Class_Code
   tax_neighborhood_code: P2_7_Neighborhood_Code
   tax_district: P2_8_Tax_District
 
 columns_to_categorical:
   - city
   - postal_code
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
   - tax_district
 
