@@ -39,10 +39,6 @@ OCC = {
         'n_dwellings': 'n_dwellings',
     },
     'rules': {
-        'manufactured_home_value': {
-            'review_max_ratio': 0.025,
-            'class': 'Manufactured Home',
-        },
         'multi_family_dwellings': {'class': 'Multi-Family'},
         'single_family_dwellings': {'class': 'Single-Family'},
     },
@@ -71,7 +67,7 @@ def test_order_bands_with_grouped_sidecars():
             'occupancy_type': ['Single-Family'],
             'occupancy_type_source': ['nsi'],
             'occupancy_type_conflict': [pd.NA],
-            'occupancy_type_review': [False],
+            'manufactured_home_community': [False],
             'improvement_value_parcel_per_area': [0.1],
             'area_m2': [10.0],
             'priority_on_parcel': ['primary'],
@@ -97,8 +93,8 @@ def test_order_bands_with_grouped_sidecars():
     assert before('n_parcels_per_footprint', 'improvement_value_parcel')
     assert before('occupancy_type_building_nsi', 'occupancy_type_conflict')
     # flags then viz
-    assert before('occupancy_type_conflict', 'occupancy_type_review')
-    assert before('occupancy_type_review', 'improvement_value_parcel_per_area')
+    assert before('occupancy_type_conflict', 'manufactured_home_community')
+    assert before('manufactured_home_community', 'improvement_value_parcel_per_area')
     # geometry_source groups with the other {col}_source sidecars (it has no
     # registry rank, so it sorts last among them), ahead of the source block;
     # geometry itself is always the final column.
@@ -131,7 +127,7 @@ def test_order_columns_original_variant_follows_its_base():
 
 def test_order_columns_recognizes_parcel_flags():
     # land_use_review/manufactured_home_community are the parcel lane's
-    # analogs of occupancy_type_review/manufactured_home_community on
+    # analogs of occupancy_type_conflict/manufactured_home_community on
     # footprints -- _FLAG_COLUMNS needs both recognized so they land in the
     # flags band (after canonical/sources/evidence) rather than falling
     # through to the unranked-canonical bucket.

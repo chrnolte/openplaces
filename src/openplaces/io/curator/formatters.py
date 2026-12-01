@@ -275,7 +275,6 @@ _FINAL_COLUMNS = (
 # Flag columns -> the flags/viz block (block 2), in this order.
 _FLAG_COLUMNS = (
     'occupancy_type_conflict',
-    'occupancy_type_review',
     'land_use_class_conflict',
     'land_use_review',
     'manufactured_home_community',
@@ -426,7 +425,7 @@ def order_columns(
     other entities (relational counts first, then each source's evidence group
     led by its bare id columns — ``parcel_id``/``parcel_id_all``/
     ``parcel_id_local`` head the ``_parcel`` group); (2) flag and
-    visualization-only columns (``occupancy_type_conflict``/``_review``,
+    visualization-only columns (``occupancy_type_conflict``,
     ``*_per_area``). An ``{col}_all`` or ``{col}_original`` variant always
     directly follows its base column. ``geometry`` is always kept last.
     Computed from each column's name and the registry, so the recipe needs no

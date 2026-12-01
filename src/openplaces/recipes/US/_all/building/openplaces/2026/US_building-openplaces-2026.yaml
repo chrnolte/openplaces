@@ -179,9 +179,6 @@ occupancy:
       wall_insufficient_alone: &mh_wall_insufficient_alone
         labels: [morphology, shape_band, keyword_probability, no_improvement_value]
         where: {type: numeric_at_least, column: shared_wall_m, min: 3}
-    manufactured_home_value:
-      review_max_ratio: &mh_value_share_max 0.025
-      class: Manufactured Home
     multi_family_dwellings: {class: Multi-Family}
     single_family_dwellings: {class: Single-Family}
 
@@ -1450,7 +1447,7 @@ pipeline:
                         total:
                           - improvement_value_imputed_parcel_whole
                           - land_value_imputed_parcel_whole
-                        max_ratio: *mh_value_share_max
+                        max_ratio: &mh_value_share_max 0.025
                         include_zero: true
                       - type: all_of
                         indicators:

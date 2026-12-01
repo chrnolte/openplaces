@@ -18,7 +18,6 @@ def test_exact_registry_row_wins():
         'n_footprints_per_parcel',
         'priority_on_parcel',
         'parcel_id_local',
-        'occupancy_type_review',
         'max_parcels_per_footprint',
         'max_dwellings_per_building',
         'year_first_buildup_hisdac',
