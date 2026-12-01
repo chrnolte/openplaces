@@ -134,9 +134,17 @@ def _set_keep_personal(monkeypatch, keep: bool) -> None:
     monkeypatch.setattr(config, 'get_keep_personal_columns', lambda: keep)
 
 
-def test_only_registered_non_personal_columns_leave_the_build(monkeypatch):
-    from openplaces.io.curator.formatters import keep_registered_columns
+def _drop_both(df):
+    """The two column steps every curate recipe runs, in their order."""
+    from openplaces.io.curator.formatters import (
+        drop_personal_columns,
+        drop_unregistered_columns,
+    )
 
+    return drop_unregistered_columns(drop_personal_columns(_state(df))).curated
+
+
+def test_only_registered_non_personal_columns_leave_the_build(monkeypatch):
     _set_keep_personal(monkeypatch, False)
 
     df = pd.DataFrame(
@@ -152,10 +160,7 @@ def test_only_registered_non_personal_columns_leave_the_build(monkeypatch):
             '_join_id': ['x'],
         }
     )
-    out = keep_registered_columns(
-        _state(df), exclude=['grantor', 'owner_name'], keep=['_join_id']
-    ).curated
-    assert list(out.columns) == [
+    assert list(_drop_both(df).columns) == [
         'price',
         'land_value_parcel',
         'address_source',
@@ -166,8 +171,6 @@ def test_only_registered_non_personal_columns_leave_the_build(monkeypatch):
 def test_an_installation_may_keep_personal_columns_but_never_raw_headers(
     monkeypatch,
 ):
-    from openplaces.io.curator.formatters import keep_registered_columns
-
     _set_keep_personal(monkeypatch, True)
     df = pd.DataFrame(
         {
@@ -175,57 +178,57 @@ def test_an_installation_may_keep_personal_columns_but_never_raw_headers(
             'grantor': ['Fabricated Seller'],
             'owner_name_parcel': ['Fabricated Owner'],
             'Grantee Agent Name': ['Fabricated Agent'],
-            'grantee_address': ['1 Fabricated Way'],
-        }
-    )
-    out = keep_registered_columns(_state(df)).curated
-    assert list(out.columns) == ['price', 'grantor', 'owner_name_parcel']
-    # A recipe can still drop one for everybody.
-    out = keep_registered_columns(_state(df), exclude=['grantor']).curated
-    assert list(out.columns) == ['price', 'owner_name_parcel']
-
-
-def test_a_keep_list_cannot_keep_a_personal_column(monkeypatch):
-    # The keep list once skipped the personal test, so a recipe key
-    # could keep an owner's name on an installation that chose not to.
-    from openplaces.io.curator.formatters import keep_registered_columns
-
-    df = pd.DataFrame(
-        {
-            'price': [1.0],
-            'owner_name': ['Fabricated Owner'],
-            'grantee_fabricated_field': ['Fabricated Buyer'],
             'fabricated_unregistered_field': ['x'],
         }
     )
-    keep = ['owner_name', 'grantee_fabricated_field', 'fabricated_unregistered_field']
+    assert list(_drop_both(df).columns) == ['price', 'grantor', 'owner_name_parcel']
+
+
+def test_the_unregistered_step_keeps_registered_personal_columns(monkeypatch):
+    # One effect each: the allow-list knows nothing of the setting.
+    from openplaces.io.curator.formatters import drop_unregistered_columns
+
     _set_keep_personal(monkeypatch, False)
-    out = keep_registered_columns(_state(df.copy()), keep=keep).curated
-    assert list(out.columns) == ['price', 'fabricated_unregistered_field']
-    _set_keep_personal(monkeypatch, True)
-    out = keep_registered_columns(_state(df.copy()), keep=keep).curated
-    assert list(out.columns) == list(df.columns)
+    df = pd.DataFrame(
+        {'price': [1.0], 'owner_name': ['Fabricated'], 'fabricated_field': ['x']}
+    )
+    out = drop_unregistered_columns(_state(df)).curated
+    assert list(out.columns) == ['price', 'owner_name']
 
 
-def test_storage_keys_stay_without_a_keep_list(monkeypatch):
-    from openplaces.io.curator.formatters import keep_registered_columns
-
+def test_storage_keys_stay(monkeypatch):
     _set_keep_personal(monkeypatch, False)
     df = pd.DataFrame({'price': [1.0], '_join_id': ['x'], 'bbox': ['b']})
-    out = keep_registered_columns(_state(df)).curated
-    assert list(out.columns) == ['price', '_join_id', 'bbox']
+    assert list(_drop_both(df).columns) == ['price', '_join_id', 'bbox']
 
 
 def test_no_recipe_setting_turns_personal_columns_on():
     import inspect
 
-    from openplaces.io.curator.formatters import keep_registered_columns
+    from openplaces.io.curator.formatters import (
+        drop_personal_columns,
+        drop_unregistered_columns,
+    )
 
-    assert set(inspect.signature(keep_registered_columns).parameters) == {
-        'state',
-        'exclude',
-        'keep',
-    }
+    assert set(inspect.signature(drop_personal_columns).parameters) == {'state'}
+    assert set(inspect.signature(drop_unregistered_columns).parameters) == {'state'}
+
+
+def test_the_old_step_name_runs_the_new_step():
+    import warnings
+
+    from openplaces.io.curator import _STEP_REGISTRY, _load_steps
+    from openplaces.io.curator.formatters import drop_unregistered_columns
+    from openplaces.io.steps import DEPRECATED_STEP_NAMES, find_step
+
+    assert DEPRECATED_STEP_NAMES['keep_registered_columns'] == (
+        'drop_unregistered_columns'
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        name, fn = find_step(_STEP_REGISTRY, _load_steps, 'keep_registered_columns')
+    assert name == 'drop_unregistered_columns'
+    assert fn is drop_unregistered_columns
 
 
 def test_a_delivery_never_carries_personal_columns():
@@ -272,8 +275,6 @@ def test_an_owner_category_is_no_personal_column():
 
 
 def test_without_personal_columns_the_owner_category_stays(monkeypatch):
-    from openplaces.io.curator.formatters import keep_registered_columns
-
     _set_keep_personal(monkeypatch, False)
     df = pd.DataFrame(
         {
@@ -285,7 +286,7 @@ def test_without_personal_columns_the_owner_category_stays(monkeypatch):
             'buyer_type': ['other'],
         }
     )
-    out = keep_registered_columns(_state(df)).curated
+    out = _drop_both(df)
     assert list(out.columns) == [
         'price',
         'owner_type',
@@ -295,24 +296,27 @@ def test_without_personal_columns_the_owner_category_stays(monkeypatch):
 
 
 def test_curate_recipe_keeps_party_and_owner_columns_out_of_share(monkeypatch):
-    # Runs the shipped recipe's own allow-list step, with its own
-    # arguments, over every personal attribute the registry lists and
-    # over raw source headers of the kind RETR brings along.
+    # Runs the shipped recipe's own two column steps over every personal
+    # attribute the registry lists and over raw source headers of the
+    # kind RETR brings along.
     from openplaces.core.attribute_registry import (
         is_personal_attribute,
         load_registry,
     )
 
     _set_keep_personal(monkeypatch, False)
-    from openplaces.io.curator.formatters import keep_registered_columns
     from openplaces.recipe import get_recipe_by_id
 
     recipe = get_recipe_by_id('US_transaction-openplaces-2026')
-    steps = [s for s in recipe['pipeline'] if s['step'] == 'keep_registered_columns']
-    assert len(steps) == 1
-    # After it, nothing may add a column again.
-    later = recipe['pipeline'][recipe['pipeline'].index(steps[0]) + 1 :]
-    assert [s['step'] for s in later] == ['order_columns']
+    names = [s['step'] for s in recipe['pipeline']]
+    start = names.index('drop_personal_columns')
+    # After them, nothing may add a column again.
+    assert names[start:] == [
+        'drop_personal_columns',
+        'drop_unregistered_columns',
+        'order_columns',
+    ]
+    assert all(set(s) == {'step'} for s in recipe['pipeline'][start : start + 2])
 
     personal = [name for name in load_registry().index if is_personal_attribute(name)]
     assert {'grantor', 'grantee', 'owner_name', 'owner_address'} <= set(personal)
@@ -321,9 +325,7 @@ def test_curate_recipe_keeps_party_and_owner_columns_out_of_share(monkeypatch):
     suffixed = [f'{name}_parcel' for name in personal]
     columns = ['price', *personal, *suffixed, *raw, *unregistered]
     df = pd.DataFrame({c: ['fabricated'] for c in columns})
-    params = {k: v for k, v in steps[0].items() if k != 'step'}
-    out = keep_registered_columns(_state(df), **params).curated
-    assert list(out.columns) == ['price']
+    assert list(_drop_both(df).columns) == ['price']
 
 
 def _grading_specs(outputs, admin_id=None):

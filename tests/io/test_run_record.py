@@ -7,6 +7,7 @@ All tables are fabricated.
 
 import geopandas as gpd
 import pandas as pd
+import pytest
 from shapely.geometry import box
 
 import openplaces.io.curator as cur
@@ -26,6 +27,13 @@ from openplaces.io.tables import (
 )
 from openplaces.recipe import _add_stacked_units_layer
 from openplaces.timing import Timer
+
+
+@pytest.fixture(autouse=True)
+def _save_any_column(monkeypatch):
+    # The fabricated columns here are not registered; the save-time
+    # refusal is tested in tests/recipe/test_curate_column_steps.py.
+    monkeypatch.setattr(cur, 'refuse_unpermitted_columns', lambda *a, **k: None)
 
 
 def _frame():

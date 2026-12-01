@@ -94,7 +94,7 @@ pipeline_patch:
       step: derive_indicators
       indicators:
         # Scratch columns are unregistered and do not survive
-        # keep_registered_columns.
+        # drop_unregistered_columns.
         - output: _nal_letter
           type: value_map
           column: sale_qualification_code

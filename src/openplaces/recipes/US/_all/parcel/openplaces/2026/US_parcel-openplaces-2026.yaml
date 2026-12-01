@@ -971,17 +971,26 @@ pipeline:
         mapping:
           NGO: nonprofit_conservation
 
-  # Owner names and mailing addresses leave the curated parcels unless
-  # the person running this chose to keep them (`python -m
-  # openplaces.config --keep-personal-columns true`; maintainer's
-  # ruling M31, 2026-11-28). The parcel's own address stays: it is not
-  # personal. Not keep_registered_columns, whose allow-list would also
-  # drop the unregistered columns this curate still ships.
-  # Measured 2026-11-28 on US-FL-LA: 5 personal columns leave; keep_registered_columns would drop 38 more.
+  # The same two column steps as every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33). Owner
+  # names and mailing addresses leave the curated parcels unless the
+  # person running this chose to keep them (`python -m
+  # openplaces.config --keep-personal-columns true`; ruling M31,
+  # 2026-11-28); the parcel's own address is not personal and stays.
+  # Then every column the registry does not know leaves: the land-use
+  # rule inputs (keyword_class, style_class, style_class_unguarded),
+  # the review flag of the land-use vote (land_use_review), the
+  # transaction link flag (is_transacted) and per-area ratios of
+  # dropped intermediates.
   - step: drop_personal_columns
+  - step: drop_unregistered_columns
 
   - step: order_columns
     drop:
+      # A join key of ingest and harmonize (geo.ids.add_parcel_id_alnum):
+      # registered, since they write it, and read by nothing after the
+      # parcel spine was built.
+      - parcel_id_alnum
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
       # time (impute_postal_city); not needed once it has.
       - postal_city

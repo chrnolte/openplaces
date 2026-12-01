@@ -67,7 +67,7 @@ pipeline_patch:
             "Financial": 0.0
         # `fill_only`, so a unit holding another source's grades keeps
         # them. The two scratch columns are unregistered and do not
-        # survive keep_registered_columns.
+        # survive drop_unregistered_columns.
         - output: sale_arms_length_confidence
           type: minimum
           fill_only: true

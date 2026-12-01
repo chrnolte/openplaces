@@ -68,11 +68,9 @@ steps write what they change: `round_to_integers` its `columns`. A
 step that removes columns
 declares them under `drops`, which is no write: `order_columns` its
 `drop` list, `drop_personal_columns` the personal columns by the
-installation's setting (the parcel curate, which keeps unregistered
-columns), and `keep_registered_columns` a rule
+installation's setting, and `drop_unregistered_columns` a rule
 (`io.steps.DropRule`) that holds for every column the registry does
-not know, plus excluded and personal ones, since no list of names can
-state that set. `flow.lineage.droppers` names where a column leaves
+not know, since no list of names can state that set. `flow.lineage.droppers` names where a column leaves
 the table, and the audit counts such a removal as declared.
 `merge_enrichments` declares
 the columns it fills but not the enrichment columns it reads, since
@@ -315,10 +313,8 @@ Steps are organized by the nature of the transformation:
   and never its name: the current owner of a parcel or property
   (`owner_type`), the buyer and seller of a sale (`buyer_type`,
   `seller_type`), in `core.attribute_registry.PARTY_TYPES`. **It runs
-  before `keep_registered_columns`**, so it reads the names on any
-  installation and only the category leaves. (The parcel curate has no
-  such step: its `owner_name` stays in the curated parcels whatever
-  the installation chose, and only a delivery withholds it.) The first
+  before `drop_personal_columns`**, so it reads the names on any
+  installation and only the category leaves. The first
   line that holds decides: a state's code table (Florida's DOR use codes and
   PUBLIC_LND, in the US-FL patches), protected land on parcels (a
   state layer first where it covers half the lot: MassGIS OpenSpace
@@ -358,8 +354,16 @@ Steps are organized by the nature of the transformation:
   files and the downloaded PAD-US 4.1 geodatabase (`python -m
   openplaces.io.curator.registered_nonprofits <folder> <posted>`).
   Nothing in the pipeline runs it.
-- `formatters.py` — output shaping (`round_to_integers`, `order_columns`,
-  `keep_registered_columns`)
+- `formatters.py` — output shaping (`drop_personal_columns`,
+  `drop_unregistered_columns`, `round_to_integers`, `order_columns`).
+  **Every curate recipe starts its format phase with
+  `drop_personal_columns` then `drop_unregistered_columns`**, whatever
+  its entity (ruling M33, 2026-11-29); a test over every curate recipe
+  pins it, and `Curator` refuses to save a table that still holds a
+  personal column (unless the installation keeps them) or an
+  unregistered one (`refuse_unpermitted_columns`). Both read columns
+  through `openplaces.recipe.attribute_of`. A registered column a
+  recipe does not ship leaves through `order_columns`' `drop`.
 - `filters.py` — remove records that do not belong in the canonical
   dataset, by value or by numeric threshold (`exclude_by_value`,
   `keep_by_value`, `filter_numeric_at_least`, `exclude_numeric_above`),
@@ -639,6 +643,7 @@ written before a rename carry the old name; look it up here.
 | `cast_integers` | `round_to_integers` | curate | 2026-11-27 |
 | `resolve_occupancy` | `override_occupancy_by_keywords` | curate | 2026-11-27 |
 | `detect_nfloors` | `detect_n_stories` | enrich | earlier alias, deprecated 2026-11-27 |
+| `keep_registered_columns` | `drop_unregistered_columns` | curate | 2026-11-29; lost its personal test (now `drop_personal_columns`) and its `exclude` and `keep` parameters |
 
 ### Removed steps
 
@@ -676,5 +681,5 @@ new verb, and a verb already here is reused for the same effect.
 - **round**: round values (a value change).
 - **cast**: change a column's type, never its values.
 - **drop**: remove whole columns by a stated rule
-  (`drop_personal_columns`).
+  (`drop_personal_columns`, `drop_unregistered_columns`).
 

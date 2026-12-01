@@ -42,6 +42,4 @@ def test_the_temporal_join_runs_in_florida_only():
     assert joins('US-FL-LA') == ['backward', 'forward']
     assert joins('US-WI-VI') == []
     steps = [s['step'] for s in apply_recipe_patches(recipe, 'US-FL-LA')[0]['pipeline']]
-    assert steps.index('join_temporal_snapshot') < steps.index(
-        'keep_registered_columns'
-    )
+    assert steps.index('join_temporal_snapshot') < steps.index('drop_personal_columns')

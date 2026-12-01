@@ -98,7 +98,7 @@ def _position(steps, name, column=None):
 )
 def test_categories_are_written_while_names_are_still_there(recipe_id, columns):
     steps = _steps(recipe_id)
-    keep = _position(steps, 'keep_registered_columns')
+    keep = _position(steps, 'drop_personal_columns')
     assert len(keep) == 1
     for column in columns:
         (at,) = _position(steps, 'classify_party_type', column)

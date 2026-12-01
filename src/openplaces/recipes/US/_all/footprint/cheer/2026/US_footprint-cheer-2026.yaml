@@ -576,10 +576,14 @@ pipeline:
     recipe_id: US_parcel-openplaces-2026
     columns: [parcel_id, parcel_id_all]
 
-  # The same format steps the building curate ends with.
-  # n_stories is not rounded. It keeps a roll's half story, and on an
+  # The same format steps the building curate ends with: the two
+  # column steps of every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33), then the
+  # integer columns. n_stories is not rounded. It keeps a roll's half story, and on an
   # outline holding several buildings it is the mean of their stories,
   # so a fraction can also be a mean (ruling of 2026-11-27).
+  - step: drop_personal_columns
+  - step: drop_unregistered_columns
   - step: round_to_integers
     columns: [year_built, n_dwellings, n_sections]
 

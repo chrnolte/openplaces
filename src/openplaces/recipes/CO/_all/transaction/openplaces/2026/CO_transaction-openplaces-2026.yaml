@@ -81,4 +81,11 @@ pipeline:
       - {column: protected_strict_share, max: 0.1, inclusive: false,
          keep_null: true}
 
+  # The same two column steps as every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33): personal
+  # columns by the installation's setting, then every column the
+  # registry does not know.
+  - step: drop_personal_columns
+  - step: drop_unregistered_columns
+
   - step: order_columns
