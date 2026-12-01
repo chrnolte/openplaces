@@ -288,6 +288,12 @@ degenerate source column, empty column — is in
 - `save_to:` — `data_dir` (`core` for entities you keep, `cache` for
   intermediates such as transactions, `share` for deliverables),
   `admin_level`, optional `retention`.
+- `partition_id_column:` names a column that receives the download
+  partition's id on every row, before the transformations. Use it where
+  each release of a source is a file of its own and the rows do not
+  state the release (MassGIS's past assessor tables, NC OneMap's dated
+  county snapshots), and name the same column under `aggregate_by:
+  partition_column` so a release can be replaced exactly.
 - `join_partitions_by:` — left-join per-table partitions into one file per
   admin unit. `sidecar_tables:` names tables that are downloaded but
   copied as received and never joined (a many-to-many crosswalk); a unit

@@ -130,6 +130,24 @@ class _TablePreprocessMixin:
             df = df.drop_duplicates(subset=None if subset is True else subset)
             self._rows_after('drop_duplicates', df)
 
+        # `partition_id_column`: the download partition's id on every
+        # row, before the transformations so that one can read it. A
+        # source that ships each release as a file of its own, without
+        # stating the release in the rows (MassGIS keeps every town's
+        # past assessor tables as separate geodatabases, two of them for
+        # some fiscal years), would otherwise lose which file a row came
+        # from when the partitions are rolled up into one, and
+        # `aggregate_by: partition_column` could not replace a release.
+        partition_id_column = self.recipe.get('partition_id_column')
+        if partition_id_column:
+            partition = getattr(self, 'download_partition', None) or {}
+            partition_id = partition.get('partition_id_to_download')
+            df[partition_id_column] = pd.Series(
+                None if partition_id is None else str(partition_id),
+                index=df.index,
+                dtype='string',
+            )
+
         # Apply variable transformations
         # (Before categorical casting and crosswalks, so that derived columns
         # can be cast to categorical and used in overlap resolution).
@@ -162,6 +180,8 @@ class _TablePreprocessMixin:
             cols_added = [v for v in df if v not in cols_before]
         else:
             cols_added = []
+        if partition_id_column and partition_id_column not in cols_added:
+            cols_added.append(partition_id_column)
 
         # Discard scratch columns a transformation needed only as an
         # intermediate step (e.g. a zero-padded value before a prefix is

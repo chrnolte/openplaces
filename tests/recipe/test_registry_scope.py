@@ -17,14 +17,18 @@ What is read, statically and without data:
   declares it writes (`flow.lineage`), unpatched under the recipe's
   own admin unit and patched under each patch recipe's unit.
 
-Not read: columns a step writes without declaring them (the steps on
-test_lineage's undeclared allowlist), columns ingest code derives
+Not read: ingest recipes git does not track, columns a step writes
+without declaring them (the steps on test_lineage's undeclared
+allowlist), columns ingest code derives
 (parcel_id_local, lat, long, ...), wildcard declarations, and the
 steps in _PASS_THROUGH_STEPS, which declare every column they could
 pass on rather than the ones a recipe fills.
 """
 
 from __future__ import annotations
+
+import subprocess
+from pathlib import Path
 
 import yaml
 
@@ -82,10 +86,37 @@ def _ingest_outputs(node) -> set[str]:
     return found
 
 
+def _tracked_files(root: Path) -> set[Path] | None:
+    """Files under a recipe root that git tracks, None outside a checkout.
+
+    A recipe git does not track (a held recipe kept out of the
+    repository, a local draft) exists on one machine only, so it must
+    not fail a test that every other machine passes.
+    """
+    try:
+        listing = subprocess.run(
+            ['git', '-C', str(root), 'ls-files', '-z', '--full-name', '.'],
+            capture_output=True,
+            check=True,
+        ).stdout.decode('utf-8')
+        top = subprocess.run(
+            ['git', '-C', str(root), 'rev-parse', '--show-toplevel'],
+            capture_output=True,
+            check=True,
+        ).stdout.decode('utf-8')
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    base = Path(top.strip())
+    return {(base / name).resolve() for name in listing.split('\0') if name}
+
+
 def _ingest_writes() -> list[tuple[str, str, str]]:
     writes = []
     for root in recipe_roots():
+        tracked = _tracked_files(root)
         for path in sorted(root.rglob('*.yaml')):
+            if tracked is not None and path.resolve() not in tracked:
+                continue
             try:
                 data = yaml.safe_load(path.read_text(encoding='utf-8'))
             except yaml.YAMLError:

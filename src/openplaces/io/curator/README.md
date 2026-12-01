@@ -332,18 +332,32 @@ Steps are organized by the nature of the transformation:
   county, so PAD-US DIST, NJDEP Regional and CPAD special districts,
   which may serve less than a county, map to
   `public_level_not_stated`), then
-  the row's own name against an exact organization list and fixed
-  patterns, each scoped to a country or a state;
-  `public_level_not_stated` for a public code that states no level and
-  nothing else placed, `other` for a name nothing placed,
+  the row's own name against an exact organization list, the
+  registered non-profit list and fixed patterns, each scoped to a
+  country or a state;
+  `public_level_not_stated` for a public code or layer type that
+  states no level and nothing else placed, `other` for a name nothing placed,
   `not_classified` for neither. A sale's party is read from that sale's own
   grantee or grantor only, never from the parcel's owner or another
   row (design limit L25), so every Florida sale reads
   `not_classified`. The tables are the sidecars
-  `US_parcel-openplaces-2026_party-type-name-rules` and
-  `_party-type-organizations`; `owner_type` is exempt from the
-  personal-column rule by exact name
-  (`NON_PERSONAL_OWNER_ATTRIBUTES`).
+  `US_parcel-openplaces-2026_party-type-name-rules`,
+  `_party-type-organizations` (hand-written) and
+  `_party-type-registered-nonprofits` (generated, names the IRS
+  exempt-organizations register holds only: its public charities with
+  NTEE C34 or a land-trust word, plus the PAD-US non-profit fee owners
+  it knows, private foundations and PAD-US placeholders left out; each
+  row is scoped to the state that lists it and yields
+  `nonprofit_conservation` for NTEE C30, C32, C34 or C36, or for a PAD-US fee
+  owner with NTEE group C or D or a conservation word, else
+  `nonprofit_other`; it holds the normalized name, the state, the
+  category and a source phrase only, and `registered_nonprofits.py`
+  rebuilds it); `owner_type` is exempt from the personal-column rule by
+  exact name (`NON_PERSONAL_OWNER_ATTRIBUTES`).
+- `registered_nonprofits.py` builds that list from the register's
+  files and the downloaded PAD-US 4.1 geodatabase (`python -m
+  openplaces.io.curator.registered_nonprofits <folder> <posted>`).
+  Nothing in the pipeline runs it.
 - `formatters.py` — output shaping (`round_to_integers`, `order_columns`,
   `keep_registered_columns`)
 - `filters.py` — remove records that do not belong in the canonical
@@ -430,6 +444,18 @@ Steps are organized by the nature of the transformation:
   a pair the enrichment was not asked for stays unmatched instead of
   taking an earlier period some other request asked for; a date before
   the series is `no_period`.
+- `roll_changes.py` — `add_roll_changes_after_sale` writes what a roll
+  panel and a permit source state around each sale, never a verdict:
+  the roll year before the sale, the number of roll years in a window
+  after it, and per named roll column its value before the sale and its
+  lowest and highest value in the window; with a permit dataset (theme
+  `built-permit`), the date and source kind of the first permit after
+  the sale. Missing roll years leave cells missing, never 0. A roll is
+  dated by `vintage_offset_years` (a Massachusetts fiscal year values
+  the property a year before it); a roll year delivered twice keeps the
+  release that sorts last (`release_column`). The teardown rule, the
+  window a consumer reads and the size of a change that counts belong
+  to the consumer (ruling M27b, 2026-11-29).
 
 Alongside the step modules sit support modules that register no steps of their
 own: `occupancy.py` (shared, vocabulary-neutral occupancy helpers),

@@ -254,11 +254,13 @@ pipeline:
     name_columns: [grantee]
     name_rules: US_parcel-openplaces-2026_party-type-name-rules
     organizations: US_parcel-openplaces-2026_party-type-organizations
+    registered_nonprofits: US_parcel-openplaces-2026_party-type-registered-nonprofits
   - step: classify_party_type
     column: seller_type
     name_columns: [grantor]
     name_rules: US_parcel-openplaces-2026_party-type-name-rules
     organizations: US_parcel-openplaces-2026_party-type-organizations
+    registered_nonprofits: US_parcel-openplaces-2026_party-type-registered-nonprofits
 
   # Nothing personal leaves the build. A recorder's table names the
   # parties to every deed, and Wisconsin's RETR is ingested with all 78

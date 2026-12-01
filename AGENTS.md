@@ -22,6 +22,9 @@ repository.
   government ID numbers, or similar identifiers of identifiable individuals, for any
   dataset, in any jurisdiction, ever, even a single illustrative value
   copied from a real record for a docstring, test, or commit message.
+  Names of organizations taken from a public register are not personal
+  data, also where they contain a person's name; names of individuals
+  stay forbidden.
 - Recipes describe a source's *schema* (column names, field codes), never its
   *records*. Example values must be fabricated.
   `docs/5_contribute/no-personal-data.rst` explains what counts as a record and how
