@@ -245,7 +245,23 @@ column from the same reverse crosswalk lookup
 (`table_scope._fill_unit_pattern`), and may be combined. A
 `layer_pattern` that names a layer the file lacks raises with the layer
 name and the file's layers; it never falls back to the first layer,
-which would save one unit's rows under another unit's id. The recipe's
+which would save one unit's rows under another unit's id. A list of
+patterns is tried in order, each taken only where it matches exactly
+one layer (glob wildcards allowed, several matches raise): MassGIS
+names one town release's layers `M000...` instead of the town's
+number, and `["M{town_code}Assess", "M*Assess"]` finds it inside that
+town's own file. A file without any matching layer raises rather than
+being saved as an empty unit: the file exists, so its rows are not an
+observation of none (`empty_reason` has no reason for it).
+`case_insensitive_headers: true` renames a header the recipe's
+`columns` names, where the file writes it in another letter case, to
+the recipe's spelling before the column map
+(`TableIngester._align_header_case`), so the map, the transformations
+and `drop_duplicates` all read one name; two headers of one file that
+differ only by case raise. Off by default.
+A `drop_duplicates` subset column the table lacks after mapping raises
+naming the source headers not found and the partition, never narrowing
+the subset to what is present. The recipe's
 `layer` stays the default for every other read.
 
 **A row matching no unit of `process_by.admin_id_crosswalk` is reported**

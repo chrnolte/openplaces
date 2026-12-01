@@ -90,7 +90,13 @@ extract_members: ["M*_parcels_{table}_sde.gdb/*"]
 process_by:
   admin_level: 3
   file_pattern: "M{town_code}_parcels_{partition_id}_sde.gdb"
-  layer_pattern: "M{town_code}Assess"
+  # The town's assessor table is M<town>Assess in every geodatabase
+  # but one: the CY21_FY21 release of town 261 (US-MA-SAN) names its
+  # layers M000. Every geodatabase holds exactly one layer ending in
+  # Assess, so the second pattern finds it inside the town's own file
+  # and can match nothing else.
+  # Measured 2026-11-30 on US-MA: the layer lists of all 2,734 town geodatabases of the 2025-07-01 zip; 1 lacks M<town>Assess.
+  layer_pattern: ["M{town_code}Assess", "M*Assess"]
   file_pattern_missing: skip
   admin_id_crosswalk:
     # The town numbers of `US-MA_parcel-massgis-2025_admin3-crosswalk`,
