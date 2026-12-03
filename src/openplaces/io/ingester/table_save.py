@@ -132,12 +132,19 @@ class _TableSaveMixin:
                 'preceded the save was not noted, so the reason is unknown.'
             )
         if rows_in_source == 0:
+            partition = getattr(self, 'download_partition', None) or {}
+            declared_by = (partition.get('empty_declared_by') or {}).get(
+                str(admin_id), 'empty_download_ok'
+            )
             checked = (
-                'allowed by empty_download_ok'
+                f'allowed by {declared_by}'
                 if self.refuse_empty_read
                 else 'a table the empty-download check does not cover'
             )
             where = f' ({unit_filter})' if unit_filter else ''
+            partition_id = partition.get('partition_id_to_download')
+            if partition_id is not None:
+                where += f' in partition {partition_id}'
             detail = f'{table}: the source holds no rows{where}; {checked}'
             return 'source_has_none', detail
         if rows_read == 0:

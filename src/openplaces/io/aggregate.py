@@ -1469,6 +1469,58 @@ def read_partition_coverage(path) -> set[str]:
     return set(json.loads(raw))
 
 
+#: Footer key of a partition roll-up: the partitions that held no rows,
+#: each with the reason and detail its own file recorded.
+EMPTY_PARTITIONS_KEY = 'openplaces:empty_partitions'
+
+
+def read_empty_partitions(path) -> dict[str, str]:
+    """Return the partitions a roll-up recorded as holding no rows.
+
+    Footer only. Each value is the partition file's own reason and
+    detail (`source_has_none: ... in partition CY21_FY21; allowed by
+    empty_partitions_ok`). Empty where the file is missing or no
+    partition was empty.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Aggregated parquet path.
+
+    Returns
+    -------
+    dict of str to str
+        Partition id to 'reason: detail'.
+    """
+    raw = read_file_metadata(path).get(EMPTY_PARTITIONS_KEY)
+    return json.loads(raw) if raw else {}
+
+
+def _empty_partition_reasons(inputs) -> dict[str, str]:
+    """'reason: detail' of every input partition that holds no rows.
+
+    An input with no rows and no reason is left out here: the roll-up's
+    own checks report it.
+    """
+    import pyarrow.parquet as pq
+
+    found = {}
+    for pid, path in inputs:
+        try:
+            meta = pq.read_metadata(path)
+        except (OSError, ValueError):
+            continue
+        if meta.num_rows:
+            continue
+        kv = meta.metadata or {}
+        reason = kv.get(EMPTY_REASON_KEY.encode())
+        if reason is None or reason.decode() == 'marker':
+            continue
+        detail = kv.get(EMPTY_DETAIL_KEY.encode(), b'').decode(errors='replace')
+        found[str(pid)] = f'{reason.decode()}: {detail}'.rstrip(': ')
+    return found
+
+
 def read_file_metadata(path) -> dict[str, str]:
     """Return a parquet file's footer key-value metadata as a string dict.
 
@@ -1680,13 +1732,24 @@ def aggregate_partitions(
         out_path = get_output_path(recipe, admin_id, partition_id=out_partition_id)
         existing = read_partition_coverage(out_path) if how == 'union' else set()
         coverage = sorted(existing | {pid for pid, _ in group_inputs})
+        file_metadata = {'openplaces:partitions': json.dumps(coverage)}
+        # A partition that holds no rows leaves none in the roll-up,
+        # and its own file (with its reason) is deleted after it, so
+        # the reason is carried into the roll-up's footer.
+        empties = _empty_partition_reasons(group_inputs)
+        if how == 'union':
+            kept = read_empty_partitions(out_path)
+            kept = {pid: r for pid, r in kept.items() if pid not in dict(group_inputs)}
+            empties = {**kept, **empties}
+        if empties:
+            file_metadata[EMPTY_PARTITIONS_KEY] = json.dumps(empties, sort_keys=True)
         if partition_column and how == 'union' and out_path.exists():
             _replace_partitions_in_file(
                 out_path,
                 group_inputs,
                 partition_column=partition_column,
                 keep_original=keep_original,
-                file_metadata={'openplaces:partitions': json.dumps(coverage)},
+                file_metadata=file_metadata,
                 transform=upgrade_legacy,
                 verbose=verbose,
             )
@@ -1698,7 +1761,7 @@ def aggregate_partitions(
             combined=combined,
             keep_original=keep_original,
             reset_index=True,
-            file_metadata={'openplaces:partitions': json.dumps(coverage)},
+            file_metadata=file_metadata,
             transform=upgrade_legacy,
             verbose=verbose,
         )

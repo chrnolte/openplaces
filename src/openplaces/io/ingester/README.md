@@ -50,7 +50,16 @@ current code. -->
    allows the cheap count before the read.
    A source that legitimately ships no rows for some units declares
    `empty_download_ok` (true, or a list of admin ids); the ingest then
-   proceeds and prints one line.
+   proceeds and prints one line. A partitioned source that ships one
+   partition of one unit without rows declares only that pair,
+   `empty_partitions_ok: {admin_id: [partition ids]}` (MassGIS: one
+   town's CY21_FY21 assessor table), so the unit's other partitions
+   are still checked. The partition's table is saved without rows
+   (`source_has_none`, the detail naming the partition and the key),
+   and a partition roll-up into `_all` carries each empty partition's
+   reason in its footer under `openplaces:empty_partitions`
+   (`aggregate.read_empty_partitions`), where the deleted partition
+   file can no longer say it.
    **Every table an ingest writes without rows says why**, in its parquet
    footer: `openplaces:empty_reason` and a short `openplaces:empty_detail`
    (`empty_outputs.save_empty_table`; read with `readers.empty_reason`,
