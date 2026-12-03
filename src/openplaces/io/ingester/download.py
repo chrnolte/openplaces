@@ -50,6 +50,14 @@ from openplaces.recipe import (
 # empty. See `_DownloadMixin._refuse_empty_download`.
 EMPTY_DOWNLOAD_OK_KEY = 'empty_download_ok'
 
+# Recipe key naming single partitions of single units that legitimately
+# hold no rows, as {admin_id: [partition_id, ...]}: narrower than
+# `empty_download_ok`, which accepts every partition of a unit, so a
+# unit whose other partitions turn up empty still raises. For a panel
+# whose source ships one release of one unit without rows (MassGIS:
+# town 261's CY21_FY21 assessor table).
+EMPTY_PARTITIONS_OK_KEY = 'empty_partitions_ok'
+
 # Flat-table suffixes whose first line is a header, so a file holding
 # one line holds no rows. A `.txt` or `.dat` may be fixed width, where
 # one line is one record, so only a blank file counts as empty there.
@@ -142,7 +150,7 @@ def count_source_rows(path, layer=None) -> int | None:
     return None
 
 
-def empty_download_allowed(recipe, units) -> bool:
+def empty_download_allowed(recipe, units, partition_id=None) -> str | None:
     """Does the recipe declare that one of these units may be empty?
 
     Parameters
@@ -153,21 +161,36 @@ def empty_download_allowed(recipe, units) -> bool:
         Admin ids the empty file stands for: the download unit and,
         for a piece read per processing unit, that unit too. None
         entries are ignored.
+    partition_id : str, optional
+        The download partition the empty file belongs to, checked
+        against `empty_partitions_ok`.
 
     Returns
     -------
-    bool
-        True when `empty_download_ok` is true, or lists one of *units*.
+    str or None
+        The recipe key that declares it (`empty_download_ok` where it
+        is true or lists one of *units*, `empty_partitions_ok` where it
+        lists *partition_id* under one of *units*), or None.
     """
+    units = [str(u) for u in units if u is not None]
     allowed = recipe.get(EMPTY_DOWNLOAD_OK_KEY)
     if allowed is True:
-        return True
+        return EMPTY_DOWNLOAD_OK_KEY
     if isinstance(allowed, str):
         allowed = [allowed]
     if isinstance(allowed, list | tuple | set):
         listed = {str(a) for a in allowed}
-        return any(u is not None and str(u) in listed for u in units)
-    return False
+        if any(u in listed for u in units):
+            return EMPTY_DOWNLOAD_OK_KEY
+    by_unit = recipe.get(EMPTY_PARTITIONS_OK_KEY) or {}
+    if partition_id is not None and isinstance(by_unit, dict):
+        for unit in units:
+            partitions = by_unit.get(unit) or []
+            if isinstance(partitions, str):
+                partitions = [partitions]
+            if str(partition_id) in {str(p) for p in partitions}:
+                return EMPTY_PARTITIONS_OK_KEY
+    return None
 
 
 def download_source_host(recipe, partition) -> str | None:
@@ -240,11 +263,19 @@ def refuse_empty_source(
     if partition.get('partition_id_to_download') is not None:
         unit_text += f', partition {partition["partition_id_to_download"]}'
     where = f'{path}' + (f', {detail}' if detail else '')
-    if empty_download_allowed(recipe, units):
+    declared_by = empty_download_allowed(
+        recipe, units, partition.get('partition_id_to_download')
+    )
+    if declared_by:
+        # The partition's table is then saved without rows and with
+        # its reason (`source_has_none`, naming the key), and a
+        # partition roll-up keeps that reason in its footer
+        # (`aggregate.read_empty_partitions`).
+        partition.setdefault('empty_declared_by', {})[str(unit)] = declared_by
         print(
             f'{recipe_id} [{unit_text}]: download holds no rows '
             f'({Path(path).name}{", " + detail if detail else ""}); accepted '
-            f'({EMPTY_DOWNLOAD_OK_KEY}).',
+            f'({declared_by}).',
             flush=True,
         )
         return
@@ -276,7 +307,8 @@ def refuse_empty_source(
         f'rows ({where}). An empty download is not evidence that the '
         f'unit has none. {action} If this source legitimately ships no '
         f'rows for the unit, declare {EMPTY_DOWNLOAD_OK_KEY}: true (or a '
-        'list of admin ids) in the recipe.'
+        f'list of admin ids) in the recipe, or {EMPTY_PARTITIONS_OK_KEY} '
+        '({admin_id: [partition ids]}) for single partitions of a unit.'
     )
 
 
@@ -956,7 +988,8 @@ class _DownloadMixin:
 
     def _empty_download_allowed(self, unit) -> bool:
         """Does the recipe declare this unit's download may be empty?"""
-        return empty_download_allowed(self.recipe, [unit])
+        partition_id = self.download_partition.get('partition_id_to_download')
+        return bool(empty_download_allowed(self.recipe, [unit], partition_id))
 
     def _download_source_host(self) -> str | None:
         """The host the partition's file was fetched from, for messages."""

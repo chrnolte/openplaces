@@ -92,6 +92,18 @@ empty_download_ok: [US-XX-AAA, US-XX-BBB]   # or true, for every unit
 ```
 
 The ingest then reads the empty file as before and prints one line.
+Where only one partition of one unit is empty (a panel whose source
+ships one release of one town without rows), declare that pair alone,
+so every other partition of the unit is still checked:
+
+```yaml
+empty_partitions_ok:
+  US-XX-AAA: [CY21_FY21]                    # admin id: partition ids
+```
+
+The partition is saved without rows and with its reason, and the
+roll-up into `_all` keeps that reason in its footer
+(`openplaces:empty_partitions`).
 
 The check covers every format the ingester reads except tiles and
 rasters: where the row count is not cheap before the read (a
