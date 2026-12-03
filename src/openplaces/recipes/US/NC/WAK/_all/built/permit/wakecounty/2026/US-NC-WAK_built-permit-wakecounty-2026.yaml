@@ -20,6 +20,18 @@
 # (ArcGIS item 5d02034e91384142b7c431901d6919a2, layer 0 of
 # services1.arcgis.com/a7CWfuGP5ZnLYE7I/.../BuildingPermits), geocoded
 # nightly; read as the Hub CSV export of that layer.
+# Download form, checked 2026-12-03. The Hub v3 datasets route
+# (api/v3/datasets/<item>_0/downloads/data?format=csv) answered HTTP
+# 404 for this item on the first ingest, as it did for Minneapolis's
+# assessor table (US-MN-HE_property-minneapoliscity-2026). The Hub
+# download API (api/download/v1/items/<item>/csv?redirect=true&
+# layers=0), the form those recipes use, answers 302 to the replica
+# CSV of the county's feature service, which Esri serves from its own
+# storage. One range request for the first bytes showed a
+# UTF-8 byte-order mark and every field mapped below under the same
+# spelling (27 fields: the 25 of the REST layer plus x2, y2); the
+# table itself was not downloaded. Item id, owner and licence were
+# unchanged on that date.
 # Measured 2026-11-30 on US-NC-WAK (REST count and statistics
 # queries): 166,396 rows, issue dates 1974-04-18 to 2026-11-19. PIN
 # non-null on 153,724 rows (92.4%), every one of them ten characters
@@ -81,10 +93,13 @@ dataset:
     redistribution_restricted: false
     resale_restricted: false
     portal_url: "https://www.arcgis.com/home/item.html?id=5d02034e91384142b7c431901d6919a2"
-    download_url: "https://hub.arcgis.com/api/v3/datasets/5d02034e91384142b7c431901d6919a2_0/downloads/data?format=csv&spatialRefId=4326"
+    download_url: "https://hub.arcgis.com/api/download/v1/items/5d02034e91384142b7c431901d6919a2/csv?redirect=true&layers=0"
   version: 2026
 
 uncompressed_file_name: "wake_building_permits.csv"
+
+# The export starts with a UTF-8 byte-order mark (checked 2026-12-03).
+encoding: utf-8-sig
 
 csv_dtype:
   PERMIT_NUMBER: str
