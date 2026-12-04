@@ -283,24 +283,24 @@ def test_a_city_from_zip_codes_stays_beside_a_layer_roll():
             'admin3_id': [RESTRICTED_UNIT, RESTRICTED_UNIT],
             'city': ['Town', 'Town'],
             'city_source': ['zipcodes+imputed', 'zipcodes+imputed'],
-            'group_parcel': ['Residential', 'Commercial'],
-            'group_parcel_source': ['group_statistic+imputed', 'parcel'],
+            'occupancy_group_tax': ['Residential', 'Commercial'],
+            'occupancy_group_tax_source': ['group_statistic+imputed', 'parcel'],
         },
         index=pd.Index(['a', 'b'], name='parcel_id'),
     )
     found = find_restricted(frame, [layer], 'admin3_id', KNOWN)
     assert 'city' not in found['cells']
     # A group statistic of the roll's values goes.
-    assert found['cells']['group_parcel'].tolist() == [True, True]
+    assert found['cells']['occupancy_group_tax'].tolist() == [True, True]
 
 
-DERIVED = {'occupancy_type_parcel': ['use_group_combined_parcel', 'group_parcel']}
+DERIVED = {'occupancy_type_parcel': ['tax_class_label_parcel', 'occupancy_group_tax']}
 
 
 def test_a_declared_derivation_goes_with_its_inputs():
-    roll = _roll(attributes=[*_roll()['attributes'], 'use_group_combined_parcel'])
+    roll = _roll(attributes=[*_roll()['attributes'], 'tax_class_label_parcel'])
     frame = _frame()
-    frame['use_group_combined_parcel'] = ['RES'] * 4 + ['RES', None]
+    frame['tax_class_label_parcel'] = ['RES'] * 4 + ['RES', None]
     frame['occupancy_type_parcel'] = ['Single-Family'] * 6
     found = find_restricted(frame, [roll], 'admin3_id', KNOWN, derived_from=DERIVED)
     # The roll's use class is withheld in its county, so is its class.
@@ -311,7 +311,7 @@ def test_a_declared_derivation_follows_the_other_pass():
     frame = pd.DataFrame(
         {
             'admin3_id': [RESTRICTED_UNIT, RESTRICTED_UNIT],
-            'group_parcel_source': [WITHHELD, 'nsi'],
+            'occupancy_group_tax_source': [WITHHELD, 'nsi'],
             'occupancy_type_parcel': ['Single-Family', 'Multi-Family'],
         },
         index=pd.Index(['a', 'b'], name='footprint_id'),
@@ -331,24 +331,24 @@ def test_a_derivation_needs_its_inputs_listed():
 
 def test_the_footprint_recipe_declares_its_roll_classification():
     derived = share_derived_from(get_recipe_by_id('US_footprint-cheer-2026'))
-    assert set(derived['occupancy_type_parcel']) == {'use_group_combined_parcel'}
+    assert set(derived['occupancy_type_parcel']) == {'tax_class_label_parcel'}
     assert set(derived['occupancy_type_conflict']) == {
         'occupancy_type_parcel',
-        'use_group_combined_parcel',
+        'tax_class_label_parcel',
     }
     assert 'fallback' not in get_recipe_by_id('US_footprint-cheer-2026')['share']
 
 
 def test_a_derivation_of_a_derivation_follows_it_in_any_order():
     """The conflict summary is listed before the class it reads."""
-    roll = _roll(attributes=[*_roll()['attributes'], 'use_group_combined_parcel'])
+    roll = _roll(attributes=[*_roll()['attributes'], 'tax_class_label_parcel'])
     frame = _frame()
-    frame['use_group_combined_parcel'] = ['RES'] * 6
+    frame['tax_class_label_parcel'] = ['RES'] * 6
     frame['occupancy_type_parcel'] = ['Single-Family'] * 6
     frame['occupancy_type_conflict'] = ['nsi: Multi-Family | parcel: Single-Family'] * 6
     derived = {
         'occupancy_type_conflict': ['occupancy_type_parcel'],
-        'occupancy_type_parcel': ['use_group_combined_parcel'],
+        'occupancy_type_parcel': ['tax_class_label_parcel'],
     }
     found = find_restricted(frame, [roll], 'admin3_id', KNOWN, derived_from=derived)
     assert _cells(found, 'occupancy_type_conflict') == [True] * 4 + [False] * 2
@@ -356,7 +356,7 @@ def test_a_derivation_of_a_derivation_follows_it_in_any_order():
 
 def _pitt_frame():
     """A share-alike roll's county beside an open one, as the footprint
-    curate writes it: group_parcel, which both occupancy columns read,
+    curate writes it: occupancy_group_tax, which both occupancy columns read,
     is dropped, and the structure values come from an open statewide
     layer. Fabricated values."""
     units = [RESTRICTED_UNIT] * 3 + [OPEN_UNIT] * 2
@@ -368,7 +368,7 @@ def _pitt_frame():
             'occupancy_type': ['Single-Family'] * 5,
             'occupancy_type_source': ['nsi'] * 5,
             'land_use_class_parcel': ['Residential'] * 5,
-            'use_group_combined_parcel': ['RES', 'RES', None, 'RES', 'RES'],
+            'tax_class_label_parcel': ['RES', 'RES', None, 'RES', 'RES'],
             'occupancy_type_parcel': ['Single-Family'] * 5,
             'occupancy_type_conflict': [
                 'nsi: Multi-Family | parcel: Single-Family',
@@ -392,7 +392,7 @@ def _pitt_frame():
 def _share_alike_roll():
     return _roll(
         source_id='sharealikeroll',
-        attributes=['use_group_combined_parcel'],
+        attributes=['tax_class_label_parcel'],
         reasons=[],
     )
 
@@ -400,7 +400,7 @@ def _share_alike_roll():
 def test_the_footprint_recipe_withholds_the_parcel_class_in_its_conflicts():
     """Pitt's parcel class shipped in occupancy_type_conflict (v0.7).
 
-    Its only declared input was group_parcel, which the curate drops, so
+    Its only declared input was occupancy_group_tax, which the curate drops, so
     the conflict summary kept the class its withheld inputs are voted
     from.
     """
@@ -414,7 +414,7 @@ def test_the_footprint_recipe_withholds_the_parcel_class_in_its_conflicts():
         derived_from=derived,
     )
     cells = found['cells']
-    assert cells['use_group_combined_parcel'].tolist() == [True, True] + [False] * 3
+    assert cells['tax_class_label_parcel'].tolist() == [True, True] + [False] * 3
     # Row c has no use group of its own, and its class still goes: the
     # roll maps the use group in its county, wherever the row's is empty.
     assert cells['occupancy_type_parcel'].tolist() == [True] * 3 + [False] * 2
@@ -433,7 +433,7 @@ def _layer_roll():
         source_id='sharealikeroll',
         layer_source=True,
         entity_type='parcel',
-        attributes=['use_group'],
+        attributes=['tax_class_description'],
         via_entities=None,
         reasons=[],
     )
@@ -441,7 +441,7 @@ def _layer_roll():
 
 def test_a_class_carried_only_by_the_dropped_group_is_withheld():
     """Row c has no use group: its class reached the curate through
-    group_parcel alone, which the curate drops. Nothing on the row
+    occupancy_group_tax alone, which the curate drops. Nothing on the row
     names the roll, so following the use group's cells cannot find it.
     """
     derived = share_derived_from(get_recipe_by_id('US_footprint-cheer-2026'))
@@ -535,7 +535,7 @@ def _dropped_columns(recipe):
 def test_no_declared_derivation_input_is_dropped_by_its_recipe(path):
     """An input the curate drops is never in the frame (rule 7).
 
-    `occupancy_type_conflict: [group_parcel]` never fired for that
+    `occupancy_type_conflict: [occupancy_group_tax]` never fired for that
     reason, and the class it summarizes shipped where its inputs were
     withheld.
     """
@@ -574,7 +574,7 @@ def _export_recipe():
     # has to read the input with the canonical pass to follow it.
     recipe['share']['derived_from'] = {
         **DERIVED,
-        'structure_value_zero_reason': ['use_group_combined_parcel'],
+        'structure_value_zero_reason': ['tax_class_label_parcel'],
     }
     return recipe
 
@@ -606,7 +606,7 @@ def _write_counties():
                     if closed
                     else ['parcel.openroll', 'parcel.city__is_residential+imputed']
                 ),
-                'use_group_combined_parcel': ['RES'] * len(ids),
+                'tax_class_label_parcel': ['RES'] * len(ids),
                 'occupancy_type_parcel': ['Single-Family'] * len(ids),
                 'structure_value_zero_reason': ['exempt'] * len(ids),
                 'city': ['Town'] * len(ids),
@@ -620,7 +620,7 @@ def bundles(mock_data_root, monkeypatch):
     """The two counties shipped as a public and as a team bundle."""
     _write_counties()
     roll = {
-        **_roll(attributes=[*_roll()['attributes'], 'use_group_combined_parcel']),
+        **_roll(attributes=[*_roll()['attributes'], 'tax_class_label_parcel']),
         'team_sharing_permitted': True,
     }
     monkeypatch.setattr(
@@ -691,8 +691,8 @@ def test_a_canonical_derivation_follows_an_evidence_input(bundles):
     assert (canonical.loc[['d', 'e'], 'structure_value_zero_reason'] == 'exempt').all()
     # The input read along for the test is not written to the canonical
     # file, and the evidence file still carries it, withheld.
-    assert 'use_group_combined_parcel' not in canonical.columns
-    assert evidence.loc[['a', 'b', 'c'], 'use_group_combined_parcel'].isna().all()
+    assert 'tax_class_label_parcel' not in canonical.columns
+    assert evidence.loc[['a', 'b', 'c'], 'tax_class_label_parcel'].isna().all()
     team = _read(bundles['team'], 'canonical')
     assert team['structure_value_zero_reason'].notna().all()
 

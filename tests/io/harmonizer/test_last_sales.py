@@ -146,7 +146,7 @@ def test_multi_year_roll_states_each_last_sale_once():
             'last_sale_price': [200000.0, 200000.0, 260000.0, 90000.0],
             'last_sale_year': [2019.0, 2019.0, 2023.0, 2019.0],
             'last_sale_month': [5.0, 5.0, 8.0, 5.0],
-            'use_group_code': ['001', '004', '004', '001'],
+            'tax_class_code': ['001', '004', '004', '001'],
         }
     )
     out = ls.last_sales_to_transactions(table, 'x')

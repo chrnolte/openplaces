@@ -63,7 +63,7 @@
 #   '12A'); St Num is '0' on 5.0% of rows, a parcel without a street
 #   number, and is emptied.
 # - address_street: St Name, the street with its type ('MAIN ST').
-# - use_group_code: Use Code, the DLS property type classification
+# - tax_class_code: Use Code, the DLS property type classification
 #   code (3 digits, leading zeros kept, as in '013') as of the
 #   assessment date, not the sale (DLS: "should reflect the
 #   property's class code as of the proposed assessment date").
@@ -223,7 +223,7 @@ columns:
   parcel_id_admin2: Location Id
   address_number: St Num
   address_street: St Name
-  use_group_code: Use Code
+  tax_class_code: Use Code
   sale_qualification_code: NAL Code
   price_raw: Sale Price
   grantor: Seller
@@ -239,7 +239,7 @@ drop_duplicates:
   - address_number
   - St Alpha
   - address_street
-  - use_group_code
+  - tax_class_code
   - sale_qualification_code
   - price_raw
   - grantor
@@ -274,7 +274,7 @@ transformations:
     output: recorded_date
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - sale_qualification_code
 
 parcel_id_local:

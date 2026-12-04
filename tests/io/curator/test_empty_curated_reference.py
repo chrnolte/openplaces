@@ -52,7 +52,9 @@ def test_an_empty_reference_links_nothing(reference):
     save_parquet(pd.DataFrame(), reference)
 
     state = evidence.copy_from_curated_entity(
-        _state(_buildings()), 'US_parcel-x-2026', columns={'use_group': 'use_parcel'}
+        _state(_buildings()),
+        'US_parcel-x-2026',
+        columns={'tax_class_description': 'use_parcel'},
     )
 
     assert state.curated['use_parcel'].isna().all()
@@ -88,20 +90,22 @@ def test_an_empty_reference_with_geometry_links_nothing(reference):
     save_parquet(empty, reference)
 
     state = evidence.copy_from_curated_entity(
-        _state(_buildings()), 'US_parcel-x-2026', columns={'use_group': 'use_parcel'}
+        _state(_buildings()),
+        'US_parcel-x-2026',
+        columns={'tax_class_description': 'use_parcel'},
     )
 
     assert state.curated['use_parcel'].isna().all()
 
 
 def test_a_reference_with_rows_but_no_id_still_raises(reference):
-    save_parquet(pd.DataFrame({'use_group': ['residential']}), reference)
+    save_parquet(pd.DataFrame({'tax_class_description': ['residential']}), reference)
 
     with pytest.raises(ValueError, match="has no 'parcel_id' column"):
         evidence.copy_from_curated_entity(
             _state(_buildings()),
             'US_parcel-x-2026',
-            columns={'use_group': 'use_parcel'},
+            columns={'tax_class_description': 'use_parcel'},
         )
     with pytest.raises(ValueError, match="has no 'parcel_id' column"):
         evidence.empty_unknown_ids(_state(_buildings()), 'US_parcel-x-2026')

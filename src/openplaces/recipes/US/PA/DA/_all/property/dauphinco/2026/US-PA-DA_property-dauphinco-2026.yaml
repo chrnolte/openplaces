@@ -46,7 +46,7 @@ columns:
   land_value: land
   improvement_value: building
   clean_and_green: cleangrn
-  use_group_code: py_used_code
+  tax_class_code: py_used_code
   owner_relationship: relationship
   # Kept under a working name; converted to land_area_sqft (sqft) below.
   land_area_acres: acres

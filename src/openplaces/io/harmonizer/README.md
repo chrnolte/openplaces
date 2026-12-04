@@ -88,7 +88,7 @@ components that disambiguate, which is **intentional, not an inconsistency**:
   type equals the spine entity type it falls back to source_id.)
 
 So the same feature from two sources yields distinct columns:
-`occupancy_type_building_nsi`, `purpose_subgroup_parcel`.
+`occupancy_type_building_nsi`, `damage_subcategory_parcel`.
 
 **Relational counts** use `n_{counted}s_per_{grouping}` (totals, include self):
 `n_parcels_per_building`, `n_buildings_per_parcel`. **Source counts** keep the
@@ -341,12 +341,12 @@ with direct column assignment (no area weighting).
 
 Key columns (suffix = e.g. `_building_nsi`):
 `n_{entity_type}s_{source_id}` (e.g. `n_buildings_nsi`; for dwelling/overture the
-units column is `n_dwellings_overture`), `purpose_subgroup`, `purpose_subgroup_all`,
+units column is `n_dwellings_overture`), `damage_subcategory`, `damage_subcategory_all`,
 `group`, `group_all`, `structure_value`, `year_built`, `n_dwelling_units`,
 `building_id` (when `collect_ids: true`).
 
 Polygon-point bridge: when both polygon and point refs exist, infer `group{poly}`
-(e.g. `group_parcel`) from parcel's `purpose_group_combined` using a majority-vote
+(e.g. `occupancy_group_tax`) from parcel's `damage_category_combined` using a majority-vote
 lookup per purpose group.
 
 ---
@@ -380,9 +380,9 @@ Curate (`US_footprint-cheer-2026.yaml`):
 ```
 pick_first_value         priority pick (n_dwelling_units, year_built, improvement_value)
 derive_metrics           m2, *_per_area
-infer_group_combined     group_parcel + group_building_nsi → *_inferred
+infer_group_combined     occupancy_group_tax + occupancy_group_building_nsi → *_inferred
 impute_n_dwelling_units  fill nulls from occupancy via _OCC_UNITS
-infer_occupancy_type     occupancy_type cascade (NSI → group_parcel → geometry → units → role)
+infer_occupancy_type     occupancy_type cascade (NSI → occupancy_group_tax → geometry → units → role)
 merge_enrichments        roof_shape, n_stories (BRAILS evidence)
 override_occupancy_by_keywords  parcel keyword ruleset overrides NSI (reviewed only)
 refine_occupancy_height  occupancy_type_cheer HAZUS bands
@@ -799,12 +799,15 @@ The step sub-modules:
   a 2,615-line module), every name re-exported by the package file, the
   step loader importing it explicitly. `add_source_evidence`'s `columns` list is
   ordered, and each entry is either a column or a list of alternatives
-  **coalesced per row** — the default is `[use_group, use_group_code]` then
-  `[use_subgroup, use_subgroup_code]`, so a source whose raw code has no
+  **coalesced per row** — the default is
+  `[[tax_class_description, tax_class_group], tax_class_code]` then the
+  same for the subclass (the nested list is the part's text, the source's
+  words before a crosswalk's translation; ruling M38, 2026-11-30), so a
+  source whose raw code has no
   crosswalk still contributes that code as grouping and voting evidence,
   while a source whose crosswalk did fire contributes only the vocabulary
   and adds no new label values (so cohort statistics keyed on
-  `use_group_combined` are not fragmented). This matters more than it
+  `tax_class_label` are not fragmented). This matters more than it
   looks: 20 recipes map a `use_*_code` but only 5 ship a crosswalk for it.
   The parcel spine appends `building_style` last so a county whose
   land-use text carries no occupancy signal can contribute one from its

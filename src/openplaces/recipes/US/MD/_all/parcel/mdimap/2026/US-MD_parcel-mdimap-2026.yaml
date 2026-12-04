@@ -393,8 +393,8 @@ columns:
   owner_city: OWNCITY
   owner_admin2_id_admin1: OWNSTATE
   owner_postal_code: OWNERZIP
-  use_group_code: LU
-  use_group: DESCLU
+  tax_class_code: LU
+  tax_class_description: DESCLU
   zoning_code: ZONING
   year_built: YEARBLT
   n_dwellings: BLDG_UNITS
@@ -419,7 +419,7 @@ columns_to_categorical:
   - owner_city
   - owner_admin2_id_admin1
   - owner_postal_code
-  - use_group_code
+  - tax_class_code
   - zoning_code
   - dwelling_type_description
   - exterior_wall

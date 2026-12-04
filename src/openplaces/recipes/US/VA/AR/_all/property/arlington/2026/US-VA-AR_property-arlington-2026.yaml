@@ -52,7 +52,7 @@
 #
 # PARCEL SPINE. The parcel geospine's property pass (link_by_id,
 # auto_discover, mode aggregate) joins this roll on parcel_id_local
-# and copies use_group_code ('first' per lot), use_group (joined),
+# and copies tax_class_code ('first' per lot), tax_class_description (joined),
 # n_dwellings, address and postal_code onto the VGIN lot; condominium
 # units reach their lot because their key is the lot's. The
 # supplements carry supplements_key, so that pass skips them: their
@@ -60,8 +60,8 @@
 # property spine and curate's aggregate_from_entities.
 #
 # MAPPED.
-#   propertyClassTypeCode       use_group_code (58 codes kept)
-#   propertyClassTypeDsc        use_group, in the source's wording
+#   propertyClassTypeCode       tax_class_code (58 codes kept)
+#   propertyClassTypeDsc        tax_class_description, in the source's wording
 #                               ('999-Description', code first)
 #   propertyStreetNbrNameText   address; propertyUnitNbr address_unit;
 #                               propertyZipCode postal_code
@@ -142,8 +142,8 @@ process_by:
 columns:
   parcel_id_assessor: polygonId
   property_id_assessor: realEstatePropertyCode
-  use_group_code: propertyClassTypeCode
-  use_group: propertyClassTypeDsc
+  tax_class_code: propertyClassTypeCode
+  tax_class_description: propertyClassTypeDsc
   address: propertyStreetNbrNameText
   address_unit: propertyUnitNbr
   postal_code: propertyZipCode
@@ -210,8 +210,8 @@ transformations:
   - type: expression
     expression: >-
       n_dwellings.where((n_dwellings > 0)
-      & use_group_code.str.startswith('3'))
-    inputs: [n_dwellings, use_group_code]
+      & tax_class_code.str.startswith('3'))
+    inputs: [n_dwellings, tax_class_code]
     output: n_dwellings
   - type: string
     operation: strip
@@ -219,8 +219,8 @@ transformations:
     output: address
 
 columns_to_categorical:
-  - use_group_code
-  - use_group
+  - tax_class_code
+  - tax_class_description
   - zoning_code
   - tax_neighborhood_code
 

@@ -54,7 +54,7 @@ def test_n_footprints_per_parcel_is_int64_with_zero_for_unlinked(monkeypatch):
     state = _state(spine)
 
     ref = gpd.GeoDataFrame(
-        {'use_group_combined': ['residential | single family']},
+        {'tax_class_label': ['residential | single family']},
         geometry=[box(0, 0, 1, 1)],
         crs='EPSG:4326',
     )
@@ -68,7 +68,7 @@ def test_n_footprints_per_parcel_is_int64_with_zero_for_unlinked(monkeypatch):
         'parcel_ref',
         'parcel',
         state.references['parcel_ref'],
-        columns=['use_group_combined'],
+        columns=['tax_class_label'],
     )
 
     col = state.spine['n_footprints_per_parcel']
@@ -168,7 +168,7 @@ def test_inferred_backfill_propagates_parcel_id_local(monkeypatch):
 
     ref = gpd.GeoDataFrame(
         {
-            'use_group_combined': ['residential | rp1', 'residential | rp2'],
+            'tax_class_label': ['residential | rp1', 'residential | rp2'],
             'parcel_id_local': ['P1LOCAL', 'P2LOCAL'],
         },
         # P1 overlaps F1; P2 overlaps nothing (it's the synthetic F2's source).
@@ -192,7 +192,7 @@ def test_inferred_backfill_propagates_parcel_id_local(monkeypatch):
         'parcel_ref',
         'parcel',
         ref_polys,
-        columns=['use_group_combined', 'parcel_id_local'],
+        columns=['tax_class_label', 'parcel_id_local'],
     )
 
     assert state.spine.loc[f2_id, 'parcel_id_local'] == 'P2LOCAL'
@@ -202,14 +202,14 @@ def test_join_distinct_suppresses_all_for_single_value():
     areas = pd.DataFrame(
         {
             'footprint_id': ['F1', 'F1', 'F2'],
-            'use_group_combined': [
+            'tax_class_label': [
                 'residential | sf',
                 'residential | sf',
                 'commercial',
             ],
         }
     )
-    joined = attrs._join_distinct(areas, 'footprint_id', 'use_group_combined')
+    joined = attrs._join_distinct(areas, 'footprint_id', 'tax_class_label')
     # F1's two rows agree -> nothing extra to add beyond the dominant value.
     assert pd.isna(joined.loc['F1'])
     # F2 has only one row -> also a single distinct value -> missing too.
@@ -220,10 +220,10 @@ def test_join_distinct_joins_when_genuinely_multi_valued():
     areas = pd.DataFrame(
         {
             'footprint_id': ['F1', 'F1'],
-            'use_group_combined': ['residential | sf', 'commercial'],
+            'tax_class_label': ['residential | sf', 'commercial'],
         }
     )
-    joined = attrs._join_distinct(areas, 'footprint_id', 'use_group_combined')
+    joined = attrs._join_distinct(areas, 'footprint_id', 'tax_class_label')
     assert joined.loc['F1'] in (
         'residential | sf + commercial',
         'commercial + residential | sf',
@@ -504,7 +504,7 @@ def test_spine_without_geometry_source_is_attributed(monkeypatch):
     state = _state(spine)
 
     ref = gpd.GeoDataFrame(
-        {'use_group_combined': ['residential | single family']},
+        {'tax_class_label': ['residential | single family']},
         geometry=[box(0, 0, 1, 1)],
         crs='EPSG:4326',
     )
@@ -518,7 +518,7 @@ def test_spine_without_geometry_source_is_attributed(monkeypatch):
         'parcel_ref',
         'parcel',
         state.references['parcel_ref'],
-        columns=['use_group_combined'],
+        columns=['tax_class_label'],
     )
 
     assert 'geometry_source' not in state.spine.columns

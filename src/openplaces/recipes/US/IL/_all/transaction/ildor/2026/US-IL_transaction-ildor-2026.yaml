@@ -102,7 +102,7 @@ columns:
   parcel_id_assessor: line_1_primary_pin
   sale_multi_parcel: line_3_additional_pins
   doc_type: line_5_instrument_type
-  use_group_code: line_8_current_use
+  tax_class_code: line_8_current_use
   price_raw: line_13_net_consideration
   sale_qualification_code: line_10_conditions
 

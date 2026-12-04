@@ -103,7 +103,7 @@ def _attribute_point_reference(
         (
             c
             for c in avail_cols
-            if ('purpose_subgroup' in c or 'occupancy_type' in c)
+            if ('damage_subcategory' in c or 'occupancy_type' in c)
             and c in crosswalk.columns
         ),
         None,
@@ -137,7 +137,7 @@ def _attribute_point_reference(
             )
 
     group_col = next(
-        (c for c in avail_cols if c == 'group' and c in crosswalk.columns),
+        (c for c in avail_cols if c == 'occupancy_group' and c in crosswalk.columns),
         None,
     )
     if group_col and structure_value_col:
@@ -210,9 +210,9 @@ def _attribute_point_reference(
         set(numeric_agg)
         | set(remaining_numeric_cols)
         | {
-            'purpose_subgroup',
+            'damage_subcategory',
             'occupancy_type',
-            'group',
+            'occupancy_group',
         }
     )
     str_cols = [

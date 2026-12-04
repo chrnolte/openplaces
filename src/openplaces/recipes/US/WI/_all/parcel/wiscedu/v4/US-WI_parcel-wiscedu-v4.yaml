@@ -100,7 +100,7 @@ columns:
   land_area_ac: ASSDACRES
   area_deed_ac: DEEDACRES
   admin3_name: CONAME
-  use_group: PROPCLASS
+  tax_class_description: PROPCLASS
   source_date: LOADDATE
 
 columns_to_categorical:

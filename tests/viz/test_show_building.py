@@ -49,8 +49,8 @@ def parcels():
         geo_id=['8QRX+2C'],
         parcel_id_admin3=['0001'],
         address=[None],
-        use_group=[np.nan],
-        use_subgroup=[None],
+        tax_class_description=[np.nan],
+        tax_subclass_description=[None],
         value=[np.nan],
     )
 

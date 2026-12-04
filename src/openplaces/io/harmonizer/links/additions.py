@@ -9,6 +9,7 @@ import warnings
 import numpy as np
 import pandas as pd
 
+from openplaces.core.tax_class import TAX_CLASS_PARTS, coalesce_tax_class
 from openplaces.geo.ids import (
     add_openlocationcode_index,
 )
@@ -22,7 +23,11 @@ from openplaces.recipe import (
 )
 
 #: In-memory column holding a lot's replayed land use (never written).
-LOT_USE_COLUMN = '_use_group_lot'
+LOT_USE_COLUMN = '_tax_class_lot'
+
+#: In-memory column holding a reference lot's assessor class, its
+#: words or else a crosswalk's translation (never written).
+LOT_TAX_CLASS_COLUMN = '_tax_class'
 
 
 def _positive_value_density(values: pd.Series) -> pd.Series:
@@ -81,7 +86,7 @@ def _values_from_lot_recipe(
         raw,
         recipe_id,
         values_recipe,
-        columns=(IMPROVEMENT_VALUE_COLUMN, 'use_group'),
+        columns=(IMPROVEMENT_VALUE_COLUMN, *TAX_CLASS_PARTS),
     )
     replayed = pd.to_numeric(
         evidence[IMPROVEMENT_VALUE_COLUMN].reindex(ref_polys.index), errors='coerce'
@@ -89,7 +94,7 @@ def _values_from_lot_recipe(
     ref_polys = ref_polys.copy()
     # The lot's land use as the parcel spine will state it, for
     # exclude_use_pattern: many cadastral layers carry none of their own.
-    ref_polys[LOT_USE_COLUMN] = evidence['use_group'].reindex(ref_polys.index)
+    ref_polys[LOT_USE_COLUMN] = coalesce_tax_class(evidence).reindex(ref_polys.index)
     own = (
         pd.to_numeric(ref_polys['improvement_value'], errors='coerce')
         if 'improvement_value' in ref_polys.columns
@@ -492,7 +497,8 @@ def infer_spine_additions(
             )
         return state
 
-    # Parcels carry the use_* land-use vocabulary; fall back to purpose_* for a
+    # Parcels carry the assessor's class (its words, else a crosswalk's
+    # translation, read as one column); fall back to damage_* for a
     # building/footprint reference.  A reference with neither -- several county
     # parcel sources publish no land-use code at all -- gets a single ungrouped
     # threshold instead of a per-group one, never *no* threshold: a missing
@@ -500,13 +506,17 @@ def infer_spine_additions(
     # every unmatched parcel, vacant land included, became an inferred
     # footprint (observed as ~20-37% parcel-sourced spine rows in the
     # group-less NC counties, against ~2-6% elsewhere).
-    group_col = next(
-        (c for c in ('use_group', 'purpose_group') if c in ref_polys.columns),
-        None,
-    )
+    tax_class = coalesce_tax_class(ref_polys)
+    if tax_class is not None:
+        ref_polys = ref_polys.assign(**{LOT_TAX_CLASS_COLUMN: tax_class})
+        group_col = LOT_TAX_CLASS_COLUMN
+    elif 'damage_category' in ref_polys.columns:
+        group_col = 'damage_category'
+    else:
+        group_col = None
     if group_col is None and state.verbose:
         print(
-            f'  Infer: {recipe_id} carries no use_group/purpose_group; '
+            f'  Infer: {recipe_id} carries no tax class or damage_category; '
             'using an ungrouped value threshold.'
         )
 

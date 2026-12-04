@@ -24,7 +24,7 @@ def _table():
             'parcel_id_assessor': ['A-1', 'A-2', 'B-1', 'C-1', 'C-1', 'Z'],
             'land_value': [1000.0, 1000.0, 5000.0, 700.0, 700.0, 10.0],
             'improvement_value': [90000.0, 80000.0, 60000.0, 0.0, 0.0, None],
-            'use_group': ['Condo', 'Condo', 'SF', 'SF', 'SF', 'SF'],
+            'tax_class_description': ['Condo', 'Condo', 'SF', 'SF', 'SF', 'SF'],
             'admin3_id': ['US-XX-YY'] * 6,
         },
         index=pd.Index(['r1', 'r2', 'r3', 'r4', 'r5', 'r6'], name='parcel_id'),
@@ -44,7 +44,7 @@ def test_a_stack_becomes_one_parcel_and_its_members_become_properties():
     # The stack's parcel keeps what its members agree on and nothing else;
     # an additive column stays empty even where the members agree.
     lot_a = parcels.loc['r1']
-    assert lot_a['use_group'] == 'Condo'
+    assert lot_a['tax_class_description'] == 'Condo'
     assert pd.isna(lot_a['land_value'])
     assert pd.isna(lot_a['improvement_value'])
     assert pd.isna(lot_a['parcel_id_assessor'])
@@ -67,7 +67,7 @@ def test_identical_units_do_not_stand_in_for_the_lot_total():
             'parcel_id_local': ['L1', 'L2', 'L3'],
             'living_area_sqft': [900.0, 900.0, 900.0],
             'n_dwellings': [1.0, 1.0, 1.0],
-            'use_group': ['Condo', 'Condo', 'Condo'],
+            'tax_class_description': ['Condo', 'Condo', 'Condo'],
         },
         index=pd.Index(['u1', 'u2', 'u3'], name='parcel_id'),
     )
@@ -75,7 +75,7 @@ def test_identical_units_do_not_stand_in_for_the_lot_total():
     result = split_stacked_units(table)
     lot = result.parcels.loc['u1']
     assert pd.isna(lot['living_area_sqft']) and pd.isna(lot['n_dwellings'])
-    assert lot['use_group'] == 'Condo'
+    assert lot['tax_class_description'] == 'Condo'
     assert result.properties['living_area_sqft'].sum() == 2700.0
 
 
@@ -128,7 +128,7 @@ def _parts_table():
             'geo_id': ['g1', 'g2', 'g3', 'g4'],
             'parcel_id_local': ['L1', 'L1', 'L1', 'L2'],
             'land_value': [5000.0, 5000.0, 5000.0, 900.0],
-            'use_group': ['SF', 'SF', 'SF', 'SF'],
+            'tax_class_description': ['SF', 'SF', 'SF', 'SF'],
         },
         index=pd.Index(['p1', 'p2', 'p3', 'p4'], name='parcel_id'),
     )
@@ -171,7 +171,7 @@ def test_the_geometry_hash_key_never_unions_what_it_collided_on():
         {
             'geo_id': ['c', 'c'],
             'parcel_id_local': ['c', 'c'],
-            'use_group': ['SF', 'SF'],
+            'tax_class_description': ['SF', 'SF'],
         },
         index=pd.Index(['x1', 'x2'], name='parcel_id'),
     )

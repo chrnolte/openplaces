@@ -47,8 +47,8 @@ pipeline:
   # everything else. No-op wherever the evidence exists.
   - step: add_empty_columns
     columns:
-      - group_building_nsi
-      - group_footprint_fema
+      - occupancy_group_building_nsi
+      - occupancy_group_footprint_fema
 
   # Property-level attributes a roll states per property or per building
   # component, reduced onto the parcel from the harmonized property spine
@@ -222,7 +222,7 @@ pipeline:
       - has_homestead_exemption
 
   # The land-use labels the parcel spine's derive_use_classes builds
-  # from use_group / use_group_code. That step writes nothing where no
+  # from the assessor's class and its code. That step writes nothing where no
   # source brought a use code to the spine: a unit covered only by a
   # geometry layer, such as Virginia's VGIN parcels in Alexandria,
   # Arlington and Falls Church (US-VA-AL, US-VA-AR, US-VA-FC). Declared
@@ -231,8 +231,8 @@ pipeline:
   # label as no evidence, so the vote is unchanged.
   - step: add_empty_columns
     columns:
-      - use_group_combined
-      - use_group_combined_labeled
+      - tax_class_label
+      - tax_class_text
 
   # Evidence: merge placeslab-fmv2026 fair-market-value predictions and
   # physical predictors (area-weighted crosswalk from the legacy reference
@@ -367,10 +367,10 @@ pipeline:
 
   # Impute parcel occupancy group from the modal NSI building group per assessor use code.
   - step: impute_from_group_statistic
-    group_column: use_group_combined
-    value_column: group_building_nsi
+    group_column: tax_class_label
+    value_column: occupancy_group_building_nsi
     statistic: mode
-    output: group_parcel
+    output: occupancy_group_tax
 
   # Derivation layer: compute every named precursor the vote below scores
   # against. Values only -- no thresholds live here, so each cutoff appears
@@ -396,7 +396,7 @@ pipeline:
       # it, so single family and MULTIPLE HOUSES stay out.
       - output: keyword_class
         type: ruleset_class
-        column: use_group_combined
+        column: tax_class_label
         ruleset: land-use-keywords.csv
 
       # The structure description read through the same rules, but only
@@ -408,7 +408,7 @@ pipeline:
       # Multi-Family, not Townhome. Sampson County NC is the measured
       # gain: style names manufactured homes on 183 parcels whose land
       # use names no class (2026-09-13). building_style stays out of
-      # use_group_combined (see the parcel spine's derive_use_classes)
+      # tax_class_label (see the parcel spine's derive_use_classes)
       # so cohort statistics keyed on it do not fragment on style text.
       - output: style_class
         type: ruleset_class
@@ -434,7 +434,7 @@ pipeline:
       # cohort. Used to identify vacant parcels.
       - output: footprint_area_log_zscore
         type: group_statistic
-        group_column: use_group_combined
+        group_column: tax_class_label
         value_column: max_footprint_area_m2
         transform: log1p
         statistic: zscore
@@ -501,9 +501,9 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: Manufactured Home Park}
               - {type: equals, column: style_class, value: Manufactured Home Park}
-          - {type: in_set, column: group_parcel, values: [Manufactured Home]}
+          - {type: in_set, column: occupancy_group_tax, values: [Manufactured Home]}
           # Dominant FEMA building group on the parcel.
-          - {type: in_set, column: group_footprint_fema, values: [Manufactured Home]}
+          - {type: in_set, column: occupancy_group_footprint_fema, values: [Manufactured Home]}
 
       # RV evidence (the keyword or style) is required. The recreation
       # group and a footprint count alone also describe clubhouses,
@@ -523,7 +523,7 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: RV Park}
               - {type: equals, column: style_class, value: RV Park}
-          - {type: in_set, column: group_parcel, values: [Entertainment/Recreation]}
+          - {type: in_set, column: occupancy_group_tax, values: [Entertainment/Recreation]}
           # A lot with an RV keyword needs 4 or more buildings (or the
           # recreation group) for its second point; without it the
           # keyword alone makes a 1 to 3 building lot a park. Largest
@@ -539,8 +539,8 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: Manufactured Home}
               - {type: equals, column: style_class, value: Manufactured Home}
-          - {type: in_set, column: group_parcel, values: [Manufactured Home]}
-          - {type: in_set, column: group_footprint_fema, values: [Manufactured Home]}
+          - {type: in_set, column: occupancy_group_tax, values: [Manufactured Home]}
+          - {type: in_set, column: occupancy_group_footprint_fema, values: [Manufactured Home]}
 
       # Multiple Single-Family homes on a single parcel.
       # Requires min_score 4 to ensure genuine multiplicity evidence is present.
@@ -575,7 +575,7 @@ pipeline:
                   - type: none_of
                     indicators:
                       - type: keyword
-                        column: use_group_combined
+                        column: tax_class_label
                         pattern: 'RESID|FAMILY|DWELL|HOMESITE|\bRES\b|\bSFR\b'
         indicators:
           - type: any_of
@@ -587,8 +587,8 @@ pipeline:
           # Backing occupancy classification.
           - type: any_of
             indicators:
-              - {type: in_set, column: group_parcel, values: [Single Family]}
-              - {type: in_set, column: group_footprint_fema, values: [Single Family]}
+              - {type: in_set, column: occupancy_group_tax, values: [Single Family]}
+              - {type: in_set, column: occupancy_group_footprint_fema, values: [Single Family]}
           # Minimum land value share to filter out condominiums.
           # negligible_value_share is the one 1% cutoff for "almost
           # none of the recorded value": anchored here, aliased by the
@@ -613,10 +613,10 @@ pipeline:
           - type: any_of
             indicators:
               - type: in_set
-                column: group_parcel
+                column: occupancy_group_tax
                 values: [Multi Family, Single Family]
               - type: in_set
-                column: group_footprint_fema
+                column: occupancy_group_footprint_fema
                 values: [Multi Family, Single Family]
           - type: any_of
             indicators:
@@ -644,10 +644,10 @@ pipeline:
           - type: any_of
             indicators:
               - type: in_set
-                column: group_parcel
+                column: occupancy_group_tax
                 values: [Multi Family, Single Family]
               - type: in_set
-                column: group_footprint_fema
+                column: occupancy_group_footprint_fema
                 values: [Single Family, Multi Family]
           # Excludes Condominium pattern by requiring a minimal land-value share.
           - type: value_share_at_least
@@ -665,7 +665,7 @@ pipeline:
       # decision reconcile_land_use lets the two of them outvote it.
       #
       # The structure description counts only with an independent
-      # Multi Family reading from the assessor cohort (group_parcel) or
+      # Multi Family reading from the assessor cohort (occupancy_group_tax) or
       # FEMA. The ruleset has no Single-Family row, so a land use
       # saying single family leaves keyword_class empty and where_null
       # cannot silence the style there: Seminole County FL carries
@@ -704,10 +704,10 @@ pipeline:
             indicators:
               - {type: equals, column: style_class_unguarded, value: Institutional}
               - type: in_set
-                column: group_parcel
+                column: occupancy_group_tax
                 values: [Manufactured Home]
               - type: in_set
-                column: group_footprint_fema
+                column: occupancy_group_footprint_fema
                 values: [Manufactured Home]
         indicators:
           - type: any_of
@@ -719,10 +719,10 @@ pipeline:
                   - type: any_of
                     indicators:
                       - type: in_set
-                        column: group_parcel
+                        column: occupancy_group_tax
                         values: [Multi Family]
                       - type: in_set
-                        column: group_footprint_fema
+                        column: occupancy_group_footprint_fema
                         values: [Multi Family]
 
       # Vacant land based on negligible building area, low improvement value, or keyword evidence.
@@ -774,7 +774,7 @@ pipeline:
       # The coarse non-residential classes below keep min_score 1 (assessor
       # codes are the only evidence for many of them), but their evidence is
       # now disjoint: keyword_class holds exactly one value per parcel, and
-      # no group_parcel value appears in more than one decision's in_set.
+      # no occupancy_group_tax value appears in more than one decision's in_set.
       # Previously a bank parcel scored Office and Commercial equally and
       # Office won by list position; the same held for Retail vs Commercial.
       # Making the evidence mutually exclusive removes the tie at its source,
@@ -787,7 +787,7 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: Retail}
               - {type: equals, column: style_class, value: Retail}
-          - {type: in_set, column: group_parcel, values: [Retail]}
+          - {type: in_set, column: occupancy_group_tax, values: [Retail]}
 
       - class: Office
         min_score: 1
@@ -797,7 +797,7 @@ pipeline:
               - {type: equals, column: keyword_class, value: Office}
               - {type: equals, column: style_class, value: Office}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values: [Bank, Medical Office, Professional Technical Services]
 
       # Wholesale sits here, not under Commercial: the land-use class map
@@ -812,7 +812,7 @@ pipeline:
               - {type: equals, column: keyword_class, value: Industrial}
               - {type: equals, column: style_class, value: Industrial}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values:
               [Heavy Industrial, Light Industrial, Wholesale,
                Food/Drug/Chemical, Metals/Minerals processing, High Technology,
@@ -831,7 +831,7 @@ pipeline:
               # (see the Multi-Family veto above).
               - {type: equals, column: style_class_unguarded, value: Institutional}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values:
               [Hospital, Nursing Home, Institutional Dormitory, Church,
                Government Services, Emergency Response, Average School,
@@ -846,17 +846,17 @@ pipeline:
               - {type: equals, column: keyword_class, value: Commercial}
               - {type: equals, column: style_class, value: Commercial}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values: ['Personal & Repair Services', Hotel, Garage]
 
   # Reconcile default land use via voting across assessor, NSI, and FEMA source classes.
   - step: reconcile_land_use
     output: land_use_class
     columns:
-      - {column: group_parcel, label: parcel}
-      - {column: group_building_nsi, label: nsi}
-      - {column: group_footprint_fema, label: fema}
-    tiebreaker: group_parcel
+      - {column: occupancy_group_tax, label: parcel}
+      - {column: occupancy_group_building_nsi, label: nsi}
+      - {column: occupancy_group_footprint_fema, label: fema}
+    tiebreaker: occupancy_group_tax
     class_map_id: US_parcel-openplaces-2026_land-use-class-map
     conflict_column: land_use_class_conflict
     report: land-use-evidence-conflicts.csv
@@ -878,7 +878,7 @@ pipeline:
        Multiple Single-Family, Townhome, Condominium]
     footprint_area_column: footprint_area_m2_in_parcel
     parcel_area_column: area_ha
-    peer_group_column: use_group_combined
+    peer_group_column: tax_class_label
     # A non-residential lot gets an imputed land value only where its
     # buildings cover more than a quarter of the median for its use
     # group. Largest unit of the 13 in
@@ -927,7 +927,7 @@ pipeline:
   # of the same row; else `public_level_not_stated` where a code said
   # public without a level (ruling M26 a), `other` for a name,
   # `not_classified` for none. owner_type_source names the deciding
-  # line as a plain phrase (`source code (use_group_code)`, `name
+  # line as a plain phrase (`source code (tax_class_code)`, `name
   # rule`, ...; see io.curator.party_type.LABELS). owner_type is
   # exempt from the personal-column rule
   # (core.attribute_registry.NON_PERSONAL_OWNER_ATTRIBUTES): it holds a
@@ -1040,7 +1040,12 @@ share:
     # Denominator of every per-area value; the web scene divides by
     # the polygon's own area, this lets a reader reproduce it.
     - area_ha
-    - use_group
+    # The assessor's class in its own words and as a crosswalk
+    # translated its code (ruling M38, 2026-11-30). For one release the
+    # bundle also carries the two coalesced under their former name
+    # (io.delivery.DEPRECATED_BUNDLE_COLUMNS).
+    - tax_class_description
+    - tax_class_group
     - land_use_class
     - year_built
     # Assessed land value, and the same column with openplaces' street-
@@ -1091,7 +1096,7 @@ share:
   # source is withheld (io.delivery.redaction, rule 7).
   derived_from:
     common_land_share_ha: &common_land_inputs
-      [is_common_area, use_group_combined, land_value, total_value]
+      [is_common_area, tax_class_label, land_value, total_value]
     n_lots_per_plat: *common_land_inputs
     common_land_lots_area_ha: *common_land_inputs
     common_land_plat_id: *common_land_inputs
@@ -1102,7 +1107,7 @@ share:
     # owner names or codes would be (io.delivery.redaction, rule 7).
     # The name itself never ships and is never read by a delivery.
     owner_type:
-      [owner_name, use_group_code, owner_public_code, protected_area_owner_type]
+      [owner_name, tax_class_code, owner_public_code, protected_area_owner_type]
   # Only the Boston pilot ships parcels so far (the static 3D value
   # viewer, plans/static-3d-value-viewer-boston-pilot.md).
   delivery:

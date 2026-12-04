@@ -32,8 +32,9 @@ def test_resolve_category_colors_uses_curated_palette():
 def test_resolve_category_colors_gives_uncurated_labels_distinct_colors():
     # 'Retail', 'Government Services', 'Professional Technical Services' are
     # not in _OCCUPANCY_TYPE -- real occupancy_type leak-through from the
-    # curator's group_footprint_fema/group_parcel evidence vote. They must
-    # not all collapse onto one shared fallback color.
+    # curator's occupancy_group_footprint_fema/occupancy_group_tax
+    # evidence vote. They must not all collapse onto one shared
+    # fallback color.
     values = pd.Series(
         [
             'Single-Family',

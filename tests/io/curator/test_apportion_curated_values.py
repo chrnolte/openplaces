@@ -187,7 +187,7 @@ def test_unknown_column_semantics_raise():
         split_curated_values(
             _state(_curated_footprints()),
             recipe_id='ref',
-            columns={'use_group_combined': 'use_group_combined_parcel'},
+            columns={'tax_class_label': 'tax_class_label_parcel'},
         )
 
 

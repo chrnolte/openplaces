@@ -37,8 +37,8 @@
 # above 0. IMPSQFT (above-grade area) is left unmapped: it is neither
 # living area as the county totals it nor gross building area.
 #
-# USE CODES. LANDCODE is use_group_code; IMPSTATECODE (the state
-# improvement abstract code, 12xx residential) is use_subgroup_code.
+# USE CODES. LANDCODE is tax_class_code; IMPSTATECODE (the state
+# improvement abstract code, 12xx residential) is tax_subclass_code.
 #
 # Left unmapped: LOCATION and LOCATIONZIP (situs), owner and mailing
 # fields (OWNER1-3, MAIL*), PARTIALLEGAL, PLATNUM, ZONING, values,
@@ -58,7 +58,7 @@
 # n_dwellings 98.6%, living_area_sqft 98.0% (median 2,021),
 # basement_area_sqft and has_basement 71.3%,
 # basement_finished_area_sqft 57.3%, building_style 100%,
-# use_subgroup_code 100%, use_group_code 96.1%.
+# tax_subclass_code 100%, tax_class_code 96.1%.
 #
 # TERMS. No licence and no click-through. The county's general
 # disclaimer (terms_url) states that "no warranty, expressed or
@@ -107,8 +107,8 @@ csv_dtype: str
 
 columns:
   parcel_id_assessor: PARCEL
-  use_group_code: LANDCODE
-  use_subgroup_code: IMPSTATECODE
+  tax_class_code: LANDCODE
+  tax_subclass_code: IMPSTATECODE
   year_built: YearBlt
   n_dwellings: UNITS
   building_style: RESSTYLE
@@ -147,8 +147,8 @@ transformations:
     output: has_basement
 
 columns_to_categorical:
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
   - building_style
 
 parcel_id_local:

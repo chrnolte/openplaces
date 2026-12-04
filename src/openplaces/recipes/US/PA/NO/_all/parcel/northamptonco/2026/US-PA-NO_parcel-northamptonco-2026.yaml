@@ -139,7 +139,7 @@ scraper_options:
 columns:
   parcel_id_assessor: PARCEL_ID
   address: LOCATION
-  use_group_code: LUC
+  tax_class_code: LUC
   exterior_wall: EXTERIOR
   foundation_description: BASEMENT
   tax_neighborhood_code: NBHD
@@ -188,7 +188,7 @@ drop_columns:
   - half_bathroom_equivalent
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - building_style
   - exterior_wall
   - tax_neighborhood_code

@@ -50,7 +50,7 @@ columns:
   building_id_fema: BUILD_ID
   address: PROP_ADDR
   city: PROP_CITY
-  occupancy_class: OCC_CLS
+  occupancy_category: OCC_CLS
   occupancy_type: PRIM_OCC
   height: HEIGHT
   construction_code: B_CODE
@@ -64,15 +64,15 @@ columns:
 
 # The national recipe's remap sidecar, so the forks cannot drift.
 transformations:
-  - output: group
+  - output: occupancy_group
     type: remap_file
     input: occupancy_type
     crosswalk_id: US_footprint-fema-2023_group-remap
 
 columns_to_categorical:
-  - occupancy_class
+  - occupancy_category
   - occupancy_type
-  - group
+  - occupancy_group
   - image_date
   - validation_method
   - building_code

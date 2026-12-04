@@ -29,7 +29,7 @@
 # MAPPED.
 #   LIVUNIT        n_dwellings (0 on vacant and commercial parcels is
 #                  kept as a zero)
-#   LUC_DESC       use_group_code (land-use words, trailing spaces cut)
+#   LUC_DESC       tax_class_code (land-use words, trailing spaces cut)
 #   ZONING_DESC    zoning_code
 #   UTIL1_DESC     water_source ("Water connected", "... available",
 #                  "... not available")
@@ -109,7 +109,7 @@ csv_dtype:
 columns:
   parcel_id_assessor: PARID
   n_dwellings: LIVUNIT
-  use_group_code: LUC_DESC
+  tax_class_code: LUC_DESC
   zoning_code: ZONING_DESC
   water_source: UTIL1_DESC
   sewer_type: UTIL2_DESC
@@ -120,8 +120,8 @@ drop_duplicates: [parcel_id_assessor]
 transformations:
   - type: string
     operation: strip
-    input: use_group_code
-    output: use_group_code
+    input: tax_class_code
+    output: tax_class_code
   - type: remap_conditional
     input: LOCATION_DESC
     conditions:
@@ -137,7 +137,7 @@ transformations:
     output: view_rating
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - zoning_code
 
 parcel_id_local:

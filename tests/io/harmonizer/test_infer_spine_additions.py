@@ -1,7 +1,7 @@
 """Tests for `infer_spine_additions`' improvement-value gate.
 
 Regression coverage for a real bug found in the aggregated CHEER inventory:
-a parcel reference carrying no ``use_group``/``purpose_group`` column (a
+a parcel reference carrying no ``tax_class_description``/``damage_category`` column (a
 dozen NC county assessor sources publish no land-use code at all) sent both
 of the step's gates down their ``else`` branch, where each evaluated to an
 unconditional ``True``. Every parcel without a linked footprint therefore
@@ -60,7 +60,11 @@ def _parcels(candidate_values, candidate_groups=None, linked_extra=None):
     ]
     ids = [f'p{i}' for i in range(len(values))]
     ref = gpd.GeoDataFrame(
-        {'improvement_value': values, 'use_group': groups, 'geometry': geoms},
+        {
+            'improvement_value': values,
+            'tax_class_description': groups,
+            'geometry': geoms,
+        },
         index=pd.Index(ids, name='parcel_id'),
         crs='epsg:4326',
     )
@@ -71,7 +75,7 @@ def _parcels(candidate_values, candidate_groups=None, linked_extra=None):
 
 def _state(ref, linked_ids, with_use_group):
     if not with_use_group:
-        ref = ref.drop(columns='use_group')
+        ref = ref.drop(columns='tax_class_description')
     crosswalk = pd.DataFrame(
         {'link': ['spatial_overlay'] * len(linked_ids)},
         index=pd.MultiIndex.from_arrays(
@@ -172,7 +176,7 @@ def _roll_values(monkeypatch, values, uses=None):
             {
                 'improvement_value': pd.Series(values),
                 'has_structure': np.nan,
-                'use_group': pd.Series(uses or {}, dtype='object'),
+                'tax_class_description': pd.Series(uses or {}, dtype='object'),
             }
         ).rename_axis('parcel_id')
         return frame.reindex(columns=list(columns))

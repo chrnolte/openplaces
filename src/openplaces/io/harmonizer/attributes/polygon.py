@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from openplaces.core.attribute_registry import get_agg_func
+from openplaces.core.tax_class import TAX_CLASS_PARTS, TAX_SUBCLASS_PARTS
 from openplaces.io.harmonizer import HarmonizeState
 from openplaces.io.harmonizer.apportion import (
     APPORTIONED_VALUE_COLUMNS,
@@ -260,20 +261,20 @@ def _attribute_polygon_reference(
     # Attribute categorical columns as the dominant value (and an `_all` summary)
     # by overlap area. The combined land-use label is attributed this way; so is
     # any other categorical column the recipe requests (e.g. FEMA occupancy_type
-    # on a parcel spine). The raw use_*/purpose_* components are folded into the
+    # on a parcel spine). The raw tax_*/damage_* components are folded into the
     # combined label, and address/value columns are handled separately below, so
     # those are skipped here.
     _skip_generic = {
-        'use_group',
-        'use_subgroup',
-        'purpose_group',
-        'purpose_subgroup',
+        *TAX_CLASS_PARTS,
+        *TAX_SUBCLASS_PARTS,
+        'damage_category',
+        'damage_subcategory',
         'address',
     }
     combined_col = next(
         (
             c
-            for c in ('use_group_combined', 'purpose_group_combined')
+            for c in ('tax_class_label', 'damage_category_combined')
             if c in footprint_ref_attrs.columns
         ),
         None,
@@ -401,8 +402,8 @@ def _attribute_polygon_reference(
                     'parcel_id_local': _attributed_name(
                         'parcel_id_local', suffix, reserved_cols
                     ),
-                    'use_group_combined': f'use_group_combined{suffix}',
-                    'purpose_group_combined': f'purpose_group_combined{suffix}',
+                    'tax_class_label': f'tax_class_label{suffix}',
+                    'damage_category_combined': f'damage_category_combined{suffix}',
                     'improvement_value': f'improvement_value{suffix}',
                     'n_dwellings': f'n_dwellings{suffix}',
                     'land_value': f'land_value{suffix}',

@@ -45,7 +45,7 @@
 #
 # PARCEL SPINE. The parcel geospine's property pass (link_by_id,
 # auto_discover, mode aggregate) joins this roll on parcel_id_local
-# and copies use_group_code ('first'), use_group (joined), address
+# and copies tax_class_code ('first'), tax_class_description (joined), address
 # and the other listed parcel-level columns onto the VGIN parcel. A
 # condominium unit's PID_RE is the key of its own VGIN polygon; where
 # the VGIN ingest's stacked-units split folds such polygons into one
@@ -57,8 +57,8 @@
 # curate's aggregate_from_entities.
 #
 # MAPPED.
-#   LANDCODE    use_group_code (76 three-digit codes)
-#   LANDDESC    use_group, in the source's wording (one description
+#   LANDCODE    tax_class_code (76 three-digit codes)
+#   LANDDESC    tax_class_description, in the source's wording (one description
 #               per code: DETACHED HOUSE, CONDO (GARDEN) ...)
 #   ZONING      zoning_code
 #   NEIGHBORHO  tax_neighborhood_code (88.1% filled)
@@ -128,8 +128,8 @@ process_by:
 columns:
   parcel_id_assessor: PID_RE
   property_id_assessor: ACCOUNTNO
-  use_group_code: LANDCODE
-  use_group: LANDDESC
+  tax_class_code: LANDCODE
+  tax_class_description: LANDDESC
   zoning_code: ZONING
   tax_neighborhood_code: NEIGHBORHO
   land_area_sqft: LAND_SF
@@ -171,8 +171,8 @@ transformations:
     output: address_unit
 
 columns_to_categorical:
-  - use_group_code
-  - use_group
+  - tax_class_code
+  - tax_class_description
   - zoning_code
   - tax_neighborhood_code
 

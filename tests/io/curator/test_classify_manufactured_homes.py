@@ -79,7 +79,7 @@ def test_classify_manufactured_homes_fallback_rule(monkeypatch):
     df = gpd.GeoDataFrame(
         {
             'geometry': geoms,
-            'use_group_combined_parcel': [
+            'tax_class_label_parcel': [
                 'Single-Family',
                 pd.NA,
                 pd.NA,
@@ -123,7 +123,7 @@ def test_fallback_area_score_grades_continuously_without_a_plateau(monkeypatch):
     df = gpd.GeoDataFrame(
         {
             'geometry': geoms,
-            'use_group_combined_parcel': [pd.NA, pd.NA],
+            'tax_class_label_parcel': [pd.NA, pd.NA],
             'parcel_id_local': ['p1', 'p2'],
         },
         geometry='geometry',
@@ -168,7 +168,7 @@ def test_classify_manufactured_homes_local_ml(monkeypatch):
     df = gpd.GeoDataFrame(
         {
             'geometry': geoms,
-            'use_group_combined_parcel': labels,
+            'tax_class_label_parcel': labels,
             'parcel_id_local': parcels,
         },
         geometry='geometry',
@@ -195,7 +195,7 @@ def test_update_occupancy_false_leaves_occupancy_untouched(monkeypatch):
         {
             'geometry': [box(BX + 20, BY, BX + 40, BY + 5)],  # elongated
             'occupancy_type': ['Single-Family'],
-            'use_group_combined_parcel': [pd.NA],
+            'tax_class_label_parcel': [pd.NA],
             'parcel_id_local': ['p1'],
         },
         geometry='geometry',
@@ -219,7 +219,7 @@ def test_candidate_gate_excludes_large_and_nonresidential(monkeypatch, recwarn):
                 box(BX + 200, BY, BX + 220, BY + 5),  # 100 m2, aspect 4
             ],
             'occupancy_type': ['Retail', 'Single-Family'],
-            'use_group_combined_parcel': [pd.NA, pd.NA],
+            'tax_class_label_parcel': [pd.NA, pd.NA],
             'parcel_id_local': ['p0', 'p1'],
         },
         geometry='geometry',

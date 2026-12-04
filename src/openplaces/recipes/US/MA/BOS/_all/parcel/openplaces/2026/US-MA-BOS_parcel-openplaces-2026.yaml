@@ -4,7 +4,7 @@
 # (970 is a church in Boston and housing authority property elsewhere;
 # 908 is the Boston Housing Authority). The US-MA patch translates use
 # codes to an occupancy group from a fixed table; here it reads Boston's
-# table (US_parcel-openplaces-2026_group-parcel-ma-bos.csv) instead.
+# table (US_parcel-openplaces-2026_occupancy-group-tax-ma-bos.csv) instead.
 
 admin_id: US-MA-BOS
 stage: curate
@@ -19,4 +19,4 @@ patches: US_parcel-openplaces-2026
 pipeline_patch:
   - set: translate_descriptions
     params:
-      keywords: group-parcel-ma-bos
+      keywords: occupancy-group-tax-ma-bos

@@ -232,7 +232,7 @@ columns:
   address: PROPERTY_ADDRESS
   city: PROPERTY_ADDRESS_CITY
   postal_code: PROPERTY_ADDRESS_ZIP_CODE
-  use_group_code: PROPERTY_CLASS_CODE
+  tax_class_code: PROPERTY_CLASS_CODE
   legal_description: LEGAL_DESCRIPTION
   tax_neighborhood_code: NEIGHBORHOOD_IDENTIFIER
   tax_district: DISTRICT_NUMBER
@@ -250,7 +250,7 @@ columns:
 columns_to_categorical:
   - city
   - postal_code
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
   - tax_district
   - owner_state

@@ -80,7 +80,7 @@
 # equivalent; `C10_Residential_Property`/`_Agricultural_Property`/
 # `_Commercial_Property`/`_Industrial_Property` (checkbox land-use
 # flags on the form itself) likewise have no registry slot distinct
-# from `use_group`/`use_group_code` (which belong on the parcel/
+# from `tax_class_description`/`tax_class_code` (which belong on the parcel/
 # property side, not the transaction side, for this source).
 # `C9_Num_Parcels` (how many parcels this one sale touches) is also
 # left unmapped for the same reason.

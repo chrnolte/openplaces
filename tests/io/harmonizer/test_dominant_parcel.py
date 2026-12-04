@@ -166,18 +166,18 @@ def _attribute(monkeypatch, ref):
         'parcel_ref',
         'parcel',
         ref_polys,
-        columns=['use_group_combined', 'address'],
+        columns=['tax_class_label', 'address'],
     )
     row = state.spine.iloc[0]
     local = ref_polys.loc[row['parcel_id'], 'parcel_id_local']
-    return local, row['use_group_combined_parcel'], row['address_parcel']
+    return local, row['tax_class_label_parcel'], row['address_parcel']
 
 
 def _nested_ref(outer_value, inner_value):
     return gpd.GeoDataFrame(
         {
             'parcel_id_local': ['OUTER', 'INNER'],
-            'use_group': ['exempt', 'residential'],
+            'tax_class_description': ['exempt', 'residential'],
             'improvement_value': [outer_value, inner_value],
             'address': ['1 TRACT RD', '7 LOT LN'],
         },

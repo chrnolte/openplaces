@@ -90,7 +90,7 @@ fixed_width:
 columns:
   parcel_id_assessor: parid
   tax_year: taxyr
-  use_group_code: luc
+  tax_class_code: luc
   tax_neighborhood_code: nbhd
   topography: topo1
   n_dwellings: livunit
@@ -106,7 +106,7 @@ transformations:
     output: tax_year
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - topography
 
 parcel_id_local:

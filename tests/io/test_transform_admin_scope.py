@@ -17,8 +17,8 @@ from openplaces.io.transform import apply_transformations
 SCOPED_NULL = {
     'type': 'unary',
     'operation': 'set_null',
-    'input': 'use_subgroup',
-    'output': 'use_subgroup',
+    'input': 'tax_subclass_description',
+    'output': 'tax_subclass_description',
     'admin_ids': ['XX-AA-BBB'],
 }
 
@@ -26,7 +26,7 @@ SCOPED_NULL = {
 def _frame():
     return pd.DataFrame(
         {
-            'use_subgroup': ['alpha', 'beta', 'gamma'],
+            'tax_subclass_description': ['alpha', 'beta', 'gamma'],
             'land_value': [100, 200, 300],
             'improvement_value': [10.0, np.nan, 30.0],
         }
@@ -38,7 +38,7 @@ def test_scoped_step_runs_inside_scope(chunk):
     out = apply_transformations(
         _frame(), {'transformations': [SCOPED_NULL]}, process_admin_id=chunk
     )
-    assert out['use_subgroup'].isna().all()
+    assert out['tax_subclass_description'].isna().all()
 
 
 def test_scoped_step_skips_other_unit_silently():
@@ -49,7 +49,7 @@ def test_scoped_step_skips_other_unit_silently():
             {'transformations': [SCOPED_NULL]},
             process_admin_id='XX-AA-BBC',
         )
-    assert out['use_subgroup'].tolist() == ['alpha', 'beta', 'gamma']
+    assert out['tax_subclass_description'].tolist() == ['alpha', 'beta', 'gamma']
 
 
 def test_prefix_sharing_unit_is_not_a_descendant():
@@ -59,7 +59,7 @@ def test_prefix_sharing_unit_is_not_a_descendant():
         {'transformations': [SCOPED_NULL]},
         process_admin_id='XX-AA-BBBX',
     )
-    assert out['use_subgroup'].notna().all()
+    assert out['tax_subclass_description'].notna().all()
 
 
 @pytest.mark.parametrize('chunk', ['XX-AA', None])
@@ -68,7 +68,7 @@ def test_scoped_step_skips_with_warning_when_chunk_cannot_be_scoped(chunk):
         out = apply_transformations(
             _frame(), {'transformations': [SCOPED_NULL]}, process_admin_id=chunk
         )
-    assert out['use_subgroup'].notna().all()
+    assert out['tax_subclass_description'].notna().all()
 
 
 def test_unscoped_steps_still_run_everywhere():
@@ -84,7 +84,7 @@ def test_unscoped_steps_still_run_everywhere():
         ]
     }
     out = apply_transformations(_frame(), recipe, process_admin_id='XX-ZZ')
-    assert out['use_subgroup'].notna().all()
+    assert out['tax_subclass_description'].notna().all()
     assert pd.api.types.is_numeric_dtype(out['land_value'])
 
 
@@ -92,7 +92,7 @@ def test_process_admin_id_defaults_to_admin_id():
     out = apply_transformations(
         _frame(), {'transformations': [SCOPED_NULL]}, admin_id='XX-AA-BBB'
     )
-    assert out['use_subgroup'].isna().all()
+    assert out['tax_subclass_description'].isna().all()
 
 
 def test_scoped_pattern_entry():

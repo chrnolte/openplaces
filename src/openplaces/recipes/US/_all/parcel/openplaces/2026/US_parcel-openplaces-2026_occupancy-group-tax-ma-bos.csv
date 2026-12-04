@@ -1,13 +1,13 @@
-# Boston Assessing occupancy codes -> occupancy group (group_parcel),
+# Boston Assessing occupancy codes -> occupancy group (occupancy_group_tax),
 # written from the code definitions of Boston's own list ("Massachusetts
 # Property Classification System Occupancy Codes", Boston Assessing
 # Department), never from the groups that co-occur with a code in the
 # data. Read by translate_descriptions in the US-MA-BOS patch of
 # US_parcel-openplaces-2026. Patterns match the first three characters
-# of the use code. A code with no row leaves group_parcel empty:
+# of the use code. A code with no row leaves occupancy_group_tax empty:
 # ownership-only codes (900-929), land codes and mixed-use codes say
 # nothing about the building.
-pattern,match_type,group_parcel,reviewed,definition
+pattern,match_type,occupancy_group_tax,reviewed,definition
 ^101,regex,Single Family,true,Single family dwelling
 ^102,regex,Multi Family,true,Residential condo
 ^103,regex,Manufactured Home,true,Mobile home

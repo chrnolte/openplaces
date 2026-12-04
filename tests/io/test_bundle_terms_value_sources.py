@@ -17,7 +17,12 @@ def test_cells_are_counted_per_specific_token():
     frame = pd.DataFrame(
         {
             'land_value_source': ['examplecad', 'examplecad+imputed', None, 'withheld'],
-            'use_group_source': ['parcel', 'statelayer', 'statelayer', None],
+            'tax_class_description_source': [
+                'parcel',
+                'statelayer',
+                'statelayer',
+                None,
+            ],
             'geometry_source': ['statelayer'] * 4,
             'land_value': [1, 2, 3, 4],
         }

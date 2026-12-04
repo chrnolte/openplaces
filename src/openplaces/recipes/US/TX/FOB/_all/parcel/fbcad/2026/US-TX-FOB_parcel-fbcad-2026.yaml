@@ -93,7 +93,7 @@ columns:
   parcel_id_assessor: QUICKREFID
   # Texas Comptroller state category, same vocabulary as TxGIO's
   # STAT_LAND_USE -- hence the crosswalk sidecar beside this recipe.
-  use_group_code: Land_State_Code
+  tax_class_code: Land_State_Code
   year_built: YEARBUILT
   # TOTSQFTLVG is total square feet *living*, i.e. living area. Do not
   # confuse with LANDSIZEFT (lot size) below, which is mapped to
@@ -119,7 +119,7 @@ columns:
   last_sale_date: DEEDDATE
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - owner_admin2_id_admin1
 
 parcel_id_local:

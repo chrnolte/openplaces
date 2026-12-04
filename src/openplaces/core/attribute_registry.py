@@ -113,6 +113,98 @@ def load_registry() -> pd.DataFrame:
     return reg
 
 
+_RENAMED_PATH = Path(__file__).parent / 'renamed_attributes.csv'
+
+
+@cache
+def load_renamed_attributes() -> dict[str, str]:
+    """Return each deprecated column name mapped to its current name.
+
+    A column the registry renamed keeps its old name here, deprecated,
+    so that a table stored before the rename still reads under the new
+    name (`rename_stored_columns`). Each row of
+    `renamed_attributes.csv` names an old and a new attribute and the
+    forms a stored table may carry them in (`_source`, `_parcel`, ...);
+    every form is spelled out in the returned mapping, so a lookup is
+    exact and no prefix of an unrelated column can match.
+
+    Returns
+    -------
+    dict
+        Old column name, in every listed form, to the new one.
+    """
+    table = pd.read_csv(_RENAMED_PATH, dtype=str, keep_default_na=False)
+    names = {}
+    for old, new, forms in zip(
+        table['old_name'], table['new_name'], table['forms'], strict=True
+    ):
+        for form in ['', *filter(None, forms.split(';'))]:
+            names[old + form] = new + form
+    return names
+
+
+def rename_stored_columns(columns) -> dict[str, str]:
+    """Return the renames a stored table's columns need to read as current.
+
+    Stored tables are never rewritten by a rename. A reader applies
+    these renames instead, for each deprecated name present whose new
+    name is not: a table that already holds the new name keeps both
+    as they are.
+
+    Parameters
+    ----------
+    columns : iterable of str
+        The stored table's column names.
+
+    Returns
+    -------
+    dict
+        Stored name to current name, empty for a current table.
+    """
+    renamed = load_renamed_attributes()
+    present = set(columns)
+    return {
+        column: renamed[column]
+        for column in present
+        if column in renamed and renamed[column] not in present
+    }
+
+
+@cache
+def _former_bases() -> tuple[tuple[str, str], ...]:
+    """Current base name -> former base name, longest current name first."""
+    from .tax_class import SPLIT_FROM
+
+    table = pd.read_csv(_RENAMED_PATH, dtype=str, keep_default_na=False)
+    bases = dict(zip(table['new_name'], table['old_name'], strict=True))
+    bases.update(SPLIT_FROM)
+    return tuple(sorted(bases.items(), key=lambda kv: len(kv[0]), reverse=True))
+
+
+def former_column_name(column: str) -> str:
+    """Return *column* as it was named before the registry renamed it.
+
+    The current base name at the start of *column* is replaced by the
+    former one, its forms kept (`tax_class_label_parcel` ->
+    the former combined label with `_parcel`). A column the split added
+    (`tax_class_group`) takes the name of the column it was part of. A
+    column no rename touched is returned as it is.
+
+    A rule that relates columns by a shared name prefix reads both
+    names through this, so that it relates the same columns as before
+    the rename (`io.delivery.redaction`).
+
+    Parameters
+    ----------
+    column : str
+        A current column name.
+    """
+    for new, old in _former_bases():
+        if column == new or column.startswith(f'{new}_'):
+            return old + column[len(new) :]
+    return column
+
+
 def parse_scope(cell: object) -> tuple[AdminId, ...] | None:
     """Return the places of a scope cell, or None for global.
 

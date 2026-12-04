@@ -74,7 +74,7 @@ csv_dtype: str
 columns:
   parcel_id_assessor: PARID
   tax_year: TAXYR
-  use_group_code: LUC
+  tax_class_code: LUC
   land_area_ac: CALCACRES
   tax_neighborhood_code: NBHD
   topography: TOPO1
@@ -173,7 +173,7 @@ drop_columns:
   - sewer_3
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - topography
   - water_source
   - sewer_type

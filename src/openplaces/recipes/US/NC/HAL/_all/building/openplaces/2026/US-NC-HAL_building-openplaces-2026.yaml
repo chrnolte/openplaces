@@ -6,7 +6,7 @@
 # zero improvement value where the roll and NSI both name a site-built
 # class. Halifax's use group has one residential code, "Residential",
 # and its improvement value is 0 on every parcel. The parcel curate
-# fills group_parcel on those parcels with NSI's most common group for
+# fills occupancy_group_tax on those parcels with NSI's most common group for
 # that code (impute_from_group_statistic), which is Single Family, so
 # occupancy_type_parcel there is NSI restated, and the guard would
 # read NSI agreeing with itself. Here the roll's statement is
@@ -16,12 +16,12 @@
 #
 # Measured 2026-10-31 on US-NC-HAL: without this patch the shape guard with no_improvement_value takes the class from 25 surveyed manufactured homes (survey Manufactured Home F1 -0.042); with it, no surveyed building changes class.
 #
-# Why a patch and not a national rule: group_parcel is filled from
-# NSI's modal group in every county (group_parcel_source reads
+# Why a patch and not a national rule: occupancy_group_tax is filled from
+# NSI's modal group in every county (occupancy_group_tax_source reads
 # group_statistic+imputed on 257,035 of 259,315 permit rows), so
 # "ignore an imputed group" also withdraws Wake's, Franklin's and
 # Pender's rolls, and keeps only a seventh of the permit gain.
-# Measured 2026-11-01 on US-NC: ignoring every imputed group_parcel in the shape guard, Manufactured Home F1 against strong-tier permits +0.0010 (this patch +0.0070).
+# Measured 2026-11-01 on US-NC: ignoring every imputed occupancy_group_tax in the shape guard, Manufactured Home F1 against strong-tier permits +0.0010 (this patch +0.0070).
 
 admin_id: US-NC-HAL
 stage: curate
@@ -45,4 +45,4 @@ pipeline_patch:
         before the vote reads it
       column: occupancy_statement_parcel
       indicators:
-        - {type: equals, column: use_group_combined_parcel, value: Residential}
+        - {type: equals, column: tax_class_label_parcel, value: Residential}

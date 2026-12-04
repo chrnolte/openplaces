@@ -128,13 +128,13 @@ def test_evidence_comparison_writes_agreement_and_conflicts(monkeypatch, tmp_pat
     )
 
     # Rows 0-1 agree (SF); row 2 NSI=SF vs FEMA=MF conflict. The fema
-    # evidence column is group_footprint_fema (NSI-style group vocabulary,
+    # evidence column is occupancy_group_footprint_fema (NSI-style group vocabulary,
     # derived at FEMA ingest).
     df = pd.DataFrame(
         {
             'occupancy_type_building_nsi': ['Single', 'Single', 'Single'],
-            'group_footprint_fema': ['Single', 'Single', 'Multi'],
-            'group_parcel': ['Single', 'Single', 'Single'],
+            'occupancy_group_footprint_fema': ['Single', 'Single', 'Multi'],
+            'occupancy_group_tax': ['Single', 'Single', 'Single'],
         }
     )
     state = CurateState(

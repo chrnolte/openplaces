@@ -19,6 +19,8 @@ import geopandas as gpd
 import pandas as pd
 import pyarrow
 
+from openplaces.core.attribute_registry import rename_stored_columns
+
 
 class UnredactedShareWriteError(PermissionError):
     """A table write into the share bucket that no redaction preceded."""
@@ -162,7 +164,9 @@ def parquet_columns(parquet_path: str | Path) -> list[str]:
     import pyarrow.parquet as pq
 
     _log_read(parquet_path, [SCHEMA])
-    return list(pq.ParquetFile(parquet_path).schema_arrow.names)
+    names = list(pq.ParquetFile(parquet_path).schema_arrow.names)
+    renames = rename_stored_columns(names)
+    return [renames.get(name, name) for name in names]
 
 
 # Footer keys: per-column content digests of the attribute file, and
@@ -1042,8 +1046,93 @@ def _empty_frame(columns, geom, drop_join_id, schema_names):
     )
 
 
+def rename_stored(frame):
+    """*frame*, read straight from a stored file, under current names.
+
+    For a reader that calls pandas or geopandas itself rather than
+    `read_parquet`: the same renames (`core.attribute_registry.
+    rename_stored_columns`) applied after the read.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame or geopandas.GeoDataFrame
+        The table as stored.
+
+    Returns
+    -------
+    pandas.DataFrame or geopandas.GeoDataFrame
+    """
+    renames = rename_stored_columns(frame.columns)
+    return frame.rename(columns=renames) if renames else frame
+
+
+def _filters_as_stored(filters, back: dict[str, str]):
+    """*filters* with each current column name turned back into its stored one.
+
+    The list forms (tuples, or lists of tuples) are translated; a
+    pyarrow expression is passed on as it is.
+    """
+    if not isinstance(filters, list):
+        return filters
+    translated = []
+    for item in filters:
+        if isinstance(item, tuple) and item and isinstance(item[0], str):
+            translated.append((back.get(item[0], item[0]), *item[1:]))
+        elif isinstance(item, list):
+            translated.append(_filters_as_stored(item, back))
+        else:
+            translated.append(item)
+    return translated
+
+
 @_own_read
 def read_parquet(
+    parquet_path,
+    geom=False,
+    drop_join_id=True,
+    filters=None,
+    bbox: tuple[float, float, float, float] | None = None,
+    **kwargs,
+):
+    """Read parquet file from filesystem (with optional geometries).
+
+    A column stored under a name the registry has since renamed
+    (`core.attribute_registry.load_renamed_attributes`) is read under its
+    current name: a request or filter naming the current name reaches
+    the stored column, and the returned frame carries the current name.
+    Stored files are not rewritten.
+
+    Parameters are those of `_read_parquet_as_stored`.
+    """
+    parquet_path = Path(parquet_path)
+    renames = {}
+    if parquet_path.exists():
+        import pyarrow.parquet as pq
+
+        renames = rename_stored_columns(pq.read_schema(parquet_path).names)
+    if renames:
+        back = {new: old for old, new in renames.items()}
+        columns = kwargs.get('columns')
+        if isinstance(columns, str):
+            columns = [columns]
+        if columns is not None:
+            kwargs['columns'] = [back.get(c, c) for c in columns]
+        filters = _filters_as_stored(filters, back)
+    frame = _read_parquet_as_stored(
+        parquet_path,
+        geom=geom,
+        drop_join_id=drop_join_id,
+        filters=filters,
+        bbox=bbox,
+        **kwargs,
+    )
+    if renames:
+        frame = frame.rename(columns=renames)
+    return frame
+
+
+@_own_read
+def _read_parquet_as_stored(
     parquet_path,
     geom=False,
     drop_join_id=True,

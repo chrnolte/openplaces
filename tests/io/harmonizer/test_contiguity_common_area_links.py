@@ -39,8 +39,8 @@ def _parcels(
     rows.append(('far', box(500, 500, 510, 530), lot_label, 300_000))
     frame = gpd.GeoDataFrame(
         {
-            'use_group': [r[2].split(' | ')[0] for r in rows],
-            'use_subgroup': [r[2].split(' | ')[1] for r in rows],
+            'tax_class_description': [r[2].split(' | ')[0] for r in rows],
+            'tax_subclass_description': [r[2].split(' | ')[1] for r in rows],
             'total_value': [float(r[3]) for r in rows],
             'geometry_source': 'exampleroll',
         },

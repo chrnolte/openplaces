@@ -30,7 +30,7 @@
 #
 # MAPPED (the City's own codes and words).
 #   NBHD           tax_neighborhood_code (114 codes, 100% filled)
-#   PRIMARY_USE    use_group_code ("120 - R Two Story" ...);
+#   PRIMARY_USE    tax_class_code ("120 - R Two Story" ...);
 #                  n_dwellings from it: single-family classes 110,
 #                  115, 120, 130, 150 read 1, 155 (single family with
 #                  an extra living unit) 2, two-family 160/161 2,
@@ -121,7 +121,7 @@ columns:
   parcel_id_assessor: GIS_ID
   property_id_assessor: PIN
   tax_neighborhood_code: NBHD
-  use_group_code: PRIMARY_USE
+  tax_class_code: PRIMARY_USE
   building_style: STYLE
   n_stories: STORIES
   year_built: YEAR_BUILT
@@ -180,7 +180,7 @@ transformations:
     inputs: [n_bathrooms, half_bathroom_equivalent]
     output: n_bathrooms
   - type: remap_pattern
-    input: use_group_code
+    input: tax_class_code
     patterns:
       - pattern: '1(10|15|20|30|50) '
         value: 1
@@ -200,7 +200,7 @@ transformations:
     input: n_dwellings
     output: n_dwellings
   - type: remap_pattern
-    input: use_group_code
+    input: tax_class_code
     patterns:
       - pattern: '155 '
         value: true
@@ -280,7 +280,7 @@ drop_columns:
 
 columns_to_categorical:
   - tax_neighborhood_code
-  - use_group_code
+  - tax_class_code
   - zoning_code
 
 parcel_id_local:

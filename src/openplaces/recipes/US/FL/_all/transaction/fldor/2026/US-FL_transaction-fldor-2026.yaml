@@ -86,7 +86,7 @@ columns:
   tax_year: ASMNT_YR
   tax_use_subgroup: ATV_STRT
   value_group: GRP_NO
-  use_group_code: DOR_UC
+  tax_class_code: DOR_UC
   tax_neighborhood_code: NBRHD_CD
   tax_market_area: MKT_AR
   census_block_id: CENSUS_BK
@@ -112,7 +112,7 @@ columns:
 # of this recipe, whatever county it names. Every mapped column but
 # one is listed, so only a record repeated in all of them is dropped;
 # the same document in two year files differs in `tax_year` and is left
-# to the curate stage's dedup. `use_group_code` is left out on purpose:
+# to the curate stage's dedup. `tax_class_code` is left out on purpose:
 # Bay County's 2025 file lists one sale (same sale id, book, page and
 # price) under two DOR use codes that decode to the same label, and the
 # decoding runs after this step, so the pair only becomes identical
@@ -143,7 +143,7 @@ drop_duplicates:
 # Columns to be cast to categorical (saves space)
 columns_to_categorical:
   - tax_use_subgroup
-  - use_group_code
+  - tax_class_code
   - sale_change_code
   - sale_vacant
   - sale_qualification_code

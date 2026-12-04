@@ -98,7 +98,7 @@ columns:
   tax_use_group: BAS_STRT
   tax_use_subgroup: ATV_STRT
   value_group: GRP_NO
-  use_group_code: DOR_UC
+  tax_class_code: DOR_UC
   use_group_admin3: PA_UC
   tax_special_assessment: SPASS_CD
   market_value: JV
@@ -234,7 +234,7 @@ columns_to_categorical:
   - roll_type
   - tax_use_group
   - tax_use_subgroup
-  - use_group_code
+  - tax_class_code
   - use_group_admin3
   - tax_special_assessment
   - market_value_change_code

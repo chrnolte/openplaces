@@ -28,7 +28,7 @@
 # 1.72% of rows share a key with another polygon (a parcel drawn in
 # pieces, or an elevated, leasehold or condominium polygon on a base
 # parcel's PIN). Name starts with PIN10 on 99.997% and ends 0000 on
-# 99.78%. use_group_code 99.92%, city 100%.
+# 99.78%. tax_class_code 99.92%, city 100%.
 # Keys: 99.97% of the distinct keys are keys of the assessor roll,
 # and 100.00% of the roll's 1,417,168 distinct keys are polygons
 # (condominium units included, many to one); 81.1% of the distinct
@@ -64,11 +64,11 @@ process_by:
 columns:
   parcel_id_assessor: Name
   parcel_id_admin3: PIN10
-  use_group_code: AssessorBLDGclass
+  tax_class_code: AssessorBLDGclass
   city: MUNICIPALITY
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - city
 
 # Same key as the roll; see KEY.

@@ -54,7 +54,7 @@
 # nulls present comes back as float64, so 11 stringifies to '11.0'
 # and never matches the domain's '11' key -- confirmed directly
 # (`LANDUSE_CD.dropna().unique()` returns raw floats like 83.0, 11.0,
-# not text). `use_group_code` therefore receives the bare DOR numeric
+# not text). `tax_class_code` therefore receives the bare DOR numeric
 # code as a float, exactly as expected before accounting for the
 # domain, and the domain never actually fires for this field. Noted
 # here since it is a real gap in the shared `.gdb` reader (affects any
@@ -154,7 +154,7 @@
 #   - ORIG_LANDUSE_CD -- the county's own land-use vocabulary (58.4%
 #     populated), distinct per county with no bundled crosswalk to a
 #     shared vocabulary. LANDUSE_CD (the statewide, DOR-normalized
-#     code, 97.8% populated) is mapped as `use_group_code` instead;
+#     code, 97.8% populated) is mapped as `tax_class_code` instead;
 #     mapping ORIG_LANDUSE_CD too, unmapped, would mix 39 different
 #     per-county vocabularies into one column. A sibling table,
 #     `County_Unique_Land_Use_Codes` (layer 2 of the service), holds
@@ -269,7 +269,7 @@ columns:
   address: SITUS_ADDRESS
   city: SITUS_CITY_NM
   postal_code: SITUS_ZIP_NR
-  use_group_code: LANDUSE_CD
+  tax_class_code: LANDUSE_CD
   land_value: VALUE_LAND
   improvement_value: VALUE_BLDG
 

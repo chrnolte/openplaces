@@ -56,7 +56,7 @@ def _rows(spec):
             'area_ha': area,
             'footprint_area_m2_in_parcel': 150.0,
             'land_use_class': 'Single-Family',
-            'use_group_combined': 'residential',
+            'tax_class_label': 'residential',
             'city': 'Testville',
         },
         index=pd.Index(ids, name='parcel_id'),

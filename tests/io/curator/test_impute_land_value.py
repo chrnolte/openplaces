@@ -35,7 +35,7 @@ def _row(**overrides) -> dict:
         'footprint_area_m2_in_parcel': None,
         'area_ha': None,
         'land_use_class': None,
-        'use_group_combined': None,
+        'tax_class_label': None,
         'address_street': None,
         'city': None,
     }
@@ -50,7 +50,7 @@ def _frame(rows: list[dict]) -> pd.DataFrame:
 def test_imputes_land_value_for_residential_candidate():
     # Three donors with a known, constant $/m2-of-lot rate (200), residential
     # like the candidate (no street/city on either side, so this exercises
-    # the fallback tier -- grouped by residential-ness, not use_group_combined).
+    # the fallback tier -- grouped by residential-ness, not tax_class_label).
     donors = [
         _row(
             land_use_class='Single-Family',
@@ -168,7 +168,7 @@ def test_improvement_value_passes_through_when_not_a_candidate():
     # value was ever derived from it.
     peers = [
         _row(
-            use_group_combined='COMMERCIAL',
+            tax_class_label='COMMERCIAL',
             land_use_class='Commercial',
             land_value=v,
             improvement_value=100_000 - v,
@@ -178,7 +178,7 @@ def test_improvement_value_passes_through_when_not_a_candidate():
         for v in (10_000, 20_000, 30_000)
     ]
     not_a_candidate = _row(
-        use_group_combined='COMMERCIAL',
+        tax_class_label='COMMERCIAL',
         land_use_class='Commercial',
         land_value=0,
         improvement_value=500_000,
@@ -316,7 +316,7 @@ def test_footprint_ratio_detection_fires_above_threshold():
     # rows here are non-residential (Commercial), so they share one group.
     peers = [
         _row(
-            use_group_combined='COMMERCIAL',
+            tax_class_label='COMMERCIAL',
             land_use_class='Commercial',
             land_value=v,
             improvement_value=100_000 - v,
@@ -326,7 +326,7 @@ def test_footprint_ratio_detection_fires_above_threshold():
         for v in (10_000, 20_000, 30_000)
     ]
     candidate = _row(
-        use_group_combined='COMMERCIAL',
+        tax_class_label='COMMERCIAL',
         land_use_class='Commercial',
         land_value=0,
         improvement_value=500_000,
@@ -347,7 +347,7 @@ def test_footprint_ratio_detection_does_not_fire_at_threshold():
     # candidate at all.
     peers = [
         _row(
-            use_group_combined='COMMERCIAL',
+            tax_class_label='COMMERCIAL',
             land_use_class='Commercial',
             land_value=v,
             improvement_value=100_000 - v,
@@ -357,7 +357,7 @@ def test_footprint_ratio_detection_does_not_fire_at_threshold():
         for v in (10_000, 20_000, 30_000)
     ]
     candidate = _row(
-        use_group_combined='COMMERCIAL',
+        tax_class_label='COMMERCIAL',
         land_use_class='Commercial',
         land_value=0,
         improvement_value=500_000,

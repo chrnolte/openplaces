@@ -63,7 +63,7 @@
 # WD, BR ...), Roof (CS ...), WaterConne and SewerConne (C, N, A).
 #
 # MAPPED.
-#   UseCode        use_group_code
+#   UseCode        tax_class_code
 #   Neighborho     tax_neighborhood_code
 #   YearBuilt      year_built (outside 1700 to 2026 nulled)
 #   Stories        n_stories (0 nulled; 1.5, 1.75, 2.5 kept)
@@ -162,7 +162,7 @@ columns:
   parcel_id_assessor: GPIN
   property_id_assessor: TaxID
   parcel_id_admin2: VGIN_QPID
-  use_group_code: UseCode
+  tax_class_code: UseCode
   tax_neighborhood_code: Neighborho
   year_built: YearBuilt
   n_stories: Stories
@@ -286,7 +286,7 @@ drop_columns:
   - half_bathroom_equivalent
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
 
 parcel_id_local:

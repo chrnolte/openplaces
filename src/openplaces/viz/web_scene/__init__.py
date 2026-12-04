@@ -69,6 +69,11 @@ import shapely
 
 from openplaces.core.attribute_registry import is_personal_attribute
 from openplaces.core.provenance import is_imputed
+from openplaces.core.tax_class import (
+    TAX_CLASS_PARTS,
+    TAX_SUBCLASS_PARTS,
+    coalesce_tax_class,
+)
 from openplaces.io.delivery import TEAM_SUFFIX, PersonalColumnError, delivery_paths
 from openplaces.io.readers import get_admin
 from openplaces.viz.colors import get_diverging_colormap
@@ -781,17 +786,31 @@ NO_BUILDING_VALUE = 1_000.0
 # their roll's counts and stay homes.
 PUBLIC_OPEN_SPACE_OWNERS = frozenset({'Municipal', 'State', 'Federal', 'County'})
 PUBLIC_OPEN_SPACE_SHARE = 0.9
-# Words of a roll's use subgroup (`use_subgroup`) naming residential
-# land rather than homes ("developable residential land"). Such a lot
-# with no building on the roll is not a home lot, though its use group
-# names a home (maintainer, 2026-10-24).
+# Words of a roll's use subgroup (`TAX_SUBCLASS_COLUMN`) naming
+# residential land rather than homes ("developable residential land").
+# Such a lot with no building on the roll is not a home lot, though its
+# use group names a home (maintainer, 2026-10-24).
 RESIDENTIAL_LAND_SUBGROUP = r'residential land'
+# The assessor's class and subclass as one text column each, the
+# source's words else a crosswalk's translation (`with_tax_class_text`).
+TAX_CLASS_COLUMN = 'tax_class'
+TAX_SUBCLASS_COLUMN = 'tax_subclass'
+# The single columns a bundle exported before ruling M38 (2026-11-30)
+# carries instead of the parts; read where no part is present.
+DEPRECATED_TAX_CLASS_COLUMNS = {
+    TAX_CLASS_COLUMN: 'use_group',  # rename: keep
+    TAX_SUBCLASS_COLUMN: 'use_subgroup',  # rename: keep
+}
 # Least dwellings a public-housing subgroup implies; an apartment
 # subgroup states its own ("apartments over 8 units", "apartments 4-8
 # units", `implied_min_homes`).
 PUBLIC_HOUSING_MIN_HOMES = 4
 # Evidence columns of the lots read for the tests above.
-LOT_EVIDENCE_COLUMNS = ('use_subgroup', 'protected_open_space_owner_type')
+LOT_EVIDENCE_COLUMNS = (
+    *TAX_SUBCLASS_PARTS,
+    DEPRECATED_TAX_CLASS_COLUMNS[TAX_SUBCLASS_COLUMN],
+    'protected_open_space_owner_type',
+)
 # Lots smaller than this (ha) that the roll calls vacant keep their
 # class: a new home on a lot the roll still lists as vacant.
 NEW_HOME_MAX_HA = 0.5
@@ -942,7 +961,7 @@ VALUE_SCENE_LAYERS = (
         cmap_range=(0.05, 0.85),
         tooltip=(
             TooltipField('address', 'Address'),
-            TooltipField('use_group', 'Land use'),
+            TooltipField(TAX_CLASS_COLUMN, 'Land use'),
             TooltipField(
                 'land_value_imputed',
                 'Land value',
@@ -1809,9 +1828,10 @@ def _mark_exempt_ground(gdfs, layers) -> None:
         if BUILDING_CLASS not in buildings.columns:
             continue
         empty = pd.Series(pd.NA, index=lots.index, dtype='string')
+        lots = with_tax_class_text(lots)
         use = (
-            lots['use_group'].astype('string').str.strip().str.lower()
-            if 'use_group' in lots.columns
+            lots[TAX_CLASS_COLUMN].astype('string').str.strip().str.lower()
+            if TAX_CLASS_COLUMN in lots.columns
             else empty
         )
         own = (
@@ -4053,7 +4073,7 @@ def residential_lots(lots) -> np.ndarray:
     Arboretum: 157 acres, one counted dwelling; maintainer,
     2026-10-16). Public housing keeps its roll's own count; a
     homeowners' association's common land fails the use-group test.
-    Rolls that keep their own use codes in `use_group` ("SFR GOLF",
+    Rolls that keep their own use codes in `tax_class_description` ("SFR GOLF",
     "PATIO HOME") and state no dwellings failed the test on every
     house before the class could confirm itself (Brunswick County NC;
     maintainer, 2026-10-18).
@@ -4096,8 +4116,9 @@ def residential_lots(lots) -> np.ndarray:
     Parameters
     ----------
     lots : pandas.DataFrame
-        `n_dwellings`, and where present `land_use_class`, `use_group`,
-        `use_subgroup`, `improvement_value`, `area_ha`,
+        `n_dwellings`, and where present `land_use_class`, the
+        assessor's class and subclass (`with_tax_class_text`),
+        `improvement_value`, `area_ha`,
         `protected_open_space_share`, `protected_open_space_owner_type`
         and the roll's own count (`ROLL_DWELLINGS`).
 
@@ -4114,6 +4135,39 @@ def residential_lots(lots) -> np.ndarray:
         & ~tests['public_land']
         & ~tests['bare_land']
     )
+
+
+def with_tax_class_text(frame):
+    """*frame* with the assessor's class and subclass as one column each.
+
+    `TAX_CLASS_COLUMN` and `TAX_SUBCLASS_COLUMN` hold the source's words,
+    else a crosswalk's translation (`core.tax_class`); on a bundle
+    exported before ruling M38 (2026-11-30), which carries neither part,
+    the former single column (`DEPRECATED_TAX_CLASS_COLUMNS`). A column
+    already present is kept, and none is added where nothing states one.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        A layer's rows.
+
+    Returns
+    -------
+    pandas.DataFrame
+    """
+    for column, parts in (
+        (TAX_CLASS_COLUMN, TAX_CLASS_PARTS),
+        (TAX_SUBCLASS_COLUMN, TAX_SUBCLASS_PARTS),
+    ):
+        if column in frame.columns:
+            continue
+        values = coalesce_tax_class(frame, parts)
+        deprecated = DEPRECATED_TAX_CLASS_COLUMNS[column]
+        if values is None and deprecated in frame.columns:
+            values = frame[deprecated]
+        if values is not None:
+            frame = frame.assign(**{column: values})
+    return frame
 
 
 def _home_lot_tests(lots) -> dict:
@@ -4135,9 +4189,10 @@ def _home_lot_tests(lots) -> dict:
         if ROLL_DWELLINGS in lots
         else np.full(len(lots), np.nan)
     )
+    lots = with_tax_class_text(lots)
     use = (
-        lots['use_group'].astype('string').str.strip().str.lower()
-        if 'use_group' in lots
+        lots[TAX_CLASS_COLUMN].astype('string').str.strip().str.lower()
+        if TAX_CLASS_COLUMN in lots
         else empty
     )
     use_says_home = (
@@ -4193,8 +4248,8 @@ def _home_lot_tests(lots) -> dict:
         & ~counted_by_roll
     )
     subgroup = (
-        lots['use_subgroup'].astype('string').str.lower()
-        if 'use_subgroup' in lots
+        lots[TAX_SUBCLASS_COLUMN].astype('string').str.lower()
+        if TAX_SUBCLASS_COLUMN in lots
         else empty
     )
     without_building = (
@@ -4228,9 +4283,10 @@ def implied_min_homes(lots) -> np.ndarray:
     public housing `PUBLIC_HOUSING_MIN_HOMES`. Read from the subgroup's
     own words, so a roll naming its classes this way needs no list.
     """
-    if 'use_subgroup' not in lots:
+    lots = with_tax_class_text(lots)
+    if TAX_SUBCLASS_COLUMN not in lots:
         return np.full(len(lots), np.nan)
-    subgroup = lots['use_subgroup'].astype('string').str.lower()
+    subgroup = lots[TAX_SUBCLASS_COLUMN].astype('string').str.lower()
     over = pd.to_numeric(
         subgroup.str.extract(r'over (\d+) units?', expand=False), errors='coerce'
     )
@@ -4613,6 +4669,7 @@ def build_web_scene(
             gdf = crop_to_area(gdf, crop)
             if verbose:
                 print(f'{layer.name}: {len(gdf):,} features inside the crop')
+        gdf = with_tax_class_text(gdf)
         if 'occupancy_type' in gdf.columns:
             gdf = gdf.assign(**{BUILDING_CLASS: building_class(gdf)})
         gdfs[layer.name] = merge_identical_outlines(gdf, layer)

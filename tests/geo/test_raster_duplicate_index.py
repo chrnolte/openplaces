@@ -81,13 +81,17 @@ def test_zonal_stats_with_exactextract_unique_labels_keep_index_and_columns(
     column_raster,
 ):
     gdf = _three_pixels(['a', 'b', 'c'])
-    gdf['use_group'] = ['residential', 'commercial', 'residential']
+    gdf['tax_class_description'] = ['residential', 'commercial', 'residential']
     out = zonal_stats_with_exactextract(
         gdf, column_raster, stats=['mean'], reproject=False, clean_geometry=False
     )
     assert out.index.name == 'footprint_id'
     assert out.index.tolist() == ['a', 'b', 'c']
-    assert out['use_group'].tolist() == ['residential', 'commercial', 'residential']
+    assert out['tax_class_description'].tolist() == [
+        'residential',
+        'commercial',
+        'residential',
+    ]
     assert out['mean'].tolist() == [0.0, 1.0, 2.0]
     assert isinstance(out, gpd.GeoDataFrame)
     assert out.crs == gdf.crs

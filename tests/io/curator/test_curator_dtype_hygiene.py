@@ -29,15 +29,15 @@ def _state(curated):
 
 def test_keyword_indicator_matches_an_int_typed_code_column():
     """A numeric code column must match, not abort the county's curate."""
-    curated = pd.DataFrame({'use_group_code': [92, 65, 100]})
-    indicator = {'type': 'keyword', 'column': 'use_group_code', 'pattern': '^9'}
+    curated = pd.DataFrame({'tax_class_code': [92, 65, 100]})
+    indicator = {'type': 'keyword', 'column': 'tax_class_code', 'pattern': '^9'}
     matched = evaluate_indicator(curated, indicator)
     assert matched.tolist() == [True, False, False]
 
 
 def test_keyword_indicator_drops_the_decimal_of_a_whole_float_code():
-    curated = pd.DataFrame({'use_group_code': [92.0, 65.0, None]})
-    indicator = {'type': 'keyword', 'column': 'use_group_code', 'pattern': '^92$'}
+    curated = pd.DataFrame({'tax_class_code': [92.0, 65.0, None]})
+    indicator = {'type': 'keyword', 'column': 'tax_class_code', 'pattern': '^92$'}
     assert evaluate_indicator(curated, indicator).tolist() == [True, False, False]
 
 

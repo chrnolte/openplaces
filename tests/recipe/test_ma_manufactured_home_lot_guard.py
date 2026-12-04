@@ -45,7 +45,7 @@ def test_guard_on_fabricated_outlines():
                 'dwellings',
                 'morphology',
             ],
-            'group_parcel': [
+            'occupancy_group_tax': [
                 None,
                 'Single Family',
                 mh,

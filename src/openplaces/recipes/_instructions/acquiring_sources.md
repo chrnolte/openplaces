@@ -27,7 +27,7 @@ Establish, and write down:
   recipe.
 - **Attributes that justify the work.** Typically `last_sale_price`,
   `last_sale_date`, `land_value`, `improvement_value`, `year_built`,
-  `use_group`/`use_group_code`, `zoning_code`, `living_area_sqft`, `owner_name`.
+  `tax_class_description`/`tax_class_code`, `zoning_code`, `living_area_sqft`, `owner_name`.
   A county layer with none of these is rarely worth a recipe: the statewide
   layer usually already covers geometry.
 - **The incumbent baseline.** What does the statewide source already give this
@@ -189,7 +189,7 @@ for DeKalb GA.
   `USE_DESC` looks like land use and is actually building style
   (`RANCH`, `CONVENTIONAL`, `DOUBLE WIDE MOHO|STORAGE`); its land use lives in
   `SEG_TYPE_D` (`HOMESITE`, `CROPLAND|WOODLAND`). Mapping the first to
-  `use_group` would corrupt the land-use classifier. Sample values before
+  `tax_class_description` would corrupt the land-use classifier. Sample values before
   deciding.
 - **Prefer the tax-side field over the GIS-side** when both exist (Nash NC:
   `TAX_PIN` matches 99.6%, `GIS_PIN` only 92.0%).
@@ -332,7 +332,7 @@ property spine  →  footprint geospine  →  building geospine and spine  →  
   is built from it, and the **parcel chain consumes the building spine**.
   Adding a parcel source invalidates all three.
 - **`US_building-openplaces-2026` links curated parcels** via `copy_from_curated_entity`
-  (`use_group_combined`, `land_use_class`, `manufactured_home_community`). New
+  (`tax_class_label`, `land_use_class`, `manufactured_home_community`). New
   parcel sources make curated footprints stale — re-curate them.
 - **Do not re-run an enrichment whose reference data does not cover your
   state.** `US_parcel_parcel-placeslab-fmv2026` covers 8 MA counties and

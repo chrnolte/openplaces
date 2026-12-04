@@ -1,5 +1,5 @@
 # Harris County (HCAD) building type codes -> occupancy group
-# (group_parcel), written from HCAD's code descriptions
+# (occupancy_group_tax), written from HCAD's code descriptions
 # (desc_r_02_building_type_code.txt in Code_description_real.zip, 2026),
 # never from the groups that co-occur with a code in the data. Read by
 # translate_descriptions in the US-TX-HAR patch of
@@ -14,7 +14,7 @@
 # (4215), hangars, day care, greenhouses, salvage yards, maritime,
 # terminals, utilities (47xx), storage tanks (978x), improved land and
 # new construction say nothing a group can carry.
-pattern,match_type,group_parcel,reviewed,definition
+pattern,match_type,occupancy_group_tax,reviewed,definition
 ^1001$,regex,Single Family,true,Residential Single Family
 ^100[234]$,regex,Multi Family,true,"Residential Duplex, Triplex, Fourplex"
 ^1006$,regex,Multi Family,true,Residential Condo

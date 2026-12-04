@@ -150,27 +150,27 @@ def test_random_crosswalk():
 # _join_distinct reads the per-(entity, value) area table, unique pairs.
 AREAS = {
     'footprint_id': ['f1', 'f2', 'f2', 'f3', 'f4', 'f4', 'f4'],
-    'use_group_combined': ['res', 'res', 'com', 'ind', 'res', 'com', 'ind'],
+    'tax_class_label': ['res', 'res', 'com', 'ind', 'res', 'com', 'ind'],
 }
 
 
 @pytest.mark.parametrize('dtype', [object, 'str', 'category'])
 def test_join_distinct(dtype):
-    areas = pd.DataFrame(AREAS).astype({'use_group_combined': dtype})
+    areas = pd.DataFrame(AREAS).astype({'tax_class_label': dtype})
     _same_series(
-        _shared._join_distinct(areas, 'footprint_id', 'use_group_combined'),
-        _old_join_distinct(areas, 'footprint_id', 'use_group_combined'),
+        _shared._join_distinct(areas, 'footprint_id', 'tax_class_label'),
+        _old_join_distinct(areas, 'footprint_id', 'tax_class_label'),
     )
 
 
 @pytest.mark.parametrize('dtype', [object, 'str', 'category'])
 def test_join_distinct_without_any_group_of_several(dtype):
     areas = pd.DataFrame(
-        {'footprint_id': ['f1', 'f2'], 'use_group_combined': ['res', 'com']}
-    ).astype({'use_group_combined': dtype})
+        {'footprint_id': ['f1', 'f2'], 'tax_class_label': ['res', 'com']}
+    ).astype({'tax_class_label': dtype})
     _same_series(
-        _shared._join_distinct(areas, 'footprint_id', 'use_group_combined'),
-        _old_join_distinct(areas, 'footprint_id', 'use_group_combined'),
+        _shared._join_distinct(areas, 'footprint_id', 'tax_class_label'),
+        _old_join_distinct(areas, 'footprint_id', 'tax_class_label'),
     )
 
 
@@ -178,12 +178,12 @@ def test_join_distinct_empty():
     areas = pd.DataFrame(
         {
             'footprint_id': pd.Series([], dtype='str'),
-            'use_group_combined': pd.Series([], dtype='str'),
+            'tax_class_label': pd.Series([], dtype='str'),
         }
     )
     _same_series(
-        _shared._join_distinct(areas, 'footprint_id', 'use_group_combined'),
-        _old_join_distinct(areas, 'footprint_id', 'use_group_combined'),
+        _shared._join_distinct(areas, 'footprint_id', 'tax_class_label'),
+        _old_join_distinct(areas, 'footprint_id', 'tax_class_label'),
     )
 
 

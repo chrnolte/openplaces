@@ -116,8 +116,8 @@ transformations:
 columns:
   tax_neighborhood_code: hood_cd
   parcel_id_admin2_2: geo_id
-  use_group_code: land_state_cd
-  use_subgroup_code: imprv_state_cd
+  tax_class_code: land_state_cd
+  tax_subclass_code: imprv_state_cd
   address_number: situs_num
   address_street: situs_street
   city: situs_city
@@ -136,8 +136,8 @@ columns:
 
 columns_to_categorical:
   - tax_neighborhood_code
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
 
 parcel_id_local:
   source: parcel_id_assessor

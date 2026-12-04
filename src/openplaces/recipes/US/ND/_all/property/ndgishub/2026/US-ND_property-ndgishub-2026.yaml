@@ -75,11 +75,11 @@
 # suffix), and at least one county-side misspelling of "Commercial"
 # was observed alongside a truncated value ending in a trailing
 # comma-space, consistent with a source field width cutting off longer
-# text. Mapped as-is to `use_group` (a raw evidence column the
+# text. Mapped as-is to `tax_class_description` (a raw evidence column the
 # harmonizer's land-use crosswalk is expected to clean up, per this
-# repo's normal use_group_code/use_group handling) rather than trying
+# repo's normal tax_class_code/tax_class_description handling) rather than trying
 # to split a code from the label here, since the code suffix's format
-# is not consistent across rows. No `use_group_code` is mapped as a
+# is not consistent across rows. No `tax_class_code` is mapped as a
 # result -- there is no separate, reliably-populated numeric code
 # field on this table distinct from the messy compound text above.
 #
@@ -260,7 +260,7 @@ columns:
   city: PropertyCity
   postal_code: PropertyZip
   legal_description: LegalDescription
-  use_group: PrimaryParcelUse
+  tax_class_description: PrimaryParcelUse
   n_buildings: NumberStructures
   tax_year: TaxRollYear
   tax_district: TaxingDistrict
@@ -275,7 +275,7 @@ columns_to_categorical:
   - owner_city
   - city
   - postal_code
-  - use_group
+  - tax_class_description
   - tax_district
 
 # Expose the raw statewide-unique id under the canonical name

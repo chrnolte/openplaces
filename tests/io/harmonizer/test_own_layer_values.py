@@ -47,7 +47,7 @@ def _refs():
                 'parcel_id_local': ['A', 'B', 'S'],
                 'improvement_value': [900.0, 800.0, 500.0],
                 'total_value': [1900.0, 1800.0, 1500.0],
-                'use_group': ['', '', 'Residential'],
+                'tax_class_description': ['', '', 'Residential'],
             }
         ),
         COUNTY: pd.DataFrame(
@@ -55,7 +55,7 @@ def _refs():
                 'parcel_id_local': ['A', 'B'],
                 'improvement_value': [100.0, 200.0],
                 'total_value': [1100.0, None],
-                'use_group': ['Residential', 'Commercial'],
+                'tax_class_description': ['Residential', 'Commercial'],
             }
         ),
     }
@@ -68,7 +68,7 @@ def _spine():
         {
             'parcel_id_local': ['A', 'B', 'S'],
             'improvement_value': [100.0, None, 500.0],
-            'use_group': ['Residential', 'Commercial', 'Residential'],
+            'tax_class_description': ['Residential', 'Commercial', 'Residential'],
             'geometry_source': [COUNTY, COUNTY, STATE],
         },
         index=pd.Index(['c1', 'c2', 's1'], name='parcel_id'),
@@ -92,13 +92,16 @@ def _run(monkeypatch, matches, refs=None, entity_type='parcel', spine=None):
         spine=_spine() if spine is None else spine,
     )
     state.metadata['spine_source_recipe_ids'] = {STATE, COUNTY}
-    state.metadata['spine_keep_columns'] = {'improvement_value', 'use_group'}
+    state.metadata['spine_keep_columns'] = {
+        'improvement_value',
+        'tax_class_description',
+    }
     state = links.link_by_id(
         state,
         auto_discover=True,
         entity_type=entity_type,
-        columns=['improvement_value', 'total_value', 'use_group'],
-        track_provenance=['improvement_value', 'total_value', 'use_group'],
+        columns=['improvement_value', 'total_value', 'tax_class_description'],
+        track_provenance=['improvement_value', 'total_value', 'tax_class_description'],
     )
     return state.spine
 
@@ -139,8 +142,8 @@ def test_the_order_of_the_layers_does_not_decide(monkeypatch):
 
 def test_an_empty_label_does_not_replace_the_own_layer_label(monkeypatch):
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY)])
-    assert spine.loc['c1', 'use_group'] == 'Residential'
-    assert spine.loc['c2', 'use_group'] == 'Commercial'
+    assert spine.loc['c1', 'tax_class_description'] == 'Residential'
+    assert spine.loc['c2', 'tax_class_description'] == 'Commercial'
 
 
 def test_values_outdated_lets_the_other_layer_replace_the_values(monkeypatch):
@@ -151,7 +154,7 @@ def test_values_outdated_lets_the_other_layer_replace_the_values(monkeypatch):
     assert spine.loc['c1', 'total_value_source'] == STATE
     # The statewide layer states no label (an empty string), so the
     # county's stays.
-    assert spine.loc['c1', 'use_group'] == 'Residential'
+    assert spine.loc['c1', 'tax_class_description'] == 'Residential'
     assert spine.loc['s1', 'total_value'] == 1500.0
 
 

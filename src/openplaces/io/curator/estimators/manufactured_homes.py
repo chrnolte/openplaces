@@ -9,6 +9,12 @@ import warnings
 import numpy as np
 import pandas as pd
 
+from openplaces.core.tax_class import (
+    TAX_CLASS_PARTS,
+    TAX_SUBCLASS_PARTS,
+    coalesce_tax_class,
+    tax_class_columns,
+)
 from openplaces.io.curator import CurateState, _register
 
 
@@ -620,6 +626,49 @@ def _score_manufactured_home_candidates(
     }
 
 
+#: Where the parcel's use text is read, in order; the first present
+#: entry is used. Crosswalked-vocabulary variants first: the ruleset is
+#: matched with coerce_to_class, which honours no `reviewed` flag, so
+#: an unreviewed rule such as `\bMH\b` would otherwise fire on a raw
+#: land-use code that merely contains those letters. A tuple is the
+#: assessor's class read from its parts (`core.tax_class`).
+PARCEL_USE_COLUMNS = (
+    'tax_class_text_parcel',
+    'tax_class_text',
+    tuple(tax_class_columns(TAX_SUBCLASS_PARTS, '_parcel')),
+    'tax_class_label_parcel',
+    tuple(tax_class_columns(TAX_CLASS_PARTS, '_parcel')),
+    TAX_SUBCLASS_PARTS,
+    'tax_class_label',
+    TAX_CLASS_PARTS,
+)
+
+
+def _flat_names(entries) -> list[str]:
+    """Every column name of *entries*, tuples spelled out."""
+    names = []
+    for entry in entries:
+        names += [entry] if isinstance(entry, str) else list(entry)
+    return names
+
+
+def _first_present(frame, entries) -> pd.Series | None:
+    """The first entry of *entries* present on *frame*, as one series.
+
+    A name is read as it is; a tuple of names is coalesced per row
+    (`core.tax_class.coalesce_tax_class`). None where none is present.
+    """
+    for entry in entries:
+        if isinstance(entry, str):
+            if entry in frame.columns:
+                return frame[entry]
+            continue
+        values = coalesce_tax_class(frame, tuple(entry))
+        if values is not None:
+            return values
+    return None
+
+
 def _classifier_writes(args) -> list[str]:
     """The class and its sidecar, where the step is told to write them."""
     if not args.get('update_occupancy'):
@@ -636,15 +685,8 @@ def _classifier_writes(args) -> list[str]:
     reads=[
         'occupancy_type',
         'area_m2',
-        'use_group_combined_labeled_parcel',
-        'use_group_combined_labeled',
-        'use_subgroup_parcel',
-        'use_group_combined_parcel',
-        'use_group_parcel',
-        'use_subgroup',
-        'use_group_combined',
-        'use_group',
-        'purpose_group',
+        *_flat_names(PARCEL_USE_COLUMNS),
+        'damage_category',
     ],
     writes=['p_manufactured_home', 'area_m2', _classifier_writes],
     decides=['p_manufactured_home'],
@@ -729,23 +771,9 @@ def classify_manufactured_homes(
     # --- Tier 1 assessor labels (cheap keyword coercion; computed for all rows
     # so the candidate gate and the morphology model can both use them) ---
     assessor_labels = pd.Series(pd.NA, index=curated.index, dtype=object)
-    parcel_use_cols = [
-        # Crosswalked-vocabulary variants first: this ruleset is matched
-        # with coerce_to_class, which honours no `reviewed` flag, so an
-        # unreviewed rule such as `\bMH\b` would otherwise fire on a raw
-        # land-use code that merely contains those letters.
-        'use_group_combined_labeled_parcel',
-        'use_group_combined_labeled',
-        'use_subgroup_parcel',
-        'use_group_combined_parcel',
-        'use_group_parcel',
-        'use_subgroup',
-        'use_group_combined',
-        'use_group',
-    ]
-    use_col = next((c for c in parcel_use_cols if c in curated.columns), None)
-    if use_col is not None and ruleset is not None:
-        coerced = coerce_to_class(curated[use_col], load_ruleset(state, ruleset))
+    use_values = _first_present(curated, PARCEL_USE_COLUMNS)
+    if use_values is not None and ruleset is not None:
+        coerced = coerce_to_class(use_values, load_ruleset(state, ruleset))
         assessor_labels = coerced.where(coerced.isin([mh_label, sf_label]))
 
     if 'area_m2' not in curated.columns:
@@ -780,16 +808,11 @@ def classify_manufactured_homes(
         # outside the residential/secondary set is excluded.
         not_nonresidential = occ.isna() | occ.isin(keep_classes)
     else:
-        group_col = next(
-            (
-                c
-                for c in ('use_group_combined_parcel', 'use_group', 'purpose_group')
-                if c in curated.columns
-            ),
-            None,
+        grp = _first_present(
+            curated, ('tax_class_label_parcel', TAX_CLASS_PARTS, 'damage_category')
         )
-        if group_col is not None:
-            grp = curated[group_col].astype(object)
+        if grp is not None:
+            grp = grp.astype(object)
             not_nonresidential = grp.isna() | grp.str.startswith('Residential').fillna(
                 False
             )

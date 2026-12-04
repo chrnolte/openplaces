@@ -9,6 +9,11 @@ import numpy as np
 import pandas as pd
 import shapely
 
+from openplaces.core.tax_class import (
+    TAX_CLASS_PARTS,
+    TAX_SUBCLASS_PARTS,
+    coalesce_tax_class,
+)
 from openplaces.geo.link import get_entity_link_path
 from openplaces.geo.polygon import local_metric_crs
 from openplaces.io import to_parquet
@@ -127,7 +132,7 @@ def consolidate_condo_cluster_footprints(
     ruleset_recipe_id: str = 'US_parcel-openplaces-2026',
     ruleset: str = 'land-use-keywords.csv',
     condo_class: str = 'Condominium',
-    text_columns: tuple[str, ...] = ('use_group', 'use_subgroup', 'building_style'),
+    text_columns: tuple = (TAX_CLASS_PARTS, TAX_SUBCLASS_PARTS, 'building_style'),
     min_lot_share: float = 0.5,
     min_condo_share: float = 0.5,
     min_condo_lots: int = 9,
@@ -212,9 +217,11 @@ def consolidate_condo_cluster_footprints(
         Where the land-use keyword ruleset lives.
     condo_class : str, optional
         The ruleset class that marks a condominium unit.
-    text_columns : tuple of str, optional
+    text_columns : tuple, optional
         Parcel reference columns joined into the label the ruleset
-        reads; those absent are skipped.
+        reads, each a name or a tuple of names coalesced per row (the
+        assessor's class: its words, then a crosswalk's translation);
+        those absent are skipped.
     min_lot_share : float, optional
         Share of a lot's area under the footprint for the lot to count
         (default 0.5).
@@ -279,10 +286,15 @@ def consolidate_condo_cluster_footprints(
     attributes = remap_frame(
         pd.DataFrame(lots.drop(columns=lots.geometry.name)), recipe_id, state.admin_id
     )
-    present = [c for c in text_columns if c in attributes.columns]
-    if present:
+    parts = {}
+    for entry in text_columns:
+        names = (entry,) if isinstance(entry, str) else tuple(entry)
+        part = coalesce_tax_class(attributes, names)
+        if part is not None:
+            parts[names[0]] = part
+    if parts:
         label = (
-            attributes[present]
+            pd.DataFrame(parts, index=attributes.index)
             .astype('string')
             .fillna('')
             .agg(' | '.join, axis=1)

@@ -133,7 +133,7 @@ pipeline:
       - land_use_group
       - object_id
       - property_id
-      - use_group
+      - tax_class_description
       - admin2_id_admin1
       - admin3_id_admin2
       - admin4_id_admin3

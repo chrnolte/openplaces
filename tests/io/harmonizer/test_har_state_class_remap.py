@@ -20,17 +20,17 @@ TXGIO = 'US-TX_parcel-txgio-2025'
 def _table(recipe_id):
     recipe = get_recipe_by_id(recipe_id)
     folder = recipe_path(recipe['admin_id'], recipe['entity'], as_dir=True)
-    return pd.read_csv(folder / f'{recipe_id}_use-group-code-remap.csv', dtype=str)
+    return pd.read_csv(folder / f'{recipe_id}_tax-class-code-remap.csv', dtype=str)
 
 
 def test_hcad_crosswalk_splits_commercial_from_industrial_over_statewide():
     codes = ['A1'] * 6 + ['F1', 'F2', 'X1', 'Z4']
     spine = pd.DataFrame(
         {
-            'use_group_code': codes,
-            'use_group': ['residential'] * 6
+            'tax_class_code': codes,
+            'tax_class_group': ['residential'] * 6
             + ['commercial', 'commercial', 'exempt', None],
-            'use_subgroup': ['single family'] * 6
+            'tax_subclass_group': ['single family'] * 6
             + ['commercial and industrial'] * 2
             + ['totally exempt', None],
         },
@@ -39,29 +39,29 @@ def test_hcad_crosswalk_splits_commercial_from_industrial_over_statewide():
     state = HarmonizeState(
         recipe={}, admin_id=None, verbose=False, timer=None, spine=spine
     )
-    out = links._apply_remap_csvs(state, HCAD).spine.set_index('use_group_code')
+    out = links._apply_remap_csvs(state, HCAD).spine.set_index('tax_class_code')
 
-    assert out.loc['F1', 'use_group'] == 'commercial'
-    assert out.loc['F1', 'use_subgroup'] == 'commercial'
-    assert out.loc['F2', 'use_group'] == 'industrial'
-    assert out.loc['F2', 'use_subgroup'] == 'industrial and manufacturing'
-    assert out.loc['X1', 'use_subgroup'] == 'totally exempt'
+    assert out.loc['F1', 'tax_class_group'] == 'commercial'
+    assert out.loc['F1', 'tax_subclass_group'] == 'commercial'
+    assert out.loc['F2', 'tax_class_group'] == 'industrial'
+    assert out.loc['F2', 'tax_subclass_group'] == 'industrial and manufacturing'
+    assert out.loc['X1', 'tax_subclass_group'] == 'totally exempt'
     # A code the HCAD table does not name keeps what it had.
-    assert pd.isna(out.loc['Z4', 'use_group'])
+    assert pd.isna(out.loc['Z4', 'tax_class_group'])
 
 
 def test_hcad_crosswalk_repeats_statewide_labels_except_category_f():
     hcad = _table(HCAD)
     state = _table(TXGIO)
-    state = state[state['admin_id'].fillna('') == ''].set_index('use_group_code')
+    state = state[state['admin_id'].fillna('') == ''].set_index('tax_class_code')
 
-    assert hcad['use_group_code'].str.len().eq(2).all()
-    assert hcad['use_group_code'].is_unique
-    other = hcad[~hcad['use_group_code'].str.startswith('F')]
+    assert hcad['tax_class_code'].str.len().eq(2).all()
+    assert hcad['tax_class_code'].is_unique
+    other = hcad[~hcad['tax_class_code'].str.startswith('F')]
     # A2 (mobile home) repeats the statewide A2 row, every other code
     # its letter's.
-    key = other['use_group_code'].where(
-        other['use_group_code'].eq('A2'), other['use_group_code'].str[0]
+    key = other['tax_class_code'].where(
+        other['tax_class_code'].eq('A2'), other['tax_class_code'].str[0]
     )
-    for col in ('use_group', 'use_subgroup'):
+    for col in ('tax_class_group', 'tax_subclass_group'):
         assert (other[col].to_numpy() == key.map(state[col]).to_numpy()).all()

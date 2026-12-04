@@ -33,8 +33,8 @@
 # explicit.
 #
 # COLUMNS. LAND PTD (the land-side state code, 93.1% populated) is
-# use_group_code and BUILDING PTD (improvement side, 75.7%) is
-# use_subgroup_code, as in the PACS rolls. MKT VAL is the market total:
+# tax_class_code and BUILDING PTD (improvement side, 75.7%) is
+# tax_subclass_code, as in the PACS rolls. MKT VAL is the market total:
 # it equals LAND MKT VALUE + TOTAL BUILDING VALUE on 100% of rows (>0 on
 # 99.7%). BLDG HEAT AREA is heated floor area (>0 on 68.7%,
 # median 1,860 sqft); YEAR_BUILT is >0 on 67.0% (its 0 is nulled by the
@@ -95,8 +95,8 @@ csv_dtype: str
 
 columns:
   parcel_id_assessor: ACCOUNT
-  use_group_code: LAND PTD
-  use_subgroup_code: BUILDING PTD
+  tax_class_code: LAND PTD
+  tax_subclass_code: BUILDING PTD
   address_number: SITUS STREET NUM
   address_street: SITUS STREET NAME
   city: SITUS CITY
@@ -120,8 +120,8 @@ transformations:
     output: living_area_sqft
 
 columns_to_categorical:
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
   - tax_neighborhood_code
 
 parcel_id_local:

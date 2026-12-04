@@ -119,7 +119,7 @@ columns:
   building_id_fema: BUILD_ID
   address: PROP_ADDR
   city: PROP_CITY
-  occupancy_class: OCC_CLS
+  occupancy_category: OCC_CLS
   occupancy_type: PRIM_OCC
   height: HEIGHT
   construction_code: B_CODE
@@ -134,19 +134,19 @@ columns:
 # Derived columns. `group` normalizes the raw PRIM_OCC occupancy into the
 # NSI-style group vocabulary (e.g. 'Multi - Family Dwelling' -> 'Multi
 # Family'; 'Unclassified' -> missing), so FEMA evidence is one-on-one
-# comparable with group_parcel/group_building_nsi downstream (it reaches the
-# parcel spine as group_footprint_fema).
+# comparable with occupancy_group_tax/occupancy_group_building_nsi downstream (it reaches the
+# parcel spine as occupancy_group_footprint_fema).
 transformations:
-  - output: group
+  - output: occupancy_group
     type: remap_file
     input: occupancy_type
     crosswalk_id: US_footprint-fema-2023_group-remap
 
 # Columns to be cast to categorical (saves space)
 columns_to_categorical:
-  - occupancy_class
+  - occupancy_category
   - occupancy_type
-  - group
+  - occupancy_group
   - image_date
   - validation_method
   - building_code

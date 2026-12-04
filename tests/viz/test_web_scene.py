@@ -162,7 +162,7 @@ def test_build_writes_only_the_allowed_fields(tmp_path, monkeypatch):
         {
             'admin3_id': ['US-XX-AAA', 'US-XX-BBB'],
             'address': ['1 Example St', '2 Sample Ave'],
-            'use_group': ['residential', 'commercial'],
+            'tax_class_description': ['residential', 'commercial'],
             'land_use_class': ['Single-Family', 'Recreation'],
             'land_value_imputed': [50_000.0, 80_000.0],
             'land_value_imputed_source': ['assessor', 'imputed'],
@@ -293,7 +293,7 @@ def test_large_unclassed_lot_with_one_counted_home_is_not_residential(tmp_path):
     lots = gpd.GeoDataFrame(
         {
             'land_use_class': ['Multi-Family', 'Multi-Family'],
-            'use_group': [None, 'residential'],
+            'tax_class_description': [None, 'residential'],
             'n_dwellings': [np.nan, np.nan],
         },
         geometry=[box(0, 0, 1000, 1000), box(2000, 0, 2020, 20)],
@@ -732,7 +732,7 @@ def test_buildings_on_exempt_lots_are_not_homes_unless_the_roll_counts_them():
     # with one building classed "Multi-Family".
     lots = gpd.GeoDataFrame(
         {
-            'use_group': ['exempt', 'exempt', 'residential'],
+            'tax_class_description': ['exempt', 'exempt', 'residential'],
             'n_dwellings': [np.nan, 40.0, np.nan],
         },
         geometry=[box(0, 0, 100, 100), box(200, 0, 300, 100), box(400, 0, 500, 100)],
@@ -1083,7 +1083,7 @@ def test_residential_lots_take_a_single_home_class_as_its_own_evidence():
                 # a house lot without any home counted.
                 'Single-Family',
             ],
-            'use_group': [
+            'tax_class_description': [
                 'SFR GOLF',
                 'exempt',
                 'exempt',
@@ -1133,7 +1133,7 @@ def test_residential_lots_follow_the_roll_where_it_names_no_home():
         rows,
         columns=[
             'land_use_class',
-            'use_group',
+            'tax_class_description',
             'improvement_value',
             'area_ha',
             'n_dwellings',
@@ -1187,8 +1187,8 @@ def test_residential_lots_drop_public_open_space_and_bare_residential_land():
         rows,
         columns=[
             'land_use_class',
-            'use_group',
-            'use_subgroup',
+            'tax_class_description',
+            'tax_subclass_description',
             'improvement_value',
             'protected_open_space_share',
             'protected_open_space_owner_type',
@@ -1201,7 +1201,7 @@ def test_residential_lots_drop_public_open_space_and_bare_residential_land():
 def test_apartment_lots_counting_fewer_homes_than_their_subgroup_implies():
     lots = pd.DataFrame(
         {
-            'use_subgroup': [
+            'tax_subclass_description': [
                 'apartments over 8 units',
                 'apartments over 8 units',
                 'apartments 4-8 units',
@@ -1232,7 +1232,7 @@ def test_buildings_on_lots_whose_record_holds_no_home_are_not_homes():
     lots = gpd.GeoDataFrame(
         {
             'land_use_class': ['Single-Family'] * 3,
-            'use_group': [None, 'residential', 'Use Value | Agricultural'],
+            'tax_class_description': [None, 'residential', 'Use Value | Agricultural'],
             'improvement_value': [200.0, 3e5, 1.5e5],
             'n_dwellings': [np.nan] * 3,
         },

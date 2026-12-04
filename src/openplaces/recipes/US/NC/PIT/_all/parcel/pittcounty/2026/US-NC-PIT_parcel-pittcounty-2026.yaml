@@ -47,7 +47,7 @@
 #
 # NOTE: `UseCode` is a combined code-and-label string
 # ('01-SFR-CONST(01-SFR)') rather than a separate code and description,
-# so it is mapped to use_group -- the descriptive token is what the
+# so it is mapped to tax_class_description -- the descriptive token is what the
 # downstream land-use keyword matching reads.
 
 description: >-
@@ -104,7 +104,7 @@ columns:
   legal_description: LegalDescription
   subdivision: SubdLookup
   zoning_code: Zoning
-  use_group: UseCode
+  tax_class_description: UseCode
   tax_neighborhood_code: Neighborhood
   year_built: YearBuilt
   living_area_sqft: HeatedSqFt
@@ -143,7 +143,7 @@ transformations:
     output: last_sale_date
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
   - zoning_code
   - tax_neighborhood_code
 

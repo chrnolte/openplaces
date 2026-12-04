@@ -12,6 +12,7 @@ from functools import cache
 import pandas as pd
 
 from openplaces.core.attribute_registry import get_data_type
+from openplaces.core.tax_class import TAX_CLASS_PARTS, TAX_SUBCLASS_PARTS
 from openplaces.io.harmonizer import HarmonizeState, _register
 from openplaces.io.harmonizer.apportion import APPORTIONED_VALUE_COLUMNS
 from openplaces.io.harmonizer.attributes._shared import (
@@ -274,7 +275,12 @@ def _polygon_writes(source: dict) -> list[str]:
     if source['entity_type'] == 'parcel':
         names += [named('parcel_id'), f'area_intersection_m2{suffix}']
     names += [f'{c}{suffix}' for c in columns if c in APPORTIONED_VALUE_COLUMNS]
-    skipped = {'use_group', 'use_subgroup', 'purpose_group', 'purpose_subgroup'}
+    skipped = {
+        *TAX_CLASS_PARTS,
+        *TAX_SUBCLASS_PARTS,
+        'damage_category',
+        'damage_subcategory',
+    }
     for column in columns:
         if column in skipped or column in APPORTIONED_VALUE_COLUMNS:
             continue
@@ -306,11 +312,11 @@ def _point_writes(source: dict) -> list[str]:
         names.append(count)
     has_value = any('structure_value' in c for c in columns)
     group = next(
-        (c for c in columns if 'purpose_subgroup' in c or 'occupancy_type' in c),
+        (c for c in columns if 'damage_subcategory' in c or 'occupancy_type' in c),
         None,
     )
     if has_value:
-        names += [f'{named(c)}_all' for c in (group, 'group') if c in columns]
+        names += [f'{named(c)}_all' for c in (group, 'occupancy_group') if c in columns]
     if source['collect_ids']:
         # The reference's index, an ingest table's `{entity_type}_id`.
         names.append(f'{entity_type}_id')

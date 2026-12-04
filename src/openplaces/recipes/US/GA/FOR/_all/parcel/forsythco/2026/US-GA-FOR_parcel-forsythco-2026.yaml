@@ -81,16 +81,16 @@ columns:
   total_value: CNTASSDVAL
   year_built: RESYRBLT
   gross_floor_area_sqft: BLDGAREA
-  use_group: USEDSCRP
-  use_group_code: USECD
+  tax_class_description: USEDSCRP
+  tax_class_code: USECD
   zoning_code: ZONING
   tax_neighborhood_code: NGHBRHDCD
   tax_year: TAXYEAR
 
 columns_to_categorical:
   - owner_admin2_id_admin1
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - zoning_code
   - tax_neighborhood_code
 

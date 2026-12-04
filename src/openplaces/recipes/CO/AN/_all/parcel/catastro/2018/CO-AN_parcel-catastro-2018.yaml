@@ -45,7 +45,7 @@ process_by:
 columns:
   object_id: OBJECTID_1
   property_id: PK_PREDIOS
-  use_group: TIPO
+  tax_class_description: TIPO
   admin3_id_admin2: MUNICIPIO
   admin4_id_admin3: SECTOR
   admin5_id_admin4: CORREGIMIE

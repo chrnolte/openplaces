@@ -31,11 +31,11 @@
 # sides resolve under the bundled Wake conversion with no override
 # (US_parcel_id-overrides.csv has no US-NC-WAK row).
 #
-# Mapped beyond the key: land class (use_group) and the card-01
-# type-and-use code (use_subgroup_code). NC OneMap's Wake rows carry
+# Mapped beyond the key: land class (tax_class_description) and the card-01
+# type-and-use code (tax_subclass_code). NC OneMap's Wake rows carry
 # the same two vocabularies in the same columns (land class letters
-# in use_group, the 2-3 digit type-and-use code in
-# use_subgroup_code), so the property and parcel layers agree. Codes
+# in tax_class_description, the 2-3 digit type-and-use code in
+# tax_subclass_code), so the property and parcel layers agree. Codes
 # are decoded in the county's CodeDescriptions.pdf.
 #
 # Deliberately not mapped: owner names and mailing addresses (personal
@@ -104,15 +104,15 @@ query: "card == '01'"
 
 columns:
   parcel_id_assessor: reid
-  use_group: land_class
-  use_subgroup_code: type_use
+  tax_class_description: land_class
+  tax_subclass_code: type_use
 
 drop_columns:
   - card
 
 columns_to_categorical:
-  - use_group
-  - use_subgroup_code
+  - tax_class_description
+  - tax_subclass_code
 
 parcel_id_local:
   source: parcel_id_assessor

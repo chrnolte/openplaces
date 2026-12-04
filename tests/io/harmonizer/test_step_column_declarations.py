@@ -139,24 +139,26 @@ def test_morphology_decides_every_column_it_writes(monkeypatch):
 
 def test_use_classes_decide_both_labels_and_read_every_alternative():
     resolved = resolve_step_columns(derive_use_classes, {})
-    assert resolved.decides == {'use_group_combined', 'use_group_combined_labeled'}
+    assert resolved.decides == {'tax_class_label', 'tax_class_text'}
     assert resolved.reads == {
-        'use_group',
-        'use_group_code',
-        'use_subgroup',
-        'use_subgroup_code',
+        'tax_class_description',
+        'tax_class_group',
+        'tax_class_code',
+        'tax_subclass_description',
+        'tax_subclass_group',
+        'tax_subclass_code',
     }
     none_labeled = resolve_step_columns(derive_use_classes, {'labeled_column': None})
-    assert none_labeled.writes == {'use_group_combined'}
+    assert none_labeled.writes == {'tax_class_label'}
 
     spine = pd.DataFrame(
-        {'use_group': ['Kind A', None], 'use_subgroup_code': ['c1', 'c2']},
+        {'tax_class_description': ['Kind A', None], 'tax_subclass_code': ['c1', 'c2']},
         index=pd.Index(['p1', 'p2'], name='parcel_id'),
     )
     before = list(spine.columns)
     out = derive_use_classes(_state(spine)).spine
     assert _added(derive_use_classes, {}, before, out.columns) == []
-    assert out['use_group_combined'].astype(str).tolist() == ['Kind A | c1', 'c2']
+    assert out['tax_class_label'].astype(str).tolist() == ['Kind A | c1', 'c2']
 
 
 def test_property_counts_write_and_keep_an_earlier_source():

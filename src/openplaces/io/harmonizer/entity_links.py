@@ -28,6 +28,11 @@ import warnings
 import pandas as pd
 
 from openplaces.core.schema import ENTITY_LINK_ORDER
+from openplaces.core.tax_class import (
+    TAX_CLASS_PARTS,
+    TAX_SUBCLASS_PARTS,
+    coalesce_tax_class,
+)
 from openplaces.geo.link import get_entity_link_path, get_link_owner_recipe_id
 from openplaces.io import to_parquet
 from openplaces.io.harmonizer import HarmonizeState, _register
@@ -733,7 +738,7 @@ def _positive(frame: pd.DataFrame, column: str) -> pd.Series:
 def plat_common_area_links(
     parcels: pd.DataFrame,
     lot_use_values: list[str],
-    lot_use_column: str = 'use_group_code',
+    lot_use_column: str = 'tax_class_code',
     subdivision_column: str = 'subdivision_code',
     plat_column: str = 'plat_id_local',
     flag_column: str = 'is_common_area',
@@ -872,7 +877,7 @@ def contiguity_common_area_links(
     parcels,
     common_pattern: str,
     unit_pattern: str,
-    label_columns: tuple[str, ...] = ('use_group', 'use_subgroup'),
+    label_columns: tuple = (TAX_CLASS_PARTS, TAX_SUBCLASS_PARTS),
     area_column: str = 'area_ha',
     flag_column: str = 'is_common_area',
     min_common_m2: float = 500.0,
@@ -917,8 +922,10 @@ def contiguity_common_area_links(
     common_pattern, unit_pattern : str
         Case-insensitive regular expressions over the joined use label
         (*label_columns*, joined by ' | ').
-    label_columns : tuple of str
-        Use-label columns, in order; missing ones are skipped.
+    label_columns : tuple
+        Use-label parts, in order: a column name, or a tuple of names
+        coalesced per row (the assessor's class: its words, then a
+        crosswalk's translation). Missing parts are skipped.
     area_column : str
         Parcel area in hectares.
     flag_column : str
@@ -945,15 +952,24 @@ def contiguity_common_area_links(
         parcels[flag_column].astype('boolean').fillna(False).any()
     ):
         return empty
-    present = [c for c in label_columns if c in parcels.columns]
-    if not present or area_column not in parcels.columns:
+    parts = {}
+    for entry in label_columns:
+        names = (entry,) if isinstance(entry, str) else tuple(entry)
+        part = coalesce_tax_class(parcels, names)
+        if part is not None:
+            parts[names[0]] = part
+    if not parts or area_column not in parcels.columns:
         return empty
     # A unit whose sources load no rows: the row-wise join below
     # returns a frame, not a series, on zero rows.
     if parcels.empty:
         return empty
     label = (
-        parcels[present].astype('string').fillna('').agg(' | '.join, axis=1).str.lower()
+        pd.DataFrame(parts, index=parcels.index)
+        .astype('string')
+        .fillna('')
+        .agg(' | '.join, axis=1)
+        .str.lower()
     )
     m2 = pd.to_numeric(parcels[area_column], errors='coerce') * 10_000
     value = _parcel_value(parcels)
@@ -1112,7 +1128,7 @@ def get_plat_link_path(recipe, admin_id):
 def link_common_areas_by_plat(
     state: HarmonizeState,
     lot_use_values: list[str],
-    lot_use_column: str = 'use_group_code',
+    lot_use_column: str = 'tax_class_code',
     subdivision_column: str = 'subdivision_code',
     plat_column: str = 'plat_id_local',
     flag_column: str = 'is_common_area',

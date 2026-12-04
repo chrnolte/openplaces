@@ -150,12 +150,12 @@ def test_exact_offset_requires_precise_year_and_uses_prefix(data_root):
             {
                 'parcel_id_assessor': 'A',
                 'tax_year': 2020,
-                'use_group_code': 'Vacant Residential',
+                'tax_class_code': 'Vacant Residential',
             },
             {
                 'parcel_id_assessor': 'A',
                 'tax_year': 2021,
-                'use_group_code': 'Single Family',
+                'tax_class_code': 'Single Family',
             },
         ]
     )
@@ -169,9 +169,9 @@ def test_exact_offset_requires_precise_year_and_uses_prefix(data_root):
         offset_years=1,
         direction='exact',
         prefix='next_year_',
-        columns=['use_group_code'],
+        columns=['tax_class_code'],
     ).curated
-    assert out['next_year_use_group_code'].iloc[0] == 'Single Family'
+    assert out['next_year_tax_class_code'].iloc[0] == 'Single Family'
 
 
 def test_exact_offset_requires_offset_years():
@@ -184,7 +184,7 @@ def test_exact_offset_requires_offset_years():
             date_column='sale_year',
             vintage_column='tax_year',
             direction='exact',
-            columns=['use_group_code'],
+            columns=['tax_class_code'],
         )
 
 

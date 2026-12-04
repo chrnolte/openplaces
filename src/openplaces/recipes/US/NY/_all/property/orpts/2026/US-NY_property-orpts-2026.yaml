@@ -89,12 +89,12 @@
 #     note for why SWIS_PRINT_KEY_ID's format, not the geometry
 #     layer's better-populated SWIS_SBL_ID, is the one this recipe
 #     needs to match.
-#   property_class (-> use_group_code) is the same NYS ORPTS 3-digit
+#   property_class (-> tax_class_code) is the same NYS ORPTS 3-digit
 #     Property Type Classification the geometry recipe's PROP_CLASS
 #     uses (210 = one-family year-round residence, etc.);
-#     property_class_description (-> use_group) is its literal text
+#     property_class_description (-> tax_class_description) is its literal text
 #     label, mapped alongside the code per the harmonizer's
-#     [use_group, use_group_code] coalescing convention.
+#     [tax_class_description, tax_class_code] coalescing convention.
 #   deed_book + page (-> last_sale_book_page, concatenated) --
 #     ORPTS's Data Dictionary describes these plainly as "when deeds
 #     are recorded, they are assigned a book/page number... used...
@@ -237,8 +237,8 @@ process_by:
 columns:
   tax_year: roll_year
   parcel_id_admin4: print_key_code
-  use_group_code: property_class
-  use_group: property_class_description
+  tax_class_code: property_class
+  tax_class_description: property_class_description
   address_number: parcel_address_number
   address_street_name: parcel_address_street
   address_street_type: parcel_address_suff
@@ -250,8 +250,8 @@ columns:
   total_value: assessment_total
 
 columns_to_categorical:
-  - use_group_code
-  - use_group
+  - tax_class_code
+  - tax_class_description
   - owner_admin2_id_admin1
 
 transformations:

@@ -19,7 +19,7 @@ def _row(**kwargs):
         'priority_on_parcel': 'primary',
         'area_m2': 150.0,
         'land_use_class_parcel': 'Single-Family',
-        'use_group_combined_parcel': 'residential',
+        'tax_class_label_parcel': 'residential',
         'n_manufactured_homes_per_parcel': 0,
         'manufactured_home_community': False,
         'building_id_nsi': None,
@@ -38,7 +38,7 @@ def test_each_reason_is_named_and_only_zeros_get_one():
         _row(parcel_id='B', occupancy_type='Manufactured Home', area_m2=90.0),
         _row(parcel_id='C', land_use_class_parcel='Manufactured Home Park'),
         _row(parcel_id='D', occupancy_type='Church'),
-        _row(parcel_id='E', use_group_combined_parcel='residential | Totally Exempt'),
+        _row(parcel_id='E', tax_class_label_parcel='residential | Totally Exempt'),
         _row(parcel_id='A', priority_on_parcel='secondary'),
         _row(
             parcel_id='F', occupancy_type='Agricultural', priority_on_parcel='secondary'
@@ -82,7 +82,7 @@ def test_a_dwelling_beside_a_manufactured_home_is_personal_property():
 
 def test_a_duplicate_index_and_missing_columns_are_tolerated():
     frame = pd.DataFrame(
-        [_row(use_group_combined_parcel='totally exempt'), _row()], index=[7, 7]
+        [_row(tax_class_label_parcel='totally exempt'), _row()], index=[7, 7]
     )
     assert structure_value_zero_reasons(frame, **PARAMS).tolist() == [
         'exempt',

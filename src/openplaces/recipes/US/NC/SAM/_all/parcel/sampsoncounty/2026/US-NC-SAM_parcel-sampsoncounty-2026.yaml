@@ -73,8 +73,8 @@ columns:
   # SEG_TYPE_D is the land segment type (HOMESITE / CROPLAND / WOODLAND,
   # pipe-joined per segment), 99.8% populated -- the land use. Note that
   # USE_DESC, despite the name, is building style and is mapped to
-  # building_style below, not to use_group.
-  use_group: SEG_TYPE_D
+  # building_style below, not to tax_class_description.
+  tax_class_description: SEG_TYPE_D
   # Building style incl. the manufactured-home markers this county uses
   # ("DOUBLE WIDE MOHO"), 59.2% populated, pipe-joined per structure.
   building_style: USE_DESC
@@ -153,7 +153,7 @@ drop_columns:
   - no_air_stated
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
   - building_style
   - exterior_wall
   - heating_type

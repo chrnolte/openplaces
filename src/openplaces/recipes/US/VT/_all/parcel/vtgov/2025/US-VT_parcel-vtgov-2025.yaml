@@ -64,8 +64,8 @@ columns:
   owner_admin2_id_admin1: STGL
   owner_postal_code: ZIPGL
   legal_description: DESCPROP
-  use_group: CAT
-  use_subgroup: PROPTYPE
+  tax_class_description: CAT
+  tax_subclass_description: PROPTYPE
   resident_type: RESCODE
   total_value: REAL_FLV
   land_value: LAND_LV

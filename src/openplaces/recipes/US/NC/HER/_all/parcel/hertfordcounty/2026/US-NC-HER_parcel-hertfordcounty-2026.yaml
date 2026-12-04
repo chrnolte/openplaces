@@ -77,9 +77,9 @@ columns:
   living_area_sqft: HEATED_AREA
   # LAND_CLASS is the county land-use class (RES / FRM / MAN-HOU / COM /
   # FRST / WTRF), 97% populated. Without it this county reached curate
-  # with no use_group at all, and the footprint deliverable with no
-  # use_group_combined.
-  use_group: LAND_CLASS
+  # with no tax_class_description at all, and the footprint deliverable with no
+  # tax_class_label.
+  tax_class_description: LAND_CLASS
   zoning_code: ZONING
 
 transformations:
@@ -110,7 +110,7 @@ drop_columns:
   - _use_gap
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
   - zoning_code
 
 parcel_id_local:

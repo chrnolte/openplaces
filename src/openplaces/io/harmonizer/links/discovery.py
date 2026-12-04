@@ -276,10 +276,11 @@ def _apply_remap_csvs(state: HarmonizeState, recipe_id: str) -> HarmonizeState:
     ``-remap.csv``, dashes replaced by underscores) names the spine column it
     remaps; applied only when that column is present. Output columns are
     whichever non-key columns the crosswalk's own header defines (e.g.
-    ``use_group``/``use_subgroup`` for a use-code crosswalk). A code takes
-    the longest key it starts with, so a 3-digit key covers a 4-digit
-    code that refines it (Massachusetts 1010 under 101), and a crosswalk
-    can name a longer code where it means something else (F1 beside F).
+    ``tax_class_group``/``tax_subclass_group`` for a tax class code
+    crosswalk). A code takes the longest key it starts with, so a
+    3-digit key covers a 4-digit code that refines it (Massachusetts
+    1010 under 101), and a crosswalk can name a longer code where it
+    means something else (F1 beside F).
     Before writing, the codes are checked for keys that merge codes the
     source always writes in full (`_report_merges`), which warns.
 

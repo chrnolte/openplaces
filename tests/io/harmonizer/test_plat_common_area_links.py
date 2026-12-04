@@ -44,7 +44,7 @@ def _parcels():
             'subdivision_code',
             'plat_id_local',
             'is_common_area',
-            'use_group_code',
+            'tax_class_code',
             'land_value',
             'improvement_value',
         ],
@@ -95,7 +95,7 @@ def test_a_placeholder_key_and_a_half_key_link_nothing():
 
 def test_a_plat_of_mostly_single_family_lots_is_left_unlinked():
     parcels = _parcels()
-    parcels.loc[['t1', 't2'], 'use_group_code'] = 'R'
+    parcels.loc[['t1', 't2'], 'tax_class_code'] = 'R'
     links = plat_common_area_links(parcels, lot_use_values=['TH', 'U'])
     assert links.empty
 

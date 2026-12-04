@@ -136,7 +136,7 @@ additional_layers:
       n_stories: STORIES
       year_built: YEAR_BUILT
       # USE_CODE is the town's property type classification code. The
-      # crosswalk beside this recipe (_use-group-code-remap.csv, applied
+      # crosswalk beside this recipe (_tax-class-code-remap.csv, applied
       # by the harmonizer; a code takes its longest matching key, and a
       # row scoped to an admin unit overrides the statewide row) gives
       # it a use group and subgroup. Definitions: MA DOR Division of
@@ -171,7 +171,7 @@ additional_layers:
       # list of their own, so their 995 stays DOR's exempt. Boston's
       # 983 is a cemetery, 985 an other exempt building, 986 other
       # public land, 925 Metropolitan District Commission land.
-      use_group_code: USE_CODE
+      tax_class_code: USE_CODE
       zoning: ZONING
       last_sale_date: LS_DATE
       last_sale_price: LS_PRICE
@@ -270,7 +270,7 @@ additional_layers:
       - owner_city
       - owner_postal_code
       - assessment_year
-      - use_group_code
+      - tax_class_code
       - zoning
     save_to:
       admin_level: 3

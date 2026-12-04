@@ -33,7 +33,7 @@ def test_nsi_occupancy_labels_map_to_dwelling_units():
 
 def test_nsi_remap_dwelling_units_are_numeric():
     remap = pd.read_csv(NSI_REMAP)
-    residential = remap['group'].isin(
+    residential = remap['occupancy_group'].isin(
         ['Single Family', 'Manufactured Home', 'Multi Family']
     )
 
@@ -44,7 +44,7 @@ def test_nsi_remap_dwelling_units_are_numeric():
 
 def test_nsi_remap_2026_dwelling_units_are_numeric():
     remap = pd.read_csv(NSI_REMAP_2026)
-    residential = remap['group'].isin(
+    residential = remap['occupancy_group'].isin(
         ['Single Family', 'Manufactured Home', 'Multi Family']
     )
 

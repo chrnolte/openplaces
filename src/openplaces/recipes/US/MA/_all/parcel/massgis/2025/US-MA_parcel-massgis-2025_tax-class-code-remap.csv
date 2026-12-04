@@ -1,4 +1,4 @@
-use_group_code,use_group,use_subgroup,admin_id
+tax_class_code,tax_class_group,tax_subclass_group,admin_id
 101,residential,single family,
 102,residential,condominium,
 103,residential,manufactured home,

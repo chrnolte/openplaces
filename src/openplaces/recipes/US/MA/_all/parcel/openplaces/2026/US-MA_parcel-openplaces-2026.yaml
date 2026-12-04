@@ -1,8 +1,8 @@
 # Patch: Massachusetts parcel curation.
 #
-# 1. The occupancy group of a parcel (group_parcel) comes from a fixed
+# 1. The occupancy group of a parcel (occupancy_group_tax) comes from a fixed
 # table of the state's property type codes, written from the code
-# definitions (US_parcel-openplaces-2026_group-parcel-ma.csv), not from
+# definitions (US_parcel-openplaces-2026_occupancy-group-tax-ma.csv), not from
 # the cohort fill the national recipe uses (the most common NSI group
 # among parcels sharing a use label). That fill classed public housing
 # as schools and city lots as Multi-Family (Malden's exempt cohort).
@@ -111,7 +111,7 @@ pipeline_patch:
       columns:
         n_dwellings: sum
       where:
-        column: use_group_code
+        column: tax_class_code
         pattern: '102.*'
       row_minimum:
         n_dwellings: 1
@@ -119,9 +119,9 @@ pipeline_patch:
   - replace: impute_from_group_statistic
     step:
       step: translate_descriptions
-      output: group_parcel
-      columns: [use_group_code]
-      keywords: group-parcel-ma
+      output: occupancy_group_tax
+      columns: [tax_class_code]
+      keywords: occupancy-group-tax-ma
       fill_only: false
   - insert_after: reconcile_land_use
     step:

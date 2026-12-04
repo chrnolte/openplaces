@@ -335,8 +335,8 @@ def test_link_by_id_auto_discover_recent_majority_source_wins_use_subgroup(
     monkeypatch,
 ):
     # Mirrors the NC-NE case: an older statewide source provides a clean
-    # use_subgroup label for every parcel; a newer county roll provides its
-    # own use_subgroup_code (a different column, so it must not collide) and
+    # tax_subclass_description label for every parcel; a newer county roll provides its
+    # own tax_subclass_code (a different column, so it must not collide) and
     # a value column with full coverage that should win as the more recent
     # source.
     matches = [
@@ -360,7 +360,7 @@ def test_link_by_id_auto_discover_recent_majority_source_wins_use_subgroup(
         'nconemap': pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B'],
-                'use_subgroup': ['single family', 'multi family'],
+                'tax_subclass_description': ['single family', 'multi family'],
                 'value': [100.0, 200.0],
             }
         ),
@@ -383,11 +383,15 @@ def test_link_by_id_auto_discover_recent_majority_source_wins_use_subgroup(
         state,
         auto_discover=True,
         entity_type='parcel',
-        columns=['use_subgroup', 'value'],
+        columns=['tax_subclass_description', 'value'],
     )
 
-    # nhcgov never offered use_subgroup, so nconemap's labels survive untouched.
-    assert state.spine['use_subgroup'].tolist() == ['single family', 'multi family']
+    # nhcgov never offered tax_subclass_description, so nconemap's
+    # labels survive untouched.
+    assert state.spine['tax_subclass_description'].tolist() == [
+        'single family',
+        'multi family',
+    ]
     # nhcgov is the more recently-joined match and covers all rows, so it wins.
     assert state.spine['value'].tolist() == [150.0, 250.0]
 
@@ -446,7 +450,7 @@ def test_link_by_id_auto_discover_track_provenance_records_winning_source(
 def test_link_by_id_auto_discover_skips_self_join_keep_columns(monkeypatch):
     # A standalone roll that is also the spine's own geometry source (e.g. a
     # single-source county with no separate assessor roll) must not
-    # re-derive its resolve_spine keep_columns (use_subgroup here) by
+    # re-derive its resolve_spine keep_columns (tax_subclass_description here) by
     # aggregating across every spine row sharing a non-unique
     # parcel_id_local: two physically distinct parcels ('mh-park' and
     # 'canalfront') collide on the same local id 'DUP', so an aggregated
@@ -472,7 +476,7 @@ def test_link_by_id_auto_discover_skips_self_join_keep_columns(monkeypatch):
     ref = pd.DataFrame(
         {
             'parcel_id_local': ['DUP', 'DUP'],
-            'use_subgroup': ['MOBILE HOME PARK', 'CANALFRONT'],
+            'tax_subclass_description': ['MOBILE HOME PARK', 'CANALFRONT'],
             'land_value': [100.0, 200.0],
         },
         index=pd.Index(['mh-park', 'canalfront'], name='parcel_id'),
@@ -486,23 +490,23 @@ def test_link_by_id_auto_discover_skips_self_join_keep_columns(monkeypatch):
     spine = pd.DataFrame(
         {
             'parcel_id_local': ['DUP'],
-            'use_subgroup': ['MOBILE HOME PARK'],
+            'tax_subclass_description': ['MOBILE HOME PARK'],
             'geometry_source': ['nconemap'],
         },
         index=pd.Index(['mh-park'], name='parcel_id'),
     )
     state = _state('US-NC-AR', spine=spine)
     state.metadata['spine_source_recipe_ids'] = {'nconemap'}
-    state.metadata['spine_keep_columns'] = {'use_subgroup'}
+    state.metadata['spine_keep_columns'] = {'tax_subclass_description'}
 
     state = links.link_by_id(
         state,
         auto_discover=True,
         entity_type='parcel',
-        columns=['use_subgroup', 'land_value'],
+        columns=['tax_subclass_description', 'land_value'],
     )
 
-    assert state.spine['use_subgroup'].tolist() == ['MOBILE HOME PARK']
+    assert state.spine['tax_subclass_description'].tolist() == ['MOBILE HOME PARK']
     assert state.spine['land_value'].tolist() == [300.0]
 
 
@@ -515,7 +519,7 @@ def test_link_by_id_auto_discover_skips_self_join_for_year_built(monkeypatch):
     # every parcel sharing one non-unique parcel_id_local, pooling
     # 'old-house' (1964) with an unrelated 'new-house' (1998) into a
     # meaningless mean and broadcasting it back onto both. Once year_built
-    # is added to keep_columns, it's protected the same way use_subgroup
+    # is added to keep_columns, it's protected the same way tax_subclass_description
     # already is. geometry_source is 'nconemap' (this same source), so the
     # row-level mask path is exercised, not the no-geometry_source fallback.
     matches = [
@@ -780,7 +784,7 @@ def test_apply_remap_csvs_applies_matching_crosswalk_and_infers_key_length():
     spine = pd.DataFrame(
         # '000' is a code no class of the crosswalk defines (a 9xx code
         # takes the exempt class from the one-digit key).
-        {'use_group_code': ['101', '1010', '102', '000', None]},
+        {'tax_class_code': ['101', '1010', '102', '000', None]},
         index=pd.Index(['a', 'b', 'c', 'd', 'e'], name='parcel_id'),
     )
     state = HarmonizeState(
@@ -790,11 +794,11 @@ def test_apply_remap_csvs_applies_matching_crosswalk_and_infers_key_length():
     out = state.spine
 
     expected = ['residential', 'residential', 'residential']
-    assert out['use_group'].tolist()[:3] == expected
-    assert pd.isna(out['use_group'].iloc[3])
-    assert pd.isna(out['use_group'].iloc[4])
+    assert out['tax_class_group'].tolist()[:3] == expected
+    assert pd.isna(out['tax_class_group'].iloc[3])
+    assert pd.isna(out['tax_class_group'].iloc[4])
     # '1010' (4 digits) truncates to the crosswalk's 3-digit key and matches.
-    assert out['use_subgroup'].iloc[1] == 'single family'
+    assert out['tax_subclass_group'].iloc[1] == 'single family'
 
 
 def test_apply_remap_csvs_noop_without_matching_column():
@@ -803,7 +807,7 @@ def test_apply_remap_csvs_noop_without_matching_column():
         recipe={}, admin_id=None, verbose=False, timer=None, spine=spine
     )
     state = links._apply_remap_csvs(state, 'US-MA_parcel-massgis-2025')
-    assert 'use_group' not in state.spine.columns
+    assert 'tax_class_group' not in state.spine.columns
 
 
 def test_apply_remap_csvs_gap_fills_instead_of_replacing():
@@ -812,9 +816,15 @@ def test_apply_remap_csvs_gap_fills_instead_of_replacing():
     # an earlier, broader source already resolved.
     spine = pd.DataFrame(
         {
-            'use_group_code': ['101', '777', '778', '779', '780'],
-            'use_group': [None, 'commercial', 'commercial', 'commercial', None],
-            'use_subgroup': [None, 'retail', 'retail', 'retail', None],
+            'tax_class_code': ['101', '777', '778', '779', '780'],
+            'tax_class_group': [
+                None,
+                'commercial',
+                'commercial',
+                'commercial',
+                None,
+            ],
+            'tax_subclass_group': [None, 'retail', 'retail', 'retail', None],
         },
         index=pd.Index(['a', 'b', 'c', 'd', 'e'], name='parcel_id'),
     )
@@ -825,9 +835,9 @@ def test_apply_remap_csvs_gap_fills_instead_of_replacing():
     out = state.spine
 
     # The row this crosswalk knows is filled...
-    assert out['use_group'].iloc[0] == 'residential'
-    assert out['use_subgroup'].iloc[0] == 'single family'
+    assert out['tax_class_group'].iloc[0] == 'residential'
+    assert out['tax_subclass_group'].iloc[0] == 'single family'
     # ...and every row it does not know keeps what it already had.
-    assert out['use_group'].tolist()[1:4] == ['commercial'] * 3
-    assert out['use_subgroup'].tolist()[1:4] == ['retail'] * 3
-    assert pd.isna(out['use_group'].iloc[4])
+    assert out['tax_class_group'].tolist()[1:4] == ['commercial'] * 3
+    assert out['tax_subclass_group'].tolist()[1:4] == ['retail'] * 3
+    assert pd.isna(out['tax_class_group'].iloc[4])

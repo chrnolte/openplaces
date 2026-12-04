@@ -127,7 +127,7 @@
 # This is the first parcel source for Arkansas in this repo, so there
 # is no existing statewide layer to check overlap against.
 #
-# NOTE on `ParcelType` (`parceltype`, mapped to `use_group_code`): a
+# NOTE on `ParcelType` (`parceltype`, mapped to `tax_class_code`): a
 # 2-character property-classification code. The item's own metadata
 # says only "a list of approved property type codes is available from
 # the Arkansas Assessment Coordination Department (AACD)... obtained
@@ -139,7 +139,7 @@
 # leading-letter families (`R`/`A`/`C`/`E`/`I`/`M`/`V`/`P`) read as
 # Residential/Agricultural/Commercial/Exempt/Industrial/Manufactured-
 # home/Vacant/Public, consistent with a standard state assessment
-# scheme, but no crosswalk to `use_group` text is included -- mapping a
+# scheme, but no crosswalk to `tax_class_description` text is included -- mapping a
 # guessed vocabulary onto an undocumented code risks exactly the
 # Sampson-County trap in `acquiring_sources.md` Phase 4 (a field that
 # reads one way and means another). Left as a raw code only, per that
@@ -332,7 +332,7 @@ columns:
   address_street_type: pstrtype
   city: adrcity
   postal_code: adrzip5
-  use_group_code: parceltype
+  tax_class_code: parceltype
   land_value: landvalue
   improvement_value: impvalue
   total_value: totalvalue
@@ -343,7 +343,7 @@ columns:
 columns_to_categorical:
   - city
   - postal_code
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
   - tax_district
 
