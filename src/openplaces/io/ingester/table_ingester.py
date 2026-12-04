@@ -224,14 +224,7 @@ class TableIngester(
         gdf, properties = self._split_stacked_units(gdf, suffix)
         self._save_recipe_data(gdf)
         if properties is not None:
-            self._save_recipe_data(
-                properties,
-                recipe=self._stacked_units_recipe(),
-                empty_reason=(
-                    'nothing_stacked',
-                    f'{len(gdf):,} parcel row(s), none stacked on a shared lot',
-                ),
-            )
+            self._save_stacked_units_layer(gdf, properties)
         self.timer.mark(f'Save{suffix}')
 
     # FID filter helpers (per-table, cached in download_partition)
