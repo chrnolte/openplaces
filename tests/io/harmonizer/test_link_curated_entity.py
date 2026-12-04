@@ -44,26 +44,30 @@ def _patch(monkeypatch, ref_df: pd.DataFrame, stage: str = 'curate'):
 
 def test_joins_on_default_bare_id_key(monkeypatch):
     entity = pd.DataFrame({'parcel_id': ['p1', 'p2', None]})
-    ref = pd.DataFrame({'parcel_id': ['p1', 'p2'], 'group_parcel': ['A', 'B']})
+    ref = pd.DataFrame({'parcel_id': ['p1', 'p2'], 'occupancy_group_tax': ['A', 'B']})
     _patch(monkeypatch, ref)
 
     out = copy_from_curated_entity(
-        _state(entity), recipe_id='ref', columns={'group_parcel': 'group_parcel'}
+        _state(entity),
+        recipe_id='ref',
+        columns={'occupancy_group_tax': 'occupancy_group_tax'},
     ).curated
 
-    assert out['group_parcel'].iloc[0] == 'A'
-    assert out['group_parcel'].iloc[1] == 'B'
-    assert pd.isna(out['group_parcel'].iloc[2])
+    assert out['occupancy_group_tax'].iloc[0] == 'A'
+    assert out['occupancy_group_tax'].iloc[1] == 'B'
+    assert pd.isna(out['occupancy_group_tax'].iloc[2])
 
 
 def test_missing_ref_key_raises(monkeypatch):
     entity = pd.DataFrame({'parcel_id': ['p1']})
-    ref = pd.DataFrame({'other_id': ['p1'], 'group_parcel': ['WRONG']})
+    ref = pd.DataFrame({'other_id': ['p1'], 'occupancy_group_tax': ['WRONG']})
     _patch(monkeypatch, ref)
 
     with pytest.raises(ValueError, match="no 'parcel_id' column"):
         copy_from_curated_entity(
-            _state(entity), recipe_id='ref', columns={'group_parcel': 'group_parcel'}
+            _state(entity),
+            recipe_id='ref',
+            columns={'occupancy_group_tax': 'occupancy_group_tax'},
         )
 
 
@@ -72,26 +76,30 @@ def test_ref_key_as_index_is_reset(monkeypatch):
     # (e.g. a parcel entity indexed by parcel_id), not a plain column.
     entity = pd.DataFrame({'parcel_id': ['p1', 'p2']})
     ref = pd.DataFrame(
-        {'parcel_id': ['p1', 'p2'], 'group_parcel': ['A', 'B']}
+        {'parcel_id': ['p1', 'p2'], 'occupancy_group_tax': ['A', 'B']}
     ).set_index('parcel_id')
     _patch(monkeypatch, ref)
 
     out = copy_from_curated_entity(
-        _state(entity), recipe_id='ref', columns={'group_parcel': 'group_parcel'}
+        _state(entity),
+        recipe_id='ref',
+        columns={'occupancy_group_tax': 'occupancy_group_tax'},
     ).curated
 
-    assert out['group_parcel'].tolist() == ['A', 'B']
+    assert out['occupancy_group_tax'].tolist() == ['A', 'B']
 
 
 def test_missing_entity_key_skips(monkeypatch):
     entity = pd.DataFrame({'other': [1]})
-    ref = pd.DataFrame({'parcel_id': ['p1'], 'group_parcel': ['A']})
+    ref = pd.DataFrame({'parcel_id': ['p1'], 'occupancy_group_tax': ['A']})
     _patch(monkeypatch, ref)
 
     out = copy_from_curated_entity(
-        _state(entity), recipe_id='ref', columns={'group_parcel': 'group_parcel'}
+        _state(entity),
+        recipe_id='ref',
+        columns={'occupancy_group_tax': 'occupancy_group_tax'},
     ).curated
-    assert 'group_parcel' not in out.columns
+    assert 'occupancy_group_tax' not in out.columns
 
 
 def test_custom_keys(monkeypatch):
@@ -111,7 +119,7 @@ def test_custom_keys(monkeypatch):
 
 def test_missing_ref_column_raises_by_default(monkeypatch):
     entity = pd.DataFrame({'parcel_id': ['p1']})
-    ref = pd.DataFrame({'parcel_id': ['p1'], 'group_parcel': ['A']})
+    ref = pd.DataFrame({'parcel_id': ['p1'], 'occupancy_group_tax': ['A']})
     _patch(monkeypatch, ref)
 
     with pytest.raises(ValueError, match="'building_style' missing"):
@@ -126,13 +134,13 @@ def test_allow_missing_writes_an_empty_column(monkeypatch):
     # A structure description only some rolls publish: absent from this
     # unit's curated parcels, so the column exists and is empty.
     entity = pd.DataFrame({'parcel_id': ['p1', 'p2']})
-    ref = pd.DataFrame({'parcel_id': ['p1', 'p2'], 'group_parcel': ['A', 'B']})
+    ref = pd.DataFrame({'parcel_id': ['p1', 'p2'], 'occupancy_group_tax': ['A', 'B']})
     _patch(monkeypatch, ref)
 
     out = copy_from_curated_entity(
         _state(entity),
         recipe_id='ref',
-        columns={'building_style': 'building_style_parcel', 'group_parcel': 'g'},
+        columns={'building_style': 'building_style_parcel', 'occupancy_group_tax': 'g'},
         allow_missing=True,
     ).curated
     assert out['building_style_parcel'].isna().all()

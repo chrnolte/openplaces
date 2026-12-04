@@ -28,7 +28,7 @@
 #   - PARCEL_NUMBER is 30 characters wide on every row: a 12-digit
 #     number plus trailing spaces.
 # LAND_USE (a four-digit code, 302 values, no label in this table) is
-# mapped to use_subgroup_code.
+# mapped to tax_subclass_code.
 #
 # ROOM COUNTS, measured in memory through this recipe after
 # preprocessing (see pa_recipes_B validation, 2026-09-12). The
@@ -196,7 +196,7 @@ csv_dtype:
   UTIL3: str
 
 columns:
-  use_subgroup_code: LAND_USE
+  tax_subclass_code: LAND_USE
   postal_code: LOC_ZIP1_ZIP2
   year_built: YEAR_BUILT
   n_dwellings: LIV_UNITS
@@ -225,7 +225,7 @@ transformations:
   - type: string
     operation: strip
     input: CLASS
-    output: use_group_code
+    output: tax_class_code
   - type: string
     operation: strip
     input: LOCATION1
@@ -477,8 +477,8 @@ drop_columns:
   - utility_codes
 
 columns_to_categorical:
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
   - condition
   - exterior_wall
   - heating_fuel

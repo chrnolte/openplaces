@@ -35,7 +35,7 @@
 # The stacked-unit split moved 2,896 rows (988 stacks of rows on one
 # outline) to the property layer and dropped 198 exact duplicates.
 #
-# FIELDS. t2_StateCode -> use_group: the state DOR land-use code with
+# FIELDS. t2_StateCode -> tax_class_description: the state DOR land-use code with
 # its label ('11 - Residential - Single Family'), 59 values, missing
 # on 407 rows. Values: t2_ValueLand -> land_value, t2_ValueImp ->
 # improvement_value, t2_ValueMrkt -> total_value (equal to land plus
@@ -87,13 +87,13 @@ columns:
   parcel_id_assessor: t2_parcelNumber
   parcel_id_map: PARCELID
   address: t2_Situs
-  use_group: t2_StateCode
+  tax_class_description: t2_StateCode
   land_value: t2_ValueLand
   improvement_value: t2_ValueImp
   total_value: t2_ValueMrkt
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
 
 parcel_id_local:
   source: parcel_id_assessor

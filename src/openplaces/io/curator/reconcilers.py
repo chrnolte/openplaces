@@ -468,7 +468,7 @@ def null_out_of_range(
 def override_occupancy_by_keywords(
     state: CurateState,
     ruleset: str,
-    parcel_column: str = 'use_group_combined_parcel',
+    parcel_column: str = 'tax_class_label_parcel',
 ) -> CurateState:
     """Override the occupancy class where a reviewed keyword names another.
 
@@ -613,7 +613,7 @@ def _land_use_reads(args) -> list[str]:
         for spec in args.get('columns') or ()
         if isinstance(spec, dict) and isinstance(spec.get('column'), str)
     ]
-    return [*voters, args.get('tiebreaker', 'group_parcel'), args['output']]
+    return [*voters, args.get('tiebreaker', 'occupancy_group_tax'), args['output']]
 
 
 # Fills only rows the rule vote left without a class, so it writes the
@@ -628,7 +628,7 @@ def reconcile_land_use(
     state: CurateState,
     columns: list[dict],
     output: str = 'land_use_class',
-    tiebreaker: str = 'group_parcel',
+    tiebreaker: str = 'occupancy_group_tax',
     class_map_id: str | None = None,
     conflict_column: str = 'land_use_class_conflict',
     report: str | None = None,
@@ -662,7 +662,7 @@ def reconcile_land_use(
         Land-use class column to fill (default ``land_use_class``).
     tiebreaker : str, optional
         Column whose value breaks ties when present among the tied values
-        (default ``group_parcel``).
+        (default ``occupancy_group_tax``).
     class_map_id : str, optional
         Recipe id of the group -> class crosswalk CSV applied to the winning
         value. Winning groups missing from the map leave the row unfilled.

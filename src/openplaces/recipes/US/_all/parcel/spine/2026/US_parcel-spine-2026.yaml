@@ -122,28 +122,31 @@ pipeline:
   # this key).
   - step: derive_address_id_local
 
-  # Build the combined use_group_combined label from whatever use_group /
-  # use_subgroup the geospine's tax-roll joins attached (via an
-  # auto-discovered crosswalk); no-ops when none reached the spine.
+  # Build the combined tax_class_label from whatever assessor class and
+  # subclass the geospine's tax-roll joins attached (the source's words,
+  # or an auto-discovered crosswalk's translation of its code); no-ops
+  # when none reached the spine.
   #
-  # Each nested pair is coalesced per row, not appended: the raw source
-  # code is used only where the crosswalked vocabulary column is empty.
+  # Each part is coalesced per row, not appended: the source's words
+  # first, then the crosswalk's translation (ruling M38 split the two,
+  # which were one column a crosswalk filled only where the words were
+  # empty), and the raw source code only where both are empty.
   # 20 recipes map a use_*_code but only 5 ship a crosswalk for it, so
   # without the fallback that code's signal is simply discarded --
   # Galveston County, TX is the measured case (no state category code at
   # all, no crosswalk for its local codes, but 98% coverage of
-  # use_subgroup_code). Where the crosswalk did fire the code adds no new
+  # tax_subclass_code). Where the crosswalk did fire the code adds no new
   # label values, so this cannot fragment the cohort statistics keyed on
-  # use_group_combined.
+  # tax_class_label.
   #
   # building_style is deliberately not part of the combined label
   # (decided 2026-09-13). It was added for counties whose occupancy
   # signal sits only in the structure description. Sampson County, NC
   # was the motivating case, but on the current spine its land use
   # comes from NC OneMap on 98% of parcels, and NC OneMap's
-  # use_subgroup already carries the county's USE_DESC text. Folding
+  # tax_subclass_description already carries the county's USE_DESC text. Folding
   # style in made cohort statistics keyed on
-  # use_group_combined fragment on style text, and let two readings of
+  # tax_class_label fragment on style text, and let two readings of
   # one assessor field vote twice. The curate parcel vote reads
   # building_style as its own indicator instead (style_class in
   # US_parcel-openplaces-2026), empty wherever the land use already
@@ -152,19 +155,19 @@ pipeline:
   # of parcels across the surveyed counties.
   - step: derive_use_classes
     columns:
-      - [use_group, use_group_code]
-      - [use_subgroup, use_subgroup_code]
+      - [[tax_class_description, tax_class_group], tax_class_code]
+      - [[tax_subclass_description, tax_subclass_group], tax_subclass_code]
 
-  # Attach the modal NSI building group per parcel (group_building_nsi), the
+  # Attach the modal NSI building group per parcel (occupancy_group_building_nsi), the
   # linked-data signal the parcel land-use classifier votes on -- from the
   # point crosswalk the geospine persisted.
   - step: add_source_evidence
     sources:
       - recipe_id: US_building-nsi-2026
         # structure_value is required: reconcile picks each parcel's dominant NSI
-        # group by summed structure value, so group_building_nsi needs both.
+        # group by summed structure value, so occupancy_group_building_nsi needs both.
         columns:
-          - group
+          - occupancy_group
           - structure_value
 
   # Assign the dominant FEMA occupancy class by overlap area, from the
@@ -175,7 +178,7 @@ pipeline:
       - recipe_id: US_footprint-fema-2023
         columns:
           - occupancy_type
-          - group
+          - occupancy_group
           - height
 
   # Write the n:m link table between properties and parcels, beside the

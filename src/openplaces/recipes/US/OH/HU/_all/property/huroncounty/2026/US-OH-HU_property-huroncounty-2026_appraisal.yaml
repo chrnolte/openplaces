@@ -39,7 +39,7 @@ query: "Tax_Year == Tax_Year.max()"
 
 columns:
   parcel_id_assessor: Parcel_Number_U
-  use_group_code: Land_Use_Code
+  tax_class_code: Land_Use_Code
   land_value: Total_Appraised_Land
   improvement_value: Total_Appraised_Improvement
   tax_neighborhood_code: Neighborhood
@@ -55,7 +55,7 @@ transformations:
     output: improvement_value
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 aggregation_function:
   land_value: sum

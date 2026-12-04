@@ -85,7 +85,7 @@
 # unmapped rather than mis-home a freeform per-county exterior
 # material description as a structural type.
 #
-# NOTE on `PROP_CLASS` -- mapped to `use_group`. Distinct values
+# NOTE on `PROP_CLASS` -- mapped to `tax_class_description`. Distinct values
 # sampled on 4 counties (Davis, Piute, Iron, Cache) show a genuinely
 # shared statewide vocabulary (Residential, Commercial and its
 # Apartment&Condo/Office/Retail/Industrial subtypes, Agricultural,
@@ -188,14 +188,14 @@ columns:
   tax_district: TAX_DISTRICT
   market_value: TOTAL_MKT_VALUE
   land_value: LAND_MKT_VALUE
-  use_group: PROP_CLASS
+  tax_class_description: PROP_CLASS
   n_dwellings: HOUSE_CNT
   subdivision: SUBDIV_NAME
 
 columns_to_categorical:
   - admin3_name
   - tax_district
-  - use_group
+  - tax_class_description
 
 # LIR rows are per-BUILDING for a parcel with more than one structure
 # (see header); every field mapped above was verified to repeat

@@ -73,7 +73,7 @@ def test_keys_and_ratios_are_described_by_rule(column, expected):
         ('occupancy_type_building_nsi_all', 'nsi'),
         ('building_id_nsi', 'nsi'),
         ('city_dwelling_overture', 'overture'),
-        ('group_footprint_fema', 'fema'),
+        ('occupancy_group_footprint_fema', 'fema'),
         ('roof_shape_building_cheer', 'cheer'),
         ('year_built_source_footprint_ncdps', 'ncdps'),
         ('parcel_id_local', 'parcel'),

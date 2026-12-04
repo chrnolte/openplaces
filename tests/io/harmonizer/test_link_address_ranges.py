@@ -41,16 +41,16 @@ def test_single_match_links_the_range(monkeypatch):
             'address_street': ['Broadway'],
             'address_number': ['704'],
             'admin4_id': ['US-MA-SOM'],
-            'use_group': ['Residential'],
+            'tax_class_description': ['Residential'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     state = links.link_address_ranges(
-        _state(spine), recipe_id='ref_recipe', columns=['use_group']
+        _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
     )
 
-    assert state.spine['use_group'].iloc[0] == 'Residential'
+    assert state.spine['tax_class_description'].iloc[0] == 'Residential'
 
 
 def test_ambiguous_match_left_unmatched_and_warns(monkeypatch):
@@ -60,7 +60,7 @@ def test_ambiguous_match_left_unmatched_and_warns(monkeypatch):
             'address_street': ['Main St', 'Main St'],
             'address_number': ['20', '22'],
             'admin4_id': ['US-MA-SOM', 'US-MA-SOM'],
-            'use_group': ['Residential', 'Commercial'],
+            'tax_class_description': ['Residential', 'Commercial'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
@@ -68,10 +68,10 @@ def test_ambiguous_match_left_unmatched_and_warns(monkeypatch):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         state = links.link_address_ranges(
-            _state(spine), recipe_id='ref_recipe', columns=['use_group']
+            _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
         )
 
-    assert pd.isna(state.spine['use_group'].iloc[0])
+    assert pd.isna(state.spine['tax_class_description'].iloc[0])
     assert len(caught) == 1
     assert 'more than one distinct parcel' in str(caught[0].message)
 
@@ -83,7 +83,7 @@ def test_zero_match_is_silent(monkeypatch):
             'address_street': ['Broadway'],
             'address_number': ['704'],
             'admin4_id': ['US-MA-SOM'],
-            'use_group': ['Residential'],
+            'tax_class_description': ['Residential'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
@@ -91,10 +91,10 @@ def test_zero_match_is_silent(monkeypatch):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         state = links.link_address_ranges(
-            _state(spine), recipe_id='ref_recipe', columns=['use_group']
+            _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
         )
 
-    assert pd.isna(state.spine['use_group'].iloc[0])
+    assert pd.isna(state.spine['tax_class_description'].iloc[0])
     assert len(caught) == 0
 
 
@@ -106,22 +106,22 @@ def test_does_not_overwrite_an_already_linked_row(monkeypatch):
     # pass) is preserved rather than overwritten, and only genuinely empty
     # rows get filled in.
     spine = _spine(['704-706', '20-22', '30-32'])
-    spine['use_group'] = ['Commercial', None, None]  # row 0 already filled
+    spine['tax_class_description'] = ['Commercial', None, None]  # row 0 already filled
     ref = pd.DataFrame(
         {
             'address_street': ['Broadway'],
             'address_number': ['704'],
             'admin4_id': ['US-MA-SOM'],
-            'use_group': ['Residential'],
+            'tax_class_description': ['Residential'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     state = links.link_address_ranges(
-        _state(spine), recipe_id='ref_recipe', columns=['use_group']
+        _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
     )
 
-    assert state.spine['use_group'].iloc[0] == 'Commercial'
+    assert state.spine['tax_class_description'].iloc[0] == 'Commercial'
 
 
 def test_plain_unmatched_number_still_gets_a_direct_shot(monkeypatch):
@@ -136,36 +136,36 @@ def test_plain_unmatched_number_still_gets_a_direct_shot(monkeypatch):
             'address_street': ['Broadway'],
             'address_number': ['704'],
             'admin4_id': ['US-MA-SOM'],
-            'use_group': ['Residential'],
+            'tax_class_description': ['Residential'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     state = links.link_address_ranges(
-        _state(spine), recipe_id='ref_recipe', columns=['use_group']
+        _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
     )
 
-    assert state.spine['use_group'].iloc[0] == 'Residential'
+    assert state.spine['tax_class_description'].iloc[0] == 'Residential'
 
 
 def test_already_matched_plain_row_is_not_reconsidered(monkeypatch):
     spine = _spine(['704'])
-    spine['use_group'] = ['Commercial']  # already filled by an earlier pass
+    spine['tax_class_description'] = ['Commercial']  # already filled by an earlier pass
     ref = pd.DataFrame(
         {
             'address_street': ['Broadway'],
             'address_number': ['704'],
             'admin4_id': ['US-MA-SOM'],
-            'use_group': ['Residential'],
+            'tax_class_description': ['Residential'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     state = links.link_address_ranges(
-        _state(spine), recipe_id='ref_recipe', columns=['use_group']
+        _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
     )
 
-    assert state.spine['use_group'].iloc[0] == 'Commercial'
+    assert state.spine['tax_class_description'].iloc[0] == 'Commercial'
 
 
 def test_plain_number_matches_a_reference_range_half(monkeypatch):
@@ -178,16 +178,16 @@ def test_plain_number_matches_a_reference_range_half(monkeypatch):
             'address_street': ['Main St'],
             'address_number': ['20-22'],
             'admin4_id': ['US-MA-SOM'],
-            'use_group': ['Residential'],
+            'tax_class_description': ['Residential'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     state = links.link_address_ranges(
-        _state(spine), recipe_id='ref_recipe', columns=['use_group']
+        _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
     )
 
-    assert state.spine['use_group'].iloc[0] == 'Residential'
+    assert state.spine['tax_class_description'].iloc[0] == 'Residential'
 
 
 def test_plain_number_ambiguous_between_range_half_and_distinct_parcel(monkeypatch):
@@ -199,7 +199,7 @@ def test_plain_number_ambiguous_between_range_half_and_distinct_parcel(monkeypat
             'address_street': ['Main St', 'Main St'],
             'address_number': ['20-22', '22'],
             'admin4_id': ['US-MA-SOM', 'US-MA-SOM'],
-            'use_group': ['Residential', 'Commercial'],
+            'tax_class_description': ['Residential', 'Commercial'],
         }
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
@@ -207,10 +207,10 @@ def test_plain_number_ambiguous_between_range_half_and_distinct_parcel(monkeypat
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         state = links.link_address_ranges(
-            _state(spine), recipe_id='ref_recipe', columns=['use_group']
+            _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
         )
 
-    assert pd.isna(state.spine['use_group'].iloc[0])
+    assert pd.isna(state.spine['tax_class_description'].iloc[0])
     assert len(caught) == 1
     assert 'more than one distinct parcel' in str(caught[0].message)
 
@@ -218,6 +218,6 @@ def test_plain_number_ambiguous_between_range_half_and_distinct_parcel(monkeypat
 def test_missing_number_column_is_a_no_op():
     spine = pd.DataFrame({'other': [1, 2]})
     state = links.link_address_ranges(
-        _state(spine), recipe_id='ref_recipe', columns=['use_group']
+        _state(spine), recipe_id='ref_recipe', columns=['tax_class_description']
     )
-    assert 'use_group' not in state.spine.columns
+    assert 'tax_class_description' not in state.spine.columns

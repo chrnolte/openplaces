@@ -113,8 +113,8 @@ columns:
   owner_postal_code: MAIL_ZI5
   legal_description: LEGAL_DESC
   subdivision: Subdivisio
-  use_group: Use_desc
-  use_group_code: Use_code
+  tax_class_description: Use_desc
+  tax_class_code: Use_code
   tax_neighborhood_code: Neighborho
   year_built: Y_BLT_HOUS
   living_area_sqft: HtdSqFt
@@ -187,7 +187,7 @@ transformations:
   # has_waterfront: true where the land-use class names water
   # frontage, null elsewhere (no class records its absence).
   - type: remap
-    input: use_group
+    input: tax_class_description
     mapping:
       "CANALFRONT": true
       "SOUNDFRONT": true
@@ -221,8 +221,8 @@ columns_to_categorical:
   - quality_grade
   - building_style
   - foundation_description
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - tax_neighborhood_code
   - owner_admin2_id_admin1
 

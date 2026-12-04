@@ -71,8 +71,8 @@
 # one per prop_id; parcel_id_local filled and distinct on every row. A
 # is the 244,715 single-family properties (improvement state class A,
 # File #7); B (641), E (4,606) and M (10,320) the other residential
-# classes. use_group_code A 98.3% (B 99.7%, E 98.0%, M 1.8%), 64 codes;
-# use_subgroup_code 100.0% in every class, 40 codes;
+# classes. tax_class_code A 98.3% (B 99.7%, E 98.0%, M 1.8%), 64 codes;
+# tax_subclass_code 100.0% in every class, 40 codes;
 # tax_neighborhood_code A 100.0% (B 99.7%, E 99.8%, M 99.8%);
 # address_number A 98.3%, address_street A 98.5%, city A 98.4%,
 # postal_code A 98.3% (B 84.6%, E 94.1%, M 95.5%).
@@ -171,8 +171,8 @@ transformations:
 columns:
   tax_neighborhood_code: hood_cd
   parcel_id_admin2_2: geo_id
-  use_group_code: land_state_cd
-  use_subgroup_code: imprv_state_cd
+  tax_class_code: land_state_cd
+  tax_subclass_code: imprv_state_cd
   address_number: situs_num
   address_street: situs_street
   city: situs_city
@@ -184,8 +184,8 @@ columns:
 
 columns_to_categorical:
   - tax_neighborhood_code
-  - use_group_code
-  - use_subgroup_code
+  - tax_class_code
+  - tax_subclass_code
 
 parcel_id_local:
   source: parcel_id_assessor

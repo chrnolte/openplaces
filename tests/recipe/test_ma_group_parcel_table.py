@@ -19,7 +19,8 @@ def _step(admin):
     return next(
         s
         for s in recipe['pipeline']
-        if s['step'] == 'translate_descriptions' and s['output'] == 'group_parcel'
+        if s['step'] == 'translate_descriptions'
+        and s['output'] == 'occupancy_group_tax'
     )
 
 
@@ -28,7 +29,7 @@ def _table(suffix):
     path = Path(
         recipe_path(recipe['admin_id'], recipe['entity'], filename=f'{suffix}.csv')
     )
-    return load_translation_table(str(path), 'group_parcel')
+    return load_translation_table(str(path), 'occupancy_group_tax')
 
 
 def _group(table, code):
@@ -38,7 +39,10 @@ def _group(table, code):
 
 @pytest.mark.parametrize(
     ('admin', 'suffix'),
-    [('US-MA-SOM', 'group-parcel-ma'), ('US-MA-BOS', 'group-parcel-ma-bos')],
+    [
+        ('US-MA-SOM', 'occupancy-group-tax-ma'),
+        ('US-MA-BOS', 'occupancy-group-tax-ma-bos'),
+    ],
 )
 def test_massachusetts_reads_its_own_table(admin, suffix):
     assert _step(admin)['keywords'] == suffix
@@ -50,13 +54,13 @@ def test_other_states_keep_the_cohort_fill():
 
 
 def test_codes_translate_from_their_definitions():
-    state = _table('group-parcel-ma')
+    state = _table('occupancy-group-tax-ma')
     assert _group(state, '970C') == 'Multi Family'  # housing authority
     assert _group(state, '1124') == 'Multi Family'  # apartments
     assert _group(state, '330') == 'Retail'  # auto sales, not an office
     assert _group(state, '931') == 'Government Services'  # improved municipal
     assert _group(state, '922') == 'Government Services'  # state police etc.
     assert _group(state, '930') is None  # vacant municipal land
-    boston = _table('group-parcel-ma-bos')
+    boston = _table('occupancy-group-tax-ma-bos')
     assert _group(boston, '970') == 'Church'
     assert _group(boston, '908') == 'Multi Family'

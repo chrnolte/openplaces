@@ -182,7 +182,7 @@ def _aggregate_multipoint(
     ``n_dwellings`` across all matched points per footprint.
 
     The highest-quality representative row (by existing sort order) is kept as
-    the output row; its ``purpose_subgroup`` and ``n_dwellings`` are
+    the output row; its ``damage_subcategory`` and ``n_dwellings`` are
     updated in-place.
     """
     from openplaces.core.schema import SourceGeometryType as _SGT

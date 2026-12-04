@@ -78,7 +78,7 @@ columns:
   land_value: totlnd
   improvement_value: totbld
   total_value: totval
-  use_group: LUDESC
+  tax_class_description: LUDESC
 
 # Assemble the combined deed book/page reference (registry has no separate
 # book/page fields; nhcgov's NC recipe uses the same single-field
@@ -91,13 +91,13 @@ transformations:
       sep: "-"
     output: last_sale_book_page
   - type: remap
-    input: use_group
+    input: tax_class_description
     mapping: {"VACANT - WATER FRONT LOTS": true}
     output: has_waterfront
 
 columns_to_categorical:
   - owner_admin2_id_admin1
-  - use_group
+  - tax_class_description
 
 # Standardized cross-comparable matching key from the assessor PID (auto
 # per-county conversion; falls back to `simple` if Craven has no bundled

@@ -104,9 +104,9 @@ validation:
   dwelling_count_column: n_dwellings_overture_inv
   source_columns:
     final_vote: predicted
-    nsi: occupancy_type_nsi_class_inv
-    fema: occupancy_type_fema_class_inv
-    keyword: occupancy_keyword_class_inv
+    nsi: occupancy_class_building_nsi_inv
+    fema: occupancy_class_footprint_fema_inv
+    keyword: occupancy_class_tax_class_keywords_inv
     parcel: occupancy_type_parcel_inv
   # order_columns drops the derived class columns from published output;
   # they are reconstructed from raw evidence through the same rulesets
@@ -118,9 +118,9 @@ validation:
   # nothing.
   derived_source_columns:
     nsi: {column: occupancy_type_building_nsi, keep_unmapped: true}
-    fema: {column: group_footprint_fema, keep_unmapped: true}
+    fema: {column: occupancy_group_footprint_fema, keep_unmapped: true}
     keyword:
-      column: use_group_combined_parcel
+      column: tax_class_label_parcel
       ruleset: parcel-occupancy-keywords.csv
       # Mirrors the vote's own flag: without it, unreviewed rules would
       # assert classes on rows the vote never saw a keyword claim for.
@@ -217,32 +217,32 @@ share:
   # own: a bundle withholds such a cell wherever it withholds one of its
   # inputs (io/delivery/redaction.py, rule 7). occupancy_type_parcel is
   # the roll's use class in occupancy terms (override_occupancy_by_keywords below,
-  # its keyword proposal from use_group_combined_parcel, else
-  # group_parcel), so it ships only where the roll's class may
+  # its keyword proposal from tax_class_label_parcel, else
+  # occupancy_group_tax), so it ships only where the roll's class may
   # (maintainer, 2026-10-24); occupancy_type_conflict names the
   # parcel's class beside NSI's and FEMA's.
   #
   # Only columns that reach the bundle are listed: a rule on an input
-  # the order_columns step below drops can never fire. group_parcel,
+  # the order_columns step below drops can never fire. occupancy_group_tax,
   # which both occupancy columns read, is dropped, so they follow the
   # columns that carry its class into the bundle
-  # (use_group_combined_parcel, occupancy_type_parcel); with it alone,
+  # (tax_class_label_parcel, occupancy_type_parcel); with it alone,
   # occupancy_type_conflict shipped Pitt's parcel class in the v0.7
   # public cheer-eastern-nc bundle (test_delivery_derived_values).
   derived_from:
-    occupancy_type_parcel: [use_group_combined_parcel]
-    occupancy_type_conflict: [occupancy_type_parcel, use_group_combined_parcel]
-    # Voted from group_parcel (its tiebreaker), NSI and FEMA in the
+    occupancy_type_parcel: [tax_class_label_parcel]
+    occupancy_type_conflict: [occupancy_type_parcel, tax_class_label_parcel]
+    # Voted from occupancy_group_tax (its tiebreaker), NSI and FEMA in the
     # parcel curate; its sidecar land_use_class_source_parcel is
     # dropped below. It goes where the roll's class goes (maintainer,
     # 2026-11-03), and so is withheld before the delivery's building
     # imputation reads it as a model input.
-    land_use_class_parcel: [use_group_combined_parcel]
+    land_use_class_parcel: [tax_class_label_parcel]
     # Read from the roll's value, use group and land use class, and
     # from the final occupancy class (derive_structure_value_zero_reason).
     structure_value_zero_reason:
       - structure_value
-      - use_group_combined_parcel
+      - tax_class_label_parcel
       - land_use_class_parcel
       - occupancy_type
   # Which admin units the region-wide bundles cover, and which units feed
@@ -598,8 +598,8 @@ pipeline:
       - occupancy_type_property_shovels_source
       - n_permits_per_footprint
       - n_permits_per_footprint_address
-      - occupancy_type_dwelling_overture
-      - occupancy_type_dwelling_overture_source
+      - occupancy_class_from_n_dwellings_overture
+      - occupancy_class_from_n_dwellings_overture_source
       - occupancy_type_base
       - occupancy_type_prevote
       - occupancy_type_pass1
@@ -612,11 +612,11 @@ pipeline:
       - long_axis_bearing
       - width_m
       - shared_wall_m
-      - occupancy_type_nsi_class
-      - occupancy_type_fema_class
-      - occupancy_keyword_class
-      - style_keyword_class
-      - group_parcel
+      - occupancy_class_building_nsi
+      - occupancy_class_footprint_fema
+      - occupancy_class_tax_class_keywords
+      - occupancy_class_style_keywords
+      - occupancy_group_tax
       - land_use_class_source_parcel
       - postal_city
       - postal_zip5

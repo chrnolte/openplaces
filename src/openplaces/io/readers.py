@@ -14,7 +14,7 @@ import geopandas as gpd
 import pandas as pd
 import pyarrow.parquet as pq
 
-from openplaces.core.attribute_registry import load_registry
+from openplaces.core.attribute_registry import load_registry, rename_stored_columns
 from openplaces.core.constants import STRING_SEPARATOR_WITHIN_IDS
 from openplaces.core.schema import AdminId
 from openplaces.io import read_parquet
@@ -1364,11 +1364,14 @@ def get_entities(
 
 
 def _parquet_column_names(path) -> set[str]:
-    """Column names stored in a parquet file, or none if unreadable."""
+    """Column names of a parquet file as `read_parquet` returns them
+    (a renamed column under its current name), or none if unreadable."""
     try:
-        return set(pq.read_schema(path).names)
+        names = pq.read_schema(path).names
     except (OSError, ValueError, TypeError):
         return set()
+    renames = rename_stored_columns(names)
+    return {renames.get(name, name) for name in names}
 
 
 def _sole_child_parents(ids, level, save_level) -> dict[str, str]:
@@ -1461,16 +1464,20 @@ def describe_recipe(recipe, admin_id=None, layer=None, partition_id=None):
         raise FileNotFoundError(f'Recipe output file does not exist: {path}')
     metadata = pq.read_metadata(path)
     schema = pq.read_schema(path)
+    # A column stored under a name the registry has since renamed is
+    # described under its current name, as read_parquet returns it.
+    renames = rename_stored_columns(schema.names)
     registry = load_registry()
     rows = []
     for field in schema:
-        attribute = resolve_attribute_name(field.name)
+        name = renames.get(field.name, field.name)
+        attribute = resolve_attribute_name(name)
         if attribute not in registry.index:
             attribute = None
         entry = registry.loc[attribute] if attribute is not None else None
         rows.append(
             {
-                'column': field.name,
+                'column': name,
                 'arrow_type': str(field.type),
                 'attribute': attribute,
                 'data_type': None if entry is None else entry['data_type'],

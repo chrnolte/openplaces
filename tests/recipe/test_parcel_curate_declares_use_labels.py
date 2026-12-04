@@ -31,14 +31,14 @@ def _linked_use_labels(admin):
         and step.get('recipe_id') == PARCEL
         and not step.get('allow_missing')
         for ref_col in step['columns']
-        if ref_col.startswith('use_group')
+        if ref_col.startswith('tax_class')
     }
 
 
 def test_footprint_use_labels_are_declared_on_the_parcel():
     for admin in ('US-VA-FC', 'US-VA-AL', 'US-DC-DC'):
         linked = _linked_use_labels(admin)
-        assert linked >= {'use_group_combined', 'use_group_combined_labeled'}
+        assert linked >= {'tax_class_label', 'tax_class_text'}
         declared = {
             col
             for step in _steps(PARCEL, admin)
@@ -50,7 +50,7 @@ def test_footprint_use_labels_are_declared_on_the_parcel():
 
 def test_declaring_keeps_a_label_that_exists():
     curated = pd.DataFrame(
-        {'use_group_code': ['Single Family'], 'use_group_combined': ['Townhouse']}
+        {'tax_class_code': ['Single Family'], 'tax_class_label': ['Townhouse']}
     )
     state = CurateState(
         recipe={},
@@ -61,7 +61,7 @@ def test_declaring_keeps_a_label_that_exists():
         curated=curated,
     )
     out = add_empty_columns(
-        state, columns=['use_group_combined', 'use_group_combined_labeled']
+        state, columns=['tax_class_label', 'tax_class_text']
     ).curated
-    assert out['use_group_combined'].tolist() == ['Townhouse']
-    assert out['use_group_combined_labeled'].isna().all()
+    assert out['tax_class_label'].tolist() == ['Townhouse']
+    assert out['tax_class_text'].isna().all()

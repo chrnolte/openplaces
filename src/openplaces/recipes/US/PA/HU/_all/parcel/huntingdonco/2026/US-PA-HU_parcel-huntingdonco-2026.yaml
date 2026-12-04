@@ -41,10 +41,10 @@
 #   - Property_1 / Property_3 are the assessor's class code and label
 #     (R Residential, A Agriculture, V Vacant Land/Lot, C Commercial,
 #     GX government-exempt, CX/RX/VX/AX exempt variants), mapped to
-#     use_group_code / use_group. Property_T / Primary__1 are the
+#     tax_class_code / tax_class_description. Property_T / Primary__1 are the
 #     finer class code and its label ("Residential w/Building -
 #     Private", "Vacant Land - Less than 10 acres", ...), mapped to
-#     use_subgroup_code / use_subgroup. LANDUSE is a 4-character
+#     tax_subclass_code / tax_subclass_description. LANDUSE is a 4-character
 #     truncation of Property_3 and is not mapped.
 #   - Sale_Date is a plain `M/D/YYYY` string (28,826 parse), preferred
 #     over SaleDate2, which is an Esri date and lands as epoch
@@ -118,10 +118,10 @@ columns:
   city: City_Name
   tax_district: DIST
   school_district_name: School_Nam
-  use_group_code: Property_1
-  use_group: Property_3
-  use_subgroup_code: Property_T
-  use_subgroup: Primary__1
+  tax_class_code: Property_1
+  tax_class_description: Property_3
+  tax_subclass_code: Property_T
+  tax_subclass_description: Primary__1
   year_built: Year_Built
   living_area_sqft: Living_Are
   n_bedrooms: Bedroom_Co
@@ -172,10 +172,10 @@ transformations:
     output: land_area_sqft
 
 columns_to_categorical:
-  - use_group
-  - use_group_code
-  - use_subgroup
-  - use_subgroup_code
+  - tax_class_description
+  - tax_class_code
+  - tax_subclass_description
+  - tax_subclass_code
   - tax_district
   - heating_type
 

@@ -70,7 +70,7 @@ query: "Par_Deleted == 'N'"
 
 columns:
   parcel_id_assessor: mpropertyNumber
-  use_group_code: mClassificationId
+  tax_class_code: mClassificationId
   land_area_ac: macres
   land_value: MKT_Land_Value
   improvement_value: MKT_Impr_Value
@@ -114,7 +114,7 @@ transformations:
     output: total_value
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 parcel_id_local:
   source: parcel_id_admin3

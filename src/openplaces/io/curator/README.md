@@ -54,7 +54,7 @@ names the columns). So the building class is decided once, by
 (`override_occupancy_by_keywords`, the main vote, the second pass, the
 height bands) are writers of it.
 Where a state patch puts a translation table in place of the cohort
-statistic (`group_parcel` in MA and WI), that column has no declared
+statistic (`occupancy_group_tax` in MA and WI), that column has no declared
 decider in the patched recipe. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,

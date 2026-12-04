@@ -50,7 +50,7 @@ def data_root(tmp_path, monkeypatch):
 def _row_of_lots(prefix, n, y0, use):
     """n lots side by side and one footprint drawn exactly over them."""
     lots = gpd.GeoDataFrame(
-        {'use_group': [use] * n},
+        {'tax_class_description': [use] * n},
         geometry=[box(i * SIDE, y0, (i + 1) * SIDE, y0 + SIDE) for i in range(n)],
         index=pd.Index([f'{prefix}{i}' for i in range(n)], name='parcel_id'),
         crs='epsg:4326',
@@ -167,15 +167,15 @@ def test_a_use_code_is_read_through_the_recipes_crosswalk(code, whole):
     # 001 single family): the crosswalk beside the recipe gives the text.
     florida = 'US-FL_parcel-floridagio-2026'
     state = _state([(9, 'unused')])
-    ref = state.references.pop(PARCEL).drop(columns='use_group')
-    ref['use_group_code'] = code
+    ref = state.references.pop(PARCEL).drop(columns='tax_class_description')
+    ref['tax_class_code'] = code
     state.references[florida] = ref
     state.crosswalks[florida] = state.crosswalks.pop(PARCEL)
     state.reference_types = {florida: 'parcel'}
     state = links_mod.consolidate_condo_cluster_footprints(state)
     assert _kept(state) == (['f0'] if whole else [])
     # The step reads the crosswalk; it writes no use column on the layer.
-    assert 'use_group' not in state.references[florida].columns
+    assert 'tax_class_description' not in state.references[florida].columns
 
 
 def _with_displaced_lots():
@@ -188,7 +188,7 @@ def _with_displaced_lots():
     state = _state([(3, 'Townhome'), (9, 'Condominium')])
     y0 = 10 * SIDE
     extra = gpd.GeoDataFrame(
-        {'use_group': ['Condominium', 'Condominium', 'Single Family']},
+        {'tax_class_description': ['Condominium', 'Condominium', 'Single Family']},
         geometry=[
             box(9 * SIDE - 0.3 * SIDE, y0, 9.7 * SIDE, y0 + SIDE),
             box(0, y0 - 0.8 * SIDE, SIDE, y0 + 0.2 * SIDE),

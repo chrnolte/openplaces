@@ -49,7 +49,7 @@
 # Building features, MEASURED 2026-09-13 in memory: living_area_sqft
 # (FinishedAr, median 1,607) on 59.5% of
 # rows and on every row whose CompCodeDe names a dwelling type
-# (19,716 rows). CompCodeDe, mapped as use_group, is a building type
+# (19,716 rows). CompCodeDe, mapped as tax_class_description, is a building type
 # (SINGLE FAMILY RESIDENCE, DOUBLEWIDE MOBILE HOME, OFFICE, ...)
 # rather than a land use. The layer carries no other building
 # feature: no heating, wall, roof, garage, basement or grade field.
@@ -86,7 +86,7 @@ columns:
   owner_admin2_id_admin1: State
   owner_postal_code: Zip
   legal_description: LegalDesc1
-  use_group: CompCodeDe
+  tax_class_description: CompCodeDe
   tax_neighborhood_code: NHCode
   year_built: YearBuilt
   living_area_sqft: FinishedAr
@@ -157,7 +157,7 @@ drop_columns:
   - _use_gap
 
 columns_to_categorical:
-  - use_group
+  - tax_class_description
   - tax_neighborhood_code
   - owner_admin2_id_admin1
 

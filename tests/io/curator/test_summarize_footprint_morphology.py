@@ -586,9 +586,9 @@ def test_cluster_lot_leaves_the_cohort_z_score_of_other_lots(monkeypatch):
         spine = attrs.summarize_footprint_morphology(
             state, footprint_recipe_id='US_building-spine-2026', min_overlap_m2=10.0
         ).spine
-        spine['use_group_combined'] = 'residential'
+        spine['tax_class_label'] = 'residential'
         spec = {
-            'group_column': 'use_group_combined',
+            'group_column': 'tax_class_label',
             'value_column': 'max_footprint_area_m2',
             'transform': 'log1p',
             'statistic': 'zscore',

@@ -26,7 +26,7 @@
 #
 # NOTE: `PROP_CLASS` ('C3', 'I3', 'R4') is the assessor's property class
 # whose leading letter encodes the broad class, not a zoning district;
-# it is mapped as `land_use_group` rather than `zoning_code`. The real
+# it is mapped as `tax_property_class_code` rather than `zoning_code`. The real
 # `ZONING` column is mapped separately but is only 56.8% populated.
 
 description: >-
@@ -90,16 +90,16 @@ columns:
   land_value: LAND_VALUE
   improvement_value: BUILD_VALUE
   total_value: TOTAPR1
-  use_group_code: LANDUSECODE
-  land_use_group: PROP_CLASS
+  tax_class_code: LANDUSECODE
+  tax_property_class_code: PROP_CLASS
   zoning_code: ZONING
   land_area_ac: ACREAGE
   tax_year: TAX_YEAR
 
 columns_to_categorical:
   - owner_admin2_id_admin1
-  - use_group_code
-  - land_use_group
+  - tax_class_code
+  - tax_property_class_code
   - zoning_code
 
 parcel_id_local:

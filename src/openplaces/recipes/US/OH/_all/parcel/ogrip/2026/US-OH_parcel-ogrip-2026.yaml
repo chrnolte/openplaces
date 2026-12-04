@@ -110,8 +110,8 @@
 # land-use code and its description, e.g. format `999: Xxx-Xxxxx`
 # (199 distinct values sampled, statewide, all following this exact
 # `"CODE: Description"` pattern with a colon-space separator; no
-# exceptions found). Split via `split_take` into `use_group_code`
-# (the leading numeric code) and `use_group` (the description).
+# exceptions found). Split via `split_take` into `tax_class_code`
+# (the leading numeric code) and `tax_class_description` (the description).
 #
 # NOTE on `MailAddressAll`: despite the name suggesting a
 # street-only address (which is what the registry's `owner_address`
@@ -186,7 +186,7 @@
 # to `County='Vinton'` for practicality rather than paging the full
 # 6.3M-row statewide layer in this validation pass. Wrote exactly
 # 13,218 rows, matching the live `returnCountOnly` for that county
-# exactly. `use_group_code`/`use_group` populated 12,553/13,218
+# exactly. `tax_class_code`/`tax_class_description` populated 12,553/13,218
 # (95.0%), matching the pre-computed live-REST figure above exactly,
 # and the split is correct for all 87 distinct (code, description)
 # pairs present in the county (spot-checked, e.g. `100` maps to
@@ -290,7 +290,7 @@ process_by:
 columns:
   parcel_id_admin3: LocalParcelID
   parcel_id_admin2: StateParcelID
-  use_group_code: StateLUC
+  tax_class_code: StateLUC
   address: SitusAddressAll
   owner_city: MailCity
   owner_postal_code: MailZip
@@ -298,25 +298,25 @@ columns:
   land_area_sqft: LandArea
 
 columns_to_categorical:
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - owner_city
 
 transformations:
   # StateLUC arrives as "CODE: Description" in one string; pull the
-  # description into `use_group` BEFORE use_group_code is overwritten
+  # description into `tax_class_description` BEFORE tax_class_code is overwritten
   # with just its own leading code.
   - type: string
     operation: split_take
-    input: use_group_code
+    input: tax_class_code
     args: {sep: ": ", index: 1}
-    output: use_group
+    output: tax_class_description
 
   - type: string
     operation: split_take
-    input: use_group_code
+    input: tax_class_code
     args: {sep: ": ", index: 0}
-    output: use_group_code
+    output: tax_class_code
 
   # LandArea is in acres; the registry's land_area_sqft is in sqft.
   - type: unary

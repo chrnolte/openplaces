@@ -60,7 +60,7 @@
 # Industrial") both read "commercial and industrial", and the parcel
 # vote's keyword INDUSTRIAL classed Harris office towers, hospitals
 # and shops Industrial. The crosswalk beside this recipe
-# (US-TX-HAR_property-hcad-2026_use-group-code-remap.csv) keys on two
+# (US-TX-HAR_property-hcad-2026_tax-class-code-remap.csv) keys on two
 # characters, written from HCAD's code list (desc_r_01_state_class.txt
 # in Code_description_real.zip, 2026). It repeats the statewide labels
 # for every other code; codes it does not name (1D, TMBR, Z0 to Z5,
@@ -116,7 +116,7 @@ on_bad_lines: warn
 columns:
   parcel_id_assessor: acct
   tax_year: yr
-  use_group_code: state_class
+  tax_class_code: state_class
   address: site_addr_1
   address_unit: str_unit
   city: site_addr_2
@@ -143,8 +143,8 @@ transformations:
     output: parcel_id_assessor
   - type: string
     operation: strip
-    input: use_group_code
-    output: use_group_code
+    input: tax_class_code
+    output: tax_class_code
   - type: unary
     operation: to_numeric
     input: land_area_ac
@@ -179,7 +179,7 @@ transformations:
     output: total_value_prior_year
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
 
 parcel_id_local:

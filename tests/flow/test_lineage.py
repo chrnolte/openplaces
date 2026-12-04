@@ -193,7 +193,7 @@ _OCCUPANCY_COLUMNS = (
     'occupancy_type',
     'n_dwellings',
     'land_use_class',
-    'group_parcel',
+    'occupancy_group_tax',
     'manufactured_home_community',
 )
 
@@ -232,7 +232,7 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
             ('resolve_by_vote', True),
             ('reconcile_land_use', False),
         ],
-        (parcel, 'group_parcel'): [('impute_from_group_statistic', True)],
+        (parcel, 'occupancy_group_tax'): [('impute_from_group_statistic', True)],
         (parcel, 'manufactured_home_community'): [('resolve_by_vote', True)],
         (building, 'occupancy_type'): [
             ('classify_occupancy_by_source_vote', True),
@@ -245,7 +245,7 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
             ('decide_dwellings', True),
             ('round_to_integers', False),
         ],
-        (building, 'group_parcel'): [('copy_from_curated_entity', False)],
+        (building, 'occupancy_group_tax'): [('copy_from_curated_entity', False)],
         (building, 'manufactured_home_community'): [
             ('copy_from_curated_entity', False),
             ('flag_manufactured_home_communities', True),
@@ -266,9 +266,9 @@ def test_class_decider_reads_the_occupancy_evidence():
         frozenset(
             {
                 'occupancy_type_building_nsi',
-                'group_footprint_fema',
-                'group_parcel',
-                'occupancy_type_dwelling_overture',
+                'occupancy_group_footprint_fema',
+                'occupancy_group_tax',
+                'occupancy_class_from_n_dwellings_overture',
             }
         )
     ]
@@ -467,7 +467,7 @@ def test_reconcile_attributes_declares_its_evidence_columns():
         'n_buildings_nsi',
         'n_dwellings_overture',
         'n_dwellings_nsi',
-        'use_group_combined_parcel',
+        'tax_class_label_parcel',
         'n_parcels_per_building',
         'n_buildings_per_parcel',
         'parcel_id_local',
@@ -475,7 +475,7 @@ def test_reconcile_attributes_declares_its_evidence_columns():
     parcel = by_recipe['US_parcel-spine-2026']
     assert {
         'address_street_dwelling_overture',
-        'group_building_nsi',
+        'occupancy_group_building_nsi',
         'occupancy_type_footprint_fema',
         'height_footprint_fema',
         'n_footprints_fema_per_parcel',

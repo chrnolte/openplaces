@@ -35,9 +35,9 @@ def _classify(recipe, rows: list[dict]) -> pd.Series:
     # Columns every decision may reference; absent ones would silently cast no
     # vote, which would make a test pass for the wrong reason.
     defaults = {
-        'use_group_combined': None,
-        'group_parcel': None,
-        'group_footprint_fema': None,
+        'tax_class_label': None,
+        'occupancy_group_tax': None,
+        'occupancy_group_footprint_fema': None,
         'n_small_elongated_buildings_per_parcel': 0,
         'n_buildings_per_parcel': 0,
         'n_primary_buildings_per_parcel': 0,
@@ -84,9 +84,9 @@ def test_manufactured_home_without_park_scale_is_not_a_park(recipe):
         recipe,
         [
             {
-                'use_group_combined': 'MANUFACTURED HOME',
-                'group_parcel': 'Manufactured Home',
-                'group_footprint_fema': 'Manufactured Home',
+                'tax_class_label': 'MANUFACTURED HOME',
+                'occupancy_group_tax': 'Manufactured Home',
+                'occupancy_group_footprint_fema': 'Manufactured Home',
                 'n_small_elongated_buildings_per_parcel': 1,
             }
         ],
@@ -101,9 +101,9 @@ def test_park_scale_footprint_count_still_yields_a_park(recipe):
         recipe,
         [
             {
-                'use_group_combined': 'MOBILE HOME PARK',
-                'group_parcel': 'Manufactured Home',
-                'group_footprint_fema': 'Manufactured Home',
+                'tax_class_label': 'MOBILE HOME PARK',
+                'occupancy_group_tax': 'Manufactured Home',
+                'occupancy_group_footprint_fema': 'Manufactured Home',
                 'n_small_elongated_buildings_per_parcel': 12,
             }
         ],
@@ -112,12 +112,12 @@ def test_park_scale_footprint_count_still_yields_a_park(recipe):
 
 
 def test_bank_parcel_resolves_to_office_on_evidence_not_order(recipe):
-    # 'BANK' matched Office's keyword while group_parcel='Bank' also sat in
+    # 'BANK' matched Office's keyword while occupancy_group_tax='Bank' also sat in
     # Commercial's in_set, so both scored 1 and Office won by position.
     # Office now claims both signals and Commercial claims neither.
     result = _classify(
         recipe,
-        [{'use_group_combined': 'BANK BRANCH', 'group_parcel': 'Bank'}],
+        [{'tax_class_label': 'BANK BRANCH', 'occupancy_group_tax': 'Bank'}],
     )
     assert result.iloc[0] == 'Office'
 
@@ -126,7 +126,7 @@ def test_hotel_parcel_still_resolves_to_commercial(recipe):
     # Proves the Office fix narrowed Commercial rather than breaking it.
     result = _classify(
         recipe,
-        [{'use_group_combined': 'COMMERCIAL LODGING', 'group_parcel': 'Hotel'}],
+        [{'tax_class_label': 'COMMERCIAL LODGING', 'occupancy_group_tax': 'Hotel'}],
     )
     assert result.iloc[0] == 'Commercial'
 
@@ -134,16 +134,16 @@ def test_hotel_parcel_still_resolves_to_commercial(recipe):
 def test_retail_parcel_resolves_to_retail_not_commercial(recipe):
     result = _classify(
         recipe,
-        [{'use_group_combined': 'RETAIL STORE', 'group_parcel': 'Retail'}],
+        [{'tax_class_label': 'RETAIL STORE', 'occupancy_group_tax': 'Retail'}],
     )
     assert result.iloc[0] == 'Retail'
 
 
 def test_wholesale_resolves_to_industrial_matching_the_class_map(recipe):
-    # group_parcel='Wholesale' used to score toward Commercial via the rule
+    # occupancy_group_tax='Wholesale' used to score toward Commercial via the rule
     # vote while the land-use class map independently mapped the same raw
     # value to Industrial -- two paths contradicting each other.
-    result = _classify(recipe, [{'group_parcel': 'Wholesale'}])
+    result = _classify(recipe, [{'occupancy_group_tax': 'Wholesale'}])
     assert result.iloc[0] == 'Industrial'
 
 
@@ -154,7 +154,10 @@ def test_wholesale_agrees_with_the_land_use_class_map(recipe):
     reconcile = _step(recipe, 'reconcile_land_use')
     crosswalk = get_crosswalk({'recipe_id': reconcile['class_map_id']})
     assert crosswalk['Wholesale'] == 'Industrial'
-    assert _classify(recipe, [{'group_parcel': 'Wholesale'}]).iloc[0] == 'Industrial'
+    assert (
+        _classify(recipe, [{'occupancy_group_tax': 'Wholesale'}]).iloc[0]
+        == 'Industrial'
+    )
 
 
 def test_keyword_class_assigns_exactly_one_land_use_class(recipe):
@@ -169,7 +172,7 @@ def test_keyword_class_assigns_exactly_one_land_use_class(recipe):
         timer=None,
         curated=pd.DataFrame(
             {
-                'use_group_combined': [
+                'tax_class_label': [
                     'MOBILE HOME PARK',
                     'MANUFACTURED HOME',
                     'VACANT LAND',
@@ -198,7 +201,7 @@ def test_service_station_is_not_swept_into_rv_park(recipe):
         admin_id=None,
         verbose=False,
         timer=None,
-        curated=pd.DataFrame({'use_group_combined': ['SERVICE STATION', 'RV PARK']}),
+        curated=pd.DataFrame({'tax_class_label': ['SERVICE STATION', 'RV PARK']}),
     )
     derive = _step(recipe, 'derive_indicators')
     spec = next(i for i in derive['indicators'] if i['output'] == 'keyword_class')
@@ -217,7 +220,7 @@ def _keyword_class(recipe, labels: list[str]) -> pd.Series:
         admin_id=None,
         verbose=False,
         timer=None,
-        curated=pd.DataFrame({'use_group_combined': labels}),
+        curated=pd.DataFrame({'tax_class_label': labels}),
     )
     derive = _step(recipe, 'derive_indicators')
     spec = next(i for i in derive['indicators'] if i['output'] == 'keyword_class')
@@ -270,9 +273,9 @@ def test_multi_family_land_use_outvotes_a_single_family_default(recipe):
         recipe,
         [
             {
-                'use_group_combined': 'residential | two family',
-                'group_parcel': 'Single Family',
-                'group_footprint_fema': 'Single Family',
+                'tax_class_label': 'residential | two family',
+                'occupancy_group_tax': 'Single Family',
+                'occupancy_group_footprint_fema': 'Single Family',
             }
         ],
     )
@@ -287,13 +290,13 @@ def test_style_asserts_multi_family_only_with_corroboration(recipe):
         recipe,
         [
             {
-                'use_group_combined': 'residential | other residential',
+                'tax_class_label': 'residential | other residential',
                 'building_style': 'APARTMENTS',
             },
             {
-                'use_group_combined': 'residential | other residential',
+                'tax_class_label': 'residential | other residential',
                 'building_style': 'APARTMENTS',
-                'group_footprint_fema': 'Multi Family',
+                'occupancy_group_footprint_fema': 'Multi Family',
             },
         ],
     )
@@ -309,14 +312,14 @@ def test_row_house_style_does_not_override_a_multi_family_land_use(recipe):
         recipe,
         [
             {
-                'use_group_combined': 'residential | three family',
+                'tax_class_label': 'residential | three family',
                 'building_style': 'ROW MIDDLE',
-                'group_parcel': 'Single Family',
+                'occupancy_group_tax': 'Single Family',
             },
             {
-                'use_group_combined': 'residential | single family',
+                'tax_class_label': 'residential | single family',
                 'building_style': 'ROW MIDDLE',
-                'group_parcel': 'Single Family',
+                'occupancy_group_tax': 'Single Family',
             },
         ],
     )
@@ -334,17 +337,17 @@ def test_an_institutional_residence_style_outranks_an_apartments_land_use(recipe
         recipe,
         [
             {
-                'use_group_combined': 'residential | apartments',
+                'tax_class_label': 'residential | apartments',
                 'building_style': 'ELDERLY HOME',
             },
             {
-                'use_group_combined': 'residential | other residential',
+                'tax_class_label': 'residential | other residential',
                 'building_style': 'DAY CARE CENTER',
             },
             {
-                'use_group_combined': 'residential | apartments',
+                'tax_class_label': 'residential | apartments',
                 'building_style': 'APARTMENTS',
-                'group_parcel': 'Government Services',
+                'occupancy_group_tax': 'Government Services',
             },
         ],
     )
@@ -362,16 +365,16 @@ def test_manufactured_home_evidence_vetoes_a_multi_family_land_use(recipe):
         recipe,
         [
             {
-                'use_group_combined': 'residential | multi-family less than 10',
-                'group_parcel': 'Manufactured Home',
+                'tax_class_label': 'residential | multi-family less than 10',
+                'occupancy_group_tax': 'Manufactured Home',
             },
             {
-                'use_group_combined': 'residential | multi-family less than 10',
-                'group_footprint_fema': 'Manufactured Home',
+                'tax_class_label': 'residential | multi-family less than 10',
+                'occupancy_group_footprint_fema': 'Manufactured Home',
             },
             {
-                'use_group_combined': 'residential | multi-family less than 10',
-                'group_parcel': 'Multi Family',
+                'tax_class_label': 'residential | multi-family less than 10',
+                'occupancy_group_tax': 'Multi Family',
             },
         ],
     )
@@ -386,8 +389,8 @@ def test_manufactured_home_evidence_vetoes_a_multi_family_land_use(recipe):
 _TWO_HOUSES_FROM_ABOVE = {
     'n_buildings_per_parcel': 2,
     'n_primary_buildings_per_parcel': 2,
-    'group_parcel': 'Single Family',
-    'group_footprint_fema': 'Single Family',
+    'occupancy_group_tax': 'Single Family',
+    'occupancy_group_footprint_fema': 'Single Family',
 }
 
 
@@ -411,7 +414,7 @@ def test_a_non_residential_land_use_vetoes_multiple_single_family(
         [
             {
                 **_TWO_HOUSES_FROM_ABOVE,
-                'use_group_combined': label,
+                'tax_class_label': label,
                 'improvement_value': 0.0,
             }
         ],
@@ -432,7 +435,5 @@ def test_houses_on_a_lot_the_roll_also_calls_residential_stay_multiple(recipe, l
     # A commercial code beside a residential one is a house on
     # commercially coded land; with no land use at all the footprints
     # still decide.
-    result = _classify(
-        recipe, [{**_TWO_HOUSES_FROM_ABOVE, 'use_group_combined': label}]
-    )
+    result = _classify(recipe, [{**_TWO_HOUSES_FROM_ABOVE, 'tax_class_label': label}])
     assert result.iloc[0] == 'Multiple Single-Family'

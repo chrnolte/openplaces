@@ -73,7 +73,7 @@ _PEER_WORDS = {
     '_is_residential': 'use',
     '_size_band': 'lot size',
     '_coverage_band': 'coverage',
-    'use_group_combined': 'use group',
+    'tax_class_label': 'use group',
 }
 
 
@@ -1216,7 +1216,7 @@ def impute_land_value(
     parcel_area_column: str = 'area_ha',
     land_use_column: str = 'land_use_class',
     residential_classes: list[str] | None = None,
-    peer_group_column: str = 'use_group_combined',
+    peer_group_column: str = 'tax_class_label',
     footprint_ratio_threshold: float = 0.25,
     street_column: str = 'address_street',
     city_column: str = 'city',
@@ -1357,7 +1357,7 @@ def impute_land_value(
         residential subtypes, including ``'Condominium'``).
     peer_group_column : str, optional
         Cohort column for the footprint-area-share eligibility test (default
-        ``'use_group_combined'``).
+        ``'tax_class_label'``).
     footprint_ratio_threshold : float, optional
         A parcel is eligible on footprint-share grounds when its
         *footprint_area_column* exceeds this fraction of its peer group's

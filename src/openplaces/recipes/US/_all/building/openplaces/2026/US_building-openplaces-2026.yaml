@@ -60,11 +60,11 @@ occupancy:
   evidence_mode: vote
   evidence:
     - {column: occupancy_type_building_nsi, label: nsi}   # tiebreak order = NSI-first
-    - {column: group_footprint_fema, label: fema}  # FEMA building group
-    - {column: group_parcel, label: parcel}              # label used in the conflict summary
+    - {column: occupancy_group_footprint_fema, label: fema}  # FEMA building group
+    - {column: occupancy_group_tax, label: parcel}              # label used in the conflict summary
     # Overture-implied class has a 0.5 weight: fills missing values as a fallback
     # but serves only as a tiebreaker when higher-weight sources are present.
-    - {column: occupancy_type_dwelling_overture, label: overture, weight: 0.5}
+    - {column: occupancy_class_from_n_dwellings_overture, label: overture, weight: 0.5}
   columns:                                   # generic attribute -> this recipe's column
     improvement_value: improvement_value_parcel
     land_value: land_value_parcel
@@ -135,7 +135,7 @@ occupancy:
               column: occupancy_statement_parcel
               values: &site_built_residential [Single-Family, Multi-Family]
             - type: in_set
-              column: occupancy_type_nsi_class
+              column: occupancy_class_building_nsi
               values: *site_built_residential
       # A second context for the same rule, read off the outline itself:
       # where it shares a wall of at least 3 m with another outline, the
@@ -192,7 +192,7 @@ pipeline:
   - step: add_empty_columns
     columns:
       - occupancy_type_building_nsi
-      - group_building_nsi
+      - occupancy_group_building_nsi
       - structure_value_building_nsi
       - structure_value_full_building_nsi
       - construction_type_building_nsi
@@ -201,12 +201,12 @@ pipeline:
       - n_dwellings_nsi
       - n_buildings_nsi
       - year_built_block_median_building_nsi
-      - occupancy_type_dwelling_overture
+      - occupancy_class_from_n_dwellings_overture
       - n_dwellings_overture
       - occupancy_type_property_shovels
       - n_permits_per_building
       - n_permits_per_building_address
-      - use_group_combined_parcel
+      - tax_class_label_parcel
       - address_parcel
       - address
       - address_number
@@ -228,19 +228,19 @@ pipeline:
   - step: copy_from_curated_entity
     recipe_id: US_parcel-openplaces-2026
     columns:
-      use_group_combined: use_group_combined_parcel
+      tax_class_label: tax_class_label_parcel
       # The same label with the raw-code fallback withheld, which is what
       # the keyword ruleset below reads. Codes stay in the coalesced column
       # for cohort grouping; they must not reach a text rule.
-      use_group_combined_labeled: use_group_combined_labeled_parcel
-      group_parcel: group_parcel
+      tax_class_text: tax_class_text_parcel
+      occupancy_group_tax: occupancy_group_tax
       manufactured_home_community: manufactured_home_community
-      group_footprint_fema: group_footprint_fema
+      occupancy_group_footprint_fema: occupancy_group_footprint_fema
       land_use_class: land_use_class_parcel
       # 'rule' marks the parcel lane's own weighted vote, whose inputs include
       # assessor keywords and footprint morphology. Any other token marks a
-      # reconcile_land_use fill, voted purely from group_parcel /
-      # group_building_nsi / group_footprint_fema -- NSI and FEMA under a
+      # reconcile_land_use fill, voted purely from occupancy_group_tax /
+      # occupancy_group_building_nsi / occupancy_group_footprint_fema -- NSI and FEMA under a
       # second name. Only the rule route may carry weight downstream.
       land_use_class_source: land_use_class_source_parcel
       # Dwelling kinds the parcel's roll or building record lists
@@ -253,7 +253,7 @@ pipeline:
       n_residential_buildings: n_residential_buildings_parcel
       has_homestead_exemption: has_homestead_exemption_parcel
 
-  # The roll's structure description, read by the style_keyword_class
+  # The roll's structure description, read by the occupancy_class_style_keywords
   # indicator below. A separate step because only some rolls publish
   # one (building_style is mapped for a handful of NC counties), so
   # the column is allowed to be absent from a county's curated parcels
@@ -597,7 +597,7 @@ pipeline:
   # Vote a single-source occupancy class from Overture counts (>=2 is Multi-Family,
   # <=1 is Single-Family) to serve as a low-weight fallback or tiebreaker.
   - step: resolve_by_vote
-    target: occupancy_type_dwelling_overture
+    target: occupancy_class_from_n_dwellings_overture
     decisions:
       - class: Multi-Family
         source: overture
@@ -690,26 +690,26 @@ pipeline:
       # sharply between sources (parcel is the strongest evidence for
       # single-family and among the weakest for manufactured homes), and
       # pooling would average exactly that signal away.
-      - output: occupancy_type_nsi_class
+      - output: occupancy_class_building_nsi
         type: ruleset_class
         column: occupancy_type_building_nsi
         ruleset: occupancy-class-map.csv
-      - output: occupancy_type_fema_class
+      - output: occupancy_class_footprint_fema
         type: ruleset_class
-        column: group_footprint_fema
+        column: occupancy_group_footprint_fema
         ruleset: occupancy-class-map.csv
 
       # Reviewed-only: unreviewed ruleset rows (MODULAR, bare MH, COMMERCIAL,
       # RETAIL) stay out of the class decision, preserving the gate
       # override_occupancy_by_keywords's keyword override already applied.
-      - output: occupancy_keyword_class
+      - output: occupancy_class_tax_class_keywords
         type: ruleset_class
         # The crosswalked vocabulary only. Reading the coalesced column
         # here would let a county with no crosswalk match a land-use code
         # against English keyword patterns: measured across the region, 17
         # of 1,941 distinct codes hit a rule, including a multi-family code
         # matching Single-Family on a trailing '-SFR' across 9,221 parcels.
-        column: use_group_combined_labeled_parcel
+        column: tax_class_text_parcel
         ruleset: parcel-occupancy-keywords.csv
         reviewed_only: true
 
@@ -725,12 +725,12 @@ pipeline:
       # there, which the multi decision does not trust elsewhere (17%
       # Multi-Family outside Carteret), is right 84% of the time. See
       # plans/carteret-multi-family-called-single-family.md.
-      - output: style_keyword_class
+      - output: occupancy_class_style_keywords
         type: ruleset_class
         column: building_style_parcel
         ruleset: parcel-occupancy-keywords.csv
         reviewed_only: true
-        where_null: occupancy_keyword_class
+        where_null: occupancy_class_tax_class_keywords
 
       # The section count the assessor already stated, read out of the same
       # land-use string. parcel-occupancy-keywords.csv matches SINGLE WIDE,
@@ -753,12 +753,12 @@ pipeline:
       - output: section_keyword_class
         type: ruleset_class
         # The crosswalked vocabulary only, for the same reason as
-        # occupancy_keyword_class above: a raw land-use code must not
+        # occupancy_class_tax_class_keywords above: a raw land-use code must not
         # reach a text rule, and this ruleset's short codebook patterns
         # ((DW), D/W, S/W) are especially cheap to false-match. The
         # counties whose codebook wording these patterns encode all
         # publish that wording as text, so the labeled column carries it.
-        column: use_group_combined_labeled_parcel
+        column: tax_class_text_parcel
         ruleset: section-count-keywords.csv
         class_column: n_sections
         reviewed_only: true
@@ -774,7 +774,7 @@ pipeline:
       - output: habitable_size_ratio
         type: cohort_threshold
         value_column: area_m2
-        cohort_column: occupancy_type_nsi_class
+        cohort_column: occupancy_class_building_nsi
         cohort_value: Manufactured Home
         fraction: 0.5
         # The reference never drops below 25 m2. It binds only where
@@ -998,10 +998,10 @@ pipeline:
                 min: *multi_dwelling_min
               - type: any_of
                 indicators:
-                  - {type: equals, column: occupancy_type_nsi_class, value: Multi-Family}
-                  - {type: is_null, column: occupancy_type_nsi_class}
-                  - {type: equals, column: occupancy_keyword_class, value: Multi-Family}
-                  - {type: is_null, column: occupancy_keyword_class}
+                  - {type: equals, column: occupancy_class_building_nsi, value: Multi-Family}
+                  - {type: is_null, column: occupancy_class_building_nsi}
+                  - {type: equals, column: occupancy_class_tax_class_keywords, value: Multi-Family}
+                  - {type: is_null, column: occupancy_class_tax_class_keywords}
                   - {type: numeric_at_least, column: n_stories, min: 2}
                   - {type: is_null, column: n_stories}
               # A house the roll calls Single-Family, on land the roll
@@ -1047,7 +1047,7 @@ pipeline:
           # and 2.1-2.4% of multi-family moves in healthy TX counties,
           # all of them assessor-only claims with no corroboration.
           #
-          # The structure-description lane (style_keyword_class, speaking
+          # The structure-description lane (occupancy_class_style_keywords, speaking
           # only where the land use is silent) joins the land-use keyword
           # here as one assessor claim under the same guard.
           # Measured 2026-09-16 on US-NC-CAR: offline on the summer scholars survey, with
@@ -1063,10 +1063,10 @@ pipeline:
               - type: any_of
                 indicators:
                   - type: equals
-                    column: occupancy_keyword_class
+                    column: occupancy_class_tax_class_keywords
                     value: Multi-Family
                   - type: equals
-                    column: style_keyword_class
+                    column: occupancy_class_style_keywords
                     value: Multi-Family
               # The guard: the keyword counts on 2 or more stories, 2 or
               # more Overture addresses, NSI agreeing, or a count
@@ -1081,8 +1081,8 @@ pipeline:
                   - {type: numeric_at_least, column: n_dwellings_overture, min: 2}
                   - {type: numeric_at_least, column: n_stories, min: 2}
                   - {type: is_null, column: n_stories}
-                  - {type: equals, column: occupancy_type_nsi_class, value: Multi-Family}
-                  - {type: is_null, column: occupancy_type_nsi_class}
+                  - {type: equals, column: occupancy_class_building_nsi, value: Multi-Family}
+                  - {type: is_null, column: occupancy_class_building_nsi}
           # NSI and FEMA are near-copies of one another (97.5% identical
           # against permits, 95.8% at the CHEER points, and FEMA is right
           # only a third of the time where NSI is wrong), so their
@@ -1094,8 +1094,8 @@ pipeline:
           - type: any_of
             label: nsi_fema
             indicators:
-              - {type: equals, column: occupancy_type_nsi_class, value: Multi-Family}
-              - {type: equals, column: occupancy_type_fema_class, value: Multi-Family}
+              - {type: equals, column: occupancy_class_building_nsi, value: Multi-Family}
+              - {type: equals, column: occupancy_class_footprint_fema, value: Multi-Family}
           # NSI's unit-count claims split cleanly by specificity against
           # CHEER: the '2 units' duplex guess is 35% Multi-Family (noise),
           # while its 3-plus-unit claims are 80-86% right (evidence). A
@@ -1129,14 +1129,14 @@ pipeline:
           # multi decision above.
           - type: any_of
             indicators:
-              - {type: equals, column: occupancy_type_nsi_class, value: Manufactured Home}
-              - {type: equals, column: occupancy_type_fema_class, value: Manufactured Home}
-          - {type: equals, column: occupancy_keyword_class, value: Manufactured Home}
+              - {type: equals, column: occupancy_class_building_nsi, value: Manufactured Home}
+              - {type: equals, column: occupancy_class_footprint_fema, value: Manufactured Home}
+          - {type: equals, column: occupancy_class_tax_class_keywords, value: Manufactured Home}
           - {type: numeric_at_least, column: p_manufactured_home, min: 0.75}
           - type: any_of
             indicators:
-              - {type: equals, column: occupancy_type_fema_class, value: Single-Family}
-              - {type: equals, column: occupancy_type_nsi_class, value: Single-Family}
+              - {type: equals, column: occupancy_class_footprint_fema, value: Single-Family}
+              - {type: equals, column: occupancy_class_building_nsi, value: Single-Family}
 
   # Question 2. Each decision is gated by question 1's answer, so the three
   # classes partition cleanly instead of competing across populations.
@@ -1339,14 +1339,14 @@ pipeline:
               - {type: numeric_at_most, column: area_m2, max: &mh_band_area_max_m2 220}
               - type: any_of
                 indicators:
-                  - {type: equals, column: occupancy_type_nsi_class, value: Manufactured Home}
-                  - {type: equals, column: occupancy_type_fema_class, value: Manufactured Home}
-                  - {type: equals, column: occupancy_keyword_class, value: Manufactured Home}
+                  - {type: equals, column: occupancy_class_building_nsi, value: Manufactured Home}
+                  - {type: equals, column: occupancy_class_footprint_fema, value: Manufactured Home}
+                  - {type: equals, column: occupancy_class_tax_class_keywords, value: Manufactured Home}
           - {type: numeric_at_least, column: p_manufactured_home, min: 0.75,
              label: keyword_probability}
-          - {type: equals, column: occupancy_type_nsi_class,
+          - {type: equals, column: occupancy_class_building_nsi,
              value: Manufactured Home, label: nsi}
-          - {type: equals, column: occupancy_type_fema_class,
+          - {type: equals, column: occupancy_class_footprint_fema,
              value: Manufactured Home, label: fema}
           # Sufficient alone. This is redundancy insurance, not a scoring
           # change: it moves no rows today, and that was measured, not
@@ -1376,7 +1376,7 @@ pipeline:
           # Coverage, not precision, is its limit -- it speaks for 44% of
           # footprints.
           - type: equals
-            column: occupancy_keyword_class
+            column: occupancy_class_tax_class_keywords
             value: Manufactured Home
             weight: 2
             label: keyword
@@ -2051,8 +2051,8 @@ pipeline:
       - occupancy_type_property_shovels_source
       - n_permits_per_building
       - n_permits_per_building_address
-      - occupancy_type_dwelling_overture
-      - occupancy_type_dwelling_overture_source
+      - occupancy_class_from_n_dwellings_overture
+      - occupancy_class_from_n_dwellings_overture_source
       - occupancy_type_base
       - occupancy_type_prevote
       # The second occupancy pass's snapshot and parcel indicators:
@@ -2075,11 +2075,11 @@ pipeline:
       - long_axis_bearing
       - width_m
       - shared_wall_m
-      - occupancy_type_nsi_class
-      - occupancy_type_fema_class
-      - occupancy_keyword_class
-      - style_keyword_class
-      - group_parcel
+      - occupancy_class_building_nsi
+      - occupancy_class_footprint_fema
+      - occupancy_class_tax_class_keywords
+      - occupancy_class_style_keywords
+      - occupancy_group_tax
       - land_use_class_source_parcel
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
       # time (impute_postal_city); not needed once it has.

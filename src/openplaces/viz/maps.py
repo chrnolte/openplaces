@@ -554,7 +554,13 @@ def show_building(
 
             parcel_id = _present(_p_txt, 'parcel_id_admin3')
             txt_p = f'Parcel ID: {"" if parcel_id is None else parcel_id}\n'
-            for var in ['address', 'use_group', 'use_subgroup']:
+            for var in [
+                'address',
+                'tax_class_description',
+                'tax_class_group',
+                'tax_subclass_description',
+                'tax_subclass_group',
+            ]:
                 # `if _p_txt[var]` read a missing value as present: a
                 # NaN float is truthy, and .title() raised on a float.
                 text = _present(_p_txt, var)

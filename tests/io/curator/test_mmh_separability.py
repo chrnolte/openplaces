@@ -166,17 +166,20 @@ class TestAssessorTextMatching:
         f = pd.DataFrame(
             {
                 'census_block_id': ['b'] * 5,
-                'use_group': ['DOUBLE WIDE MOHO'] * 4 + ['RESIDENTIAL | SFR'],
+                'tax_class_description': ['DOUBLE WIDE MOHO'] * 4
+                + ['RESIDENTIAL | SFR'],
             }
         )
-        share = block_composition(f, ['use_group'], match_value='Manufactured Home')
+        share = block_composition(
+            f, ['tax_class_description'], match_value='Manufactured Home'
+        )
         assert (share.fillna(0) == 0).all()
 
     def test_a_pattern_finds_them(self):
         f = pd.DataFrame(
             {
                 'census_block_id': ['b'] * 5,
-                'use_group': [
+                'tax_class_description': [
                     'DOUBLE WIDE MOHO',
                     'MOBILE HOME',
                     'SINGLE WIDE',
@@ -186,7 +189,7 @@ class TestAssessorTextMatching:
             }
         )
         share = block_composition(
-            f, ['use_group'], match_pattern='MOBILE|MANUFACTURED|MOHO|WIDE'
+            f, ['tax_class_description'], match_pattern='MOBILE|MANUFACTURED|MOHO|WIDE'
         )
         # the site-built row sees all four manufactured neighbors
         assert share.iloc[4] == pytest.approx(1.0)

@@ -69,8 +69,8 @@ columns:
   year_built: YEARBUILT
   living_area_sqft: SQRFT
   land_area_ac: ACERAGE
-  use_group: LANDUSED
-  use_group_code: LANDUSEC
+  tax_class_description: LANDUSED
+  tax_class_code: LANDUSEC
   zoning_code: ZONE
   tax_neighborhood_code: NEIGHBORCO
   last_sale_price: SALEPRICE
@@ -85,8 +85,8 @@ transformations:
 
 columns_to_categorical:
   - owner_admin2_id_admin1
-  - use_group
-  - use_group_code
+  - tax_class_description
+  - tax_class_code
   - zoning_code
   - tax_neighborhood_code
 

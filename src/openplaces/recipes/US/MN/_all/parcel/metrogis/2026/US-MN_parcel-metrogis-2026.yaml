@@ -131,7 +131,7 @@ license: 'public domain (MN Government Data Practices Act, Minn. Stat. ch. 13); 
 #     improvement_value_exempt exist, but only for VALUE amounts, not a
 #     parcel-level exemption/homestead status flag).
 #   - USECLASS2/3/4, XUSECLASS1-4, MULTI_USES -- the registry has one
-#     use_group/use_subgroup pair, not a repeating list; these secondary
+#     tax_class_description/tax_subclass_description pair, not a repeating list; these secondary
 #     use/exempt-use slots are also sparsely populated everywhere
 #     (mostly 0-3%).
 #   - GARAGESQFT -- registry only has a boolean has_garage, not a
@@ -281,7 +281,7 @@ columns:
   improvement_value: EMV_BLDG
   total_value: EMV_TOTAL
   tax_year: TAX_YEAR
-  use_group: USECLASS1
+  tax_class_description: USECLASS1
   building_style: HOME_STYLE
   living_area_sqft: FIN_SQ_FT
   heating_type: HEATING
@@ -294,7 +294,7 @@ columns:
 
 columns_to_categorical:
   - city
-  - use_group
+  - tax_class_description
   - building_style
   - heating_type
   - address_street_type

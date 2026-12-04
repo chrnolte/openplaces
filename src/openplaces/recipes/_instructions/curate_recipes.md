@@ -61,7 +61,7 @@ Keyword tables (`*_land-use-keywords.csv`), class maps, id overrides — all sit
 beside the recipe. `src/openplaces` functions stay generic.
 
 **Adding a new source value can change classification.** The land-use keyword
-table matches on text; a county whose `use_group` was previously empty starts
+table matches on text; a county whose `tax_class_description` was previously empty starts
 voting the moment you map it. Check the new values against
 `US_parcel-openplaces-2026_land-use-keywords.csv` — `MAN-HOU` does not match
 `MANUFACTURED`, and `BUSINESS` does not match `COMMERCIAL`, so both would fall
@@ -74,7 +74,7 @@ is needed — which is another reason a mapped column must exist in the registry
 ## Downstream of curate
 
 Curated outputs are consumed by other curated outputs.
-`US_footprint-cheer-2026` pulls `use_group_combined`, `land_use_class` and
+`US_footprint-cheer-2026` pulls `tax_class_label`, `land_use_class` and
 `manufactured_home_community` from `US_parcel-openplaces-2026` through
 `copy_from_curated_entity`. **Re-curating parcels makes curated footprints stale**,
 so the parcel lane runs first and the footprint lane follows.

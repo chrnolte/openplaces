@@ -76,7 +76,7 @@ query: "ParcelRetirementStatus.isna()"
 
 columns:
   parcel_id_assessor: Parcel
-  use_group_code: Class Number
+  tax_class_code: Class Number
   land_value: AppraisedMarketLandValue
   improvement_value: AppraisedImprovementsValue
   address_number: Property Address Number
@@ -196,7 +196,7 @@ drop_columns:
   - water_private
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - topography
   - sewer_type
   - water_source

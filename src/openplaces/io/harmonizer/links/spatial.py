@@ -16,6 +16,11 @@ from openplaces.core.schema import (
     AdminId,
     SourceGeometryType,
 )
+from openplaces.core.tax_class import (
+    TAX_CLASS_PARTS,
+    TAX_SUBCLASS_PARTS,
+    coalesce_tax_class,
+)
 from openplaces.diagnostics import find_recipes
 from openplaces.geo.ids import (
     get_geo_ids,
@@ -454,16 +459,21 @@ def _prepare_reference(
         if numeric_col in ref.columns:
             ref[numeric_col] = pd.to_numeric(ref[numeric_col], errors='coerce')
 
-    # Build the combined group label for whichever land-use vocabulary the
-    # reference carries: parcels use use_group ("what it is used for"),
-    # buildings/footprints use purpose_group ("what it was built for").
-    for _base in ('use_group', 'purpose_group'):
-        if _base in ref.columns:
-            _sub = _base.replace('_group', '_subgroup')
-            _label = ref[_base].astype(str).fillna('n/a')
-            if _sub in ref.columns:
-                _label = _label + ' | ' + ref[_sub].astype(str).fillna('n/a')
-            ref[f'{_base}_combined'] = pd.Categorical(_label)
+    # Build the combined group label for whichever vocabulary the
+    # reference carries: parcels the assessor's class (its words, else a
+    # crosswalk's translation), buildings/footprints NSI's damage
+    # category.
+    for _parts, _sub_parts, _combined in (
+        (TAX_CLASS_PARTS, TAX_SUBCLASS_PARTS, 'tax_class_label'),
+        (('damage_category',), ('damage_subcategory',), 'damage_category_combined'),
+    ):
+        _base = coalesce_tax_class(ref, _parts)
+        if _base is not None:
+            _label = _base.astype(str).fillna('n/a')
+            _sub = coalesce_tax_class(ref, _sub_parts)
+            if _sub is not None:
+                _label = _label + ' | ' + _sub.astype(str).fillna('n/a')
+            ref[_combined] = pd.Categorical(_label)
     ref['has_duplicate_geometry'] = ref['geo_id'].duplicated(keep=False)
     if entity_type in ('footprint', 'building'):
         metric_unit, imperial_unit = 'm2', 'sqft'

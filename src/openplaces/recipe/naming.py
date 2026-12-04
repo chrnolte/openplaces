@@ -264,7 +264,7 @@ def attribute_of(column: str) -> str:
 
     1. a `_source` sidecar (`year_built_source`);
     2. a modifier in `COLUMN_MODIFIERS` (`improvement_value_per_area`,
-       `group_building_nsi_all`, `address_original`) or a sale-window
+       `occupancy_group_building_nsi_all`, `address_original`) or a sale-window
        form in `SALE_WINDOW_FORMS` (`year_built_max_after_sale`);
     3. a provenance suffix (`structure_value_building_nsi`,
        `year_built_source_footprint_ncdps`);

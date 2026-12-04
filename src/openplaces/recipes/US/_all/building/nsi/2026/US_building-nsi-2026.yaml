@@ -80,7 +80,7 @@ process_by:
 # Columns: `openplaces` variable name -> variable name in imported table
 columns:
   building_id_nsi: fd_id
-  purpose_group: st_damcat
+  damage_category: st_damcat
   occupancy_type: occtype
   n_stories: num_story
   gross_floor_area_sqft: sqft
@@ -140,7 +140,7 @@ transformations:
 
 # Columns to be cast to categorical (saves space)
 columns_to_categorical:
-  - purpose_group
+  - damage_category
   - occupancy_type
   - construction_type
   - foundation_type

@@ -95,7 +95,7 @@ process_by:
 columns:
   parcel_id_assessor: pin
   parcel_id_admin3: pin10
-  use_group_code: class
+  tax_class_code: class
   tax_neighborhood_code: nbhd_code
   postal_code: zip_code
   tax_year: year
@@ -107,7 +107,7 @@ transformations:
     output: tax_year
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
 
 # Built from the 10-digit PIN; see JOIN KEYS.

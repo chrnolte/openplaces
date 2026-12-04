@@ -151,7 +151,7 @@ def test_fills_write_and_a_cohort_statistic_decides():
         reconcile_land_use, {'columns': [{'column': 'group_a', 'label': 'a'}]}
     )
     assert land_use.decides == frozenset()
-    assert {'group_a', 'group_parcel', 'land_use_class'} <= land_use.reads
+    assert {'group_a', 'occupancy_group_tax', 'land_use_class'} <= land_use.reads
 
     cohort = resolve_step_columns(
         impute_from_group_statistic,

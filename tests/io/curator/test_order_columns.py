@@ -113,7 +113,7 @@ def test_bare_parcel_ids_lead_the_parcel_evidence_group():
             [
                 'parcel_id',
                 'parcel_id_local',
-                'use_group_combined_parcel',
+                'tax_class_label_parcel',
                 'roof_shape',
                 'geometry',
                 'improvement_value_parcel',
@@ -130,7 +130,7 @@ def test_bare_parcel_ids_lead_the_parcel_evidence_group():
         'parcel_id',
         'parcel_id_all',
         'parcel_id_local',
-        'use_group_combined_parcel',
+        'tax_class_label_parcel',
         'improvement_value_parcel',
         'geometry',
     ]

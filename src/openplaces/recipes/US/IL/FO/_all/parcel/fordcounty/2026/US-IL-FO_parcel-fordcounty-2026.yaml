@@ -47,7 +47,7 @@
 # LastSaleNetPrice (net consideration, as MyDec line 13), above zero on
 # 49.7%; LastSaleGrossPrice equals it on 98.9% and is not mapped.
 #
-# MAPPED. use_group_code from PropertyUseCode (the Illinois property
+# MAPPED. tax_class_code from PropertyUseCode (the Illinois property
 # class: 0040 residential 4,981, 0021 farmland 2,871, 0011 farm with
 # buildings 1,094, 0060 commercial 511, 0030 residential vacant 446,
 # 0090 exempt 311, 0080 industrial 269 and 8 rarer codes; blank on 85).
@@ -102,7 +102,7 @@ process_by:
 
 columns:
   parcel_id_assessor: ParcelNumber
-  use_group_code: PropertyUseCode
+  tax_class_code: PropertyUseCode
   tax_district: TaxCode
   land_area_ac: StatedGrossAcres
   address: SiteAddress
@@ -139,7 +139,7 @@ transformations:
     output: last_sale_date
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_district
 
 parcel_id_local:

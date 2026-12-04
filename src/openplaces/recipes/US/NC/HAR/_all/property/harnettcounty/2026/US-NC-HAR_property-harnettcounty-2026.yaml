@@ -63,7 +63,7 @@
 # values, sale fields (NC OneMap's Harnett parcels carry situs and
 # values); ImprovementType / UseCode (a two-digit improvement-type
 # vocabulary, e.g. 01 single family, 50 rural home site). NC OneMap's
-# Harnett use_group_code is a different, four-digit composite code, so
+# Harnett tax_class_code is a different, four-digit composite code, so
 # mapping these here would put two vocabularies in one parcel column;
 # add them once the parcel classifier has a Harnett crosswalk.
 # HeatedAreaAllBuildings (the county's parcel heated-area total) is

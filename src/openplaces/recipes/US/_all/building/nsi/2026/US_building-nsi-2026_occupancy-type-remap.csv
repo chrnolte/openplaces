@@ -1,4 +1,4 @@
-occupancy_type,group,n_dwellings,has_basement
+occupancy_type,occupancy_group,n_dwellings,has_basement
 "Single Family, 1 story, no basement",Single Family,1,FALSE
 "Single Family, 1 story, with basement",Single Family,1,TRUE
 "Single Family, 2 story, no basement",Single Family,1,FALSE

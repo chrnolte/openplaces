@@ -285,19 +285,19 @@ class TestGroupStatisticImputer:
     def test_a_cohort_statistic_is_marked_derived(self):
         df = pd.DataFrame(
             {
-                'use_group_combined': ['A', 'A', 'B'],
-                'group_building_nsi': ['RES1', 'RES1', None],
+                'tax_class_label': ['A', 'A', 'B'],
+                'occupancy_group_building_nsi': ['RES1', 'RES1', None],
             }
         )
         out = impute_from_group_statistic(
             _state(df),
-            group_column='use_group_combined',
-            value_column='group_building_nsi',
-            output='group_parcel',
+            group_column='tax_class_label',
+            value_column='occupancy_group_building_nsi',
+            output='occupancy_group_tax',
         ).curated
 
-        assert out.loc[0, 'group_parcel'] == 'RES1'
-        assert out.loc[0, 'group_parcel_source'] == 'imputed from group value'
-        assert is_imputed(out['group_parcel_source']).iloc[0]
+        assert out.loc[0, 'occupancy_group_tax'] == 'RES1'
+        assert out.loc[0, 'occupancy_group_tax_source'] == 'imputed from group value'
+        assert is_imputed(out['occupancy_group_tax_source']).iloc[0]
         # Row 2's cohort had nothing to learn from: no value, no token.
-        assert pd.isna(out.loc[2, 'group_parcel_source'])
+        assert pd.isna(out.loc[2, 'occupancy_group_tax_source'])

@@ -71,7 +71,7 @@
 # 278,876 rows, PIN 10 digits and distinct on every row; the live
 # layer had 278,972 (inventory), so the export lags by 96 rows.
 # parcel_id_local filled 100% on both tables, identical key sets.
-# Parcel table: use_group_code 99.5%, zoning_code and tax_district
+# Parcel table: tax_class_code 99.5%, zoning_code and tax_district
 # 99.99%, land_area_ac 95.4%.
 # 221,760 residential improvements; coverage on them: n_bedrooms
 # 67.0%; n_bathrooms 97.6%; n_half_bathrooms above 0 57.3%;
@@ -121,13 +121,13 @@ process_by:
 
 columns:
   parcel_id_assessor: PIN
-  use_group_code: land_use_code
+  tax_class_code: land_use_code
   zoning_code: ZONING
   tax_district: tax_code
   land_area_ac: lot_area_acres
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - zoning_code
   - tax_district
 
@@ -151,7 +151,7 @@ additional_layers:
       - half_bathroom_equivalent
     columns:
       parcel_id_assessor: PIN
-      use_group_code: land_use_code
+      tax_class_code: land_use_code
       tax_neighborhood_code: neighborhood
       address_number: situs_cmptaddr_number_legdat
       address_street_directional: situs_cmptaddr_direct_legdat
@@ -245,7 +245,7 @@ additional_layers:
         args: {value: "-"}
         output: condition
     columns_to_categorical:
-      - use_group_code
+      - tax_class_code
       - tax_neighborhood_code
       - city
       - postal_code

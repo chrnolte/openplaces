@@ -88,8 +88,8 @@
 #   subCode        1,126,929 (43.3%) -> subdivision_code
 #   subName        -> subdivision
 #   zoningCode       402,338 (15.5%) -> zoning_code
-#   landUseCde       363,204 (14.0%) -> use_group_code
-#   landUseDsc     1,841,669 (70.8%) -> use_group (values sampled in
+#   landUseCde       363,204 (14.0%) -> tax_class_code
+#   landUseDsc     1,841,669 (70.8%) -> tax_class_description (values sampled in
 #                  Hinsdale County read as genuine land-use text --
 #                  e.g. residential-improved vs. residential-land
 #                  vs. vacant vs. exempt categories -- not building
@@ -97,7 +97,7 @@
 #                  landUseCde statewide means many counties supply
 #                  the text label without the paired numeric code,
 #                  which is exactly what the harmonizer's
-#                  [use_group, use_group_code] coalesce order is
+#                  [tax_class_description, tax_class_code] coalesce order is
 #                  for)
 #   saleDate       1,414,188 (54.4%) -> last_sale_date (a plain
 #                  string field, "MM/DD/YYYY HH:MM:SS" -- NOT an Esri
@@ -252,8 +252,8 @@ columns:
   subdivision_code: subCode
   subdivision: subName
   zoning_code: zoningCode
-  use_group_code: landUseCde
-  use_group: landUseDsc
+  tax_class_code: landUseCde
+  tax_class_description: landUseDsc
   last_sale_date: saleDate
   last_sale_price: salePrice
   market_value: apprValTot

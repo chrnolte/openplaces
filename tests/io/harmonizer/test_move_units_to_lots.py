@@ -21,7 +21,7 @@ def _roll():
             'parcel_id_local': ['A1', 'A2', 'B1', 'CD', 'ZZ'],
             'land_value': [10.0, 10.0, 50.0, 400.0, 7.0],
             'improvement_value': [90.0, 80.0, 60.0, 1000.0, 0.0],
-            'use_group': ['Condo', 'Condo', 'SF', 'Farm', 'SF'],
+            'tax_class_description': ['Condo', 'Condo', 'SF', 'Farm', 'SF'],
         }
     )
 
@@ -64,7 +64,9 @@ def test_an_improvement_goes_whole_to_the_largest_lot():
     assert pd.isna(improvement['D'])
     assert out['improvement_value'].sum() == _roll()['improvement_value'].sum()
     # A column that is not additive is simply carried to both lots.
-    assert out.set_index('parcel_id_local').loc[['C', 'D'], 'use_group'].tolist() == [
+    assert out.set_index('parcel_id_local').loc[
+        ['C', 'D'], 'tax_class_description'
+    ].tolist() == [
         'Farm',
         'Farm',
     ]

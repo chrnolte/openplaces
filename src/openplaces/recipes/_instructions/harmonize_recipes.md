@@ -31,8 +31,8 @@ pipeline:
     sources:
       - auto_discover: true
         entity_type: parcel
-    keep_columns: [parcel_id_local, use_group, land_value, ...]
-    track_provenance: [use_group, land_value, ...]
+    keep_columns: [parcel_id_local, tax_class_description, land_value, ...]
+    track_provenance: [tax_class_description, land_value, ...]
 
   - step: link_by_id
     auto_discover: true
@@ -118,7 +118,7 @@ spine and the building spine. Derive the order from
 `RecipeDAG`, do not guess.
 
 **Evidence keeps its provenance suffix.** Point/building-level refs carry
-entity-level + source (`group_building_nsi`, `address_street_dwelling_overture`)
+entity-level + source (`occupancy_group_building_nsi`, `address_street_dwelling_overture`)
 because footprint/building/dwelling are easily confused; parcel refs carry the
 entity level only (`_parcel`). Relational counts use
 `n_{counted}s_per_{grouping}` (`n_parcels_per_footprint`).

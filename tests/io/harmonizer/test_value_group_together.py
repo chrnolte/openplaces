@@ -22,7 +22,13 @@ GROUP = {
     'values': ['land_value', 'improvement_value', 'total_value'],
     'year': 'tax_year',
 }
-COLUMNS = ['land_value', 'improvement_value', 'total_value', 'tax_year', 'use_group']
+COLUMNS = [
+    'land_value',
+    'improvement_value',
+    'total_value',
+    'tax_year',
+    'tax_class_description',
+]
 
 
 def _match(recipe_id, outdated=False):
@@ -47,7 +53,7 @@ def _refs():
                 'improvement_value': [900.0, 800.0, None],
                 'total_value': [1300.0, 1100.0, 1500.0],
                 'tax_year': [2025.0, 2025.0, 2025.0],
-                'use_group': ['Residential', 'Commercial', 'Residential'],
+                'tax_class_description': ['Residential', 'Commercial', 'Residential'],
             }
         ),
         COUNTY: pd.DataFrame(
@@ -57,7 +63,7 @@ def _refs():
                 'improvement_value': [None, None, 80.0],
                 'total_value': [1000.0, None, 150.0],
                 'tax_year': [2022.0, 2022.0, 2022.0],
-                'use_group': [None, None, 'Vacant'],
+                'tax_class_description': [None, None, 'Vacant'],
             }
         ),
     }
@@ -135,9 +141,9 @@ def test_the_other_layer_fills_the_whole_group_where_none_is_stated(monkeypatch,
 
 def test_other_columns_still_fill_cell_by_cell(monkeypatch):
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY)])
-    # The county states no use_group for c1, so the statewide label
+    # The county states no tax_class_description for c1, so the statewide label
     # fills it, beside the county's values.
-    assert spine.loc['c1', 'use_group'] == 'Residential'
+    assert spine.loc['c1', 'tax_class_description'] == 'Residential'
 
 
 def test_the_statewide_lot_keeps_its_own_group(monkeypatch):

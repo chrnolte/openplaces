@@ -77,7 +77,7 @@ def _lots():
         'footprint_area_m2_in_parcel': np.nan,
         'area_ha': 1.0,
         'land_use_class': 'Single-Family',
-        'use_group_combined': None,
+        'tax_class_label': None,
         'address_street': None,
         'city': None,
     }

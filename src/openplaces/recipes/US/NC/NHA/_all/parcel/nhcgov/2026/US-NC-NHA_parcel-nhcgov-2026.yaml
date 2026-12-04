@@ -28,8 +28,8 @@
 # the export: `parcel_id_local` reaches OneMap for 103,064 of 103,874
 # parcels (99.22%); the `parcel_id_alnum` and `parcel_id_alnum_pin`
 # fill-only passes add none (PID and OneMap's `parno` are different
-# id systems). OneMap then fills use_group on 98.27% of these
-# parcels, use_subgroup 97.95%, values, address and sale date 99.22%,
+# id systems). OneMap then fills tax_class_description on 98.27% of these
+# parcels, tax_subclass_description 97.95%, values, address and sale date 99.22%,
 # legal description 99.15%.
 #
 # Measured 2026-09-13 on US-NC-NHA: on the export (103,874 rows, 0 without geometry, 9

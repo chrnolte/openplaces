@@ -1,4 +1,4 @@
-use_group_code,use_group,use_subgroup
+tax_class_code,tax_class_group,tax_subclass_group
 000,residential,vacant
 001,residential,single family
 002,residential,mobile home

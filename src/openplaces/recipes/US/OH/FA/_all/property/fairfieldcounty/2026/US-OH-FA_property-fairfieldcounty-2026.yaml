@@ -93,7 +93,7 @@ csv_dtype: str
 
 columns:
   parcel_id_assessor: PARID
-  use_group_code: LUC
+  tax_class_code: LUC
   land_area_ac: ACRES
   land_value: APRLAND
   improvement_value: APRBLDG
@@ -241,7 +241,7 @@ drop_columns:
   - year_valid
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - condition
   - quality_grade
 

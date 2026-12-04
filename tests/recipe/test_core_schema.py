@@ -29,7 +29,7 @@ UNTAGGED_STAGE_ALLOWED = {
     'n_sales',
     'owner_name_january_1',
     'personal_property_value',
-    'purpose_subgroup',
+    'damage_subcategory',
 }
 
 #: Entity types whose ingest recipes are expected to reach the schema

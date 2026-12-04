@@ -19,7 +19,12 @@ pytestmark = pytest.mark.filterwarnings('ignore:link_by_id. parcels matched only
 GEOSPINE = 'US_parcel-geospine-2026'
 
 #: The columns a property layer brings to a lot (the geospine's list).
-PARCEL_LEVEL = ['land_value', 'improvement_value', 'n_dwellings', 'use_group']
+PARCEL_LEVEL = [
+    'land_value',
+    'improvement_value',
+    'n_dwellings',
+    'tax_class_description',
+]
 
 #: Attributes a property states about itself, which the parcel curate
 #: reduces from the property spine with its own rule.
@@ -67,7 +72,7 @@ def _run(monkeypatch, **kwargs):
                 'land_value': [10.0, 20.0, 30.0],
                 'improvement_value': [100.0, 200.0, 300.0],
                 'n_dwellings': [1.0, 1.0, 1.0],
-                'use_group': ['residential'] * 3,
+                'tax_class_description': ['residential'] * 3,
             }
         ),
     }
@@ -121,7 +126,7 @@ def test_parcel_level_columns_still_arrive_from_the_layer(monkeypatch):
     assert spine.loc['p2', 'improvement_value'] == 600.0
     assert spine.loc['p2', 'n_dwellings'] == 3.0
     # join_nonnull: every unit's label, joined.
-    assert set(spine.loc['p2', 'use_group'].split(' + ')) == {'residential'}
+    assert set(spine.loc['p2', 'tax_class_description'].split(' + ')) == {'residential'}
 
 
 def test_without_layer_columns_the_layer_takes_the_registry_default(monkeypatch):

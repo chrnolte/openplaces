@@ -222,8 +222,8 @@ that county, and no code learns any geography.
 transformations:
   - type: unary                    # this county's field is not a land use
     operation: set_null
-    input: use_subgroup
-    output: use_subgroup
+    input: tax_subclass_description
+    output: tax_subclass_description
     admin_ids: [US-NC-HAR]
 ```
 

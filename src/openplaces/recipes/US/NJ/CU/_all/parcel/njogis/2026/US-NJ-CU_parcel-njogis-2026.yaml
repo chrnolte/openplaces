@@ -103,7 +103,7 @@ scraper_options:
 
 columns:
   parcel_id_assessor: PAMS_PIN
-  use_group_code: PROP_CLASS
+  tax_class_code: PROP_CLASS
   address: PROP_LOC
   city: MUN_NAME
   land_value: LAND_VAL
@@ -117,7 +117,7 @@ columns:
   last_sale_qualification_code: SALES_CODE
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - city
 
 transformations:

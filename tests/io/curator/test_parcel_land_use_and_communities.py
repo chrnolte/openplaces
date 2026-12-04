@@ -51,12 +51,12 @@ _LAND_USE_RULES = [
         'indicators': [
             {
                 'type': 'keyword',
-                'column': 'use_group_combined',
+                'column': 'tax_class_label',
                 'pattern': 'MOBILE|MANUFACTURED',
             },
             {
                 'type': 'in_set',
-                'column': 'group_parcel',
+                'column': 'occupancy_group_tax',
                 'values': ['Manufactured Home'],
             },
             {
@@ -72,10 +72,14 @@ _LAND_USE_RULES = [
         'indicators': [
             {
                 'type': 'keyword',
-                'column': 'use_group_combined',
+                'column': 'tax_class_label',
                 'pattern': 'RV|CAMPGROUND|RECREATION',
             },
-            {'type': 'in_set', 'column': 'group_parcel', 'values': ['Recreation']},
+            {
+                'type': 'in_set',
+                'column': 'occupancy_group_tax',
+                'values': ['Recreation'],
+            },
         ],
     },
 ]
@@ -84,12 +88,12 @@ _LAND_USE_RULES = [
 def test_classify_parcel_land_use_separates_mh_park_from_rv_park():
     df = pd.DataFrame(
         {
-            'use_group_combined': [
+            'tax_class_label': [
                 'MOBILE HOME PARK',
                 'RV CAMPGROUND',
                 'SINGLE FAMILY',
             ],
-            'group_parcel': ['Manufactured Home', 'Recreation', 'Single-Family'],
+            'occupancy_group_tax': ['Manufactured Home', 'Recreation', 'Single-Family'],
             'n_small_elongated_buildings_per_parcel': [8, 1, 0],
         }
     )
@@ -118,7 +122,7 @@ def test_link_curated_entity_joins_by_parcel_id(monkeypatch):
     parcels = pd.DataFrame(
         {
             'parcel_id': ['a', 'b'],
-            'use_group_combined': ['MOBILE', 'SFR'],
+            'tax_class_label': ['MOBILE', 'SFR'],
             'manufactured_home_community': [True, False],
         }
     )
@@ -130,12 +134,12 @@ def test_link_curated_entity_joins_by_parcel_id(monkeypatch):
         _state(footprints),
         recipe_id='US_parcel-openplaces-2026',
         columns={
-            'use_group_combined': 'use_group_combined_parcel',
+            'tax_class_label': 'tax_class_label_parcel',
             'manufactured_home_community': 'manufactured_home_community',
         },
     ).curated
 
-    assert out['use_group_combined_parcel'].tolist() == ['MOBILE', 'SFR', 'MOBILE']
+    assert out['tax_class_label_parcel'].tolist() == ['MOBILE', 'SFR', 'MOBILE']
     assert out['manufactured_home_community'].tolist() == [True, False, True]
 
 

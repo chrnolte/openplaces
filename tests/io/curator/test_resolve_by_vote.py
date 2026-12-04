@@ -28,11 +28,15 @@ MANUFACTURED_HOME_DECISION = {
         },
         {
             'type': 'keyword',
-            'column': 'use_group_combined_parcel',
+            'column': 'tax_class_label_parcel',
             'pattern': 'MOBILE|MANUFACTURED|SINGLE WIDE|DOUBLE WIDE',
             'regex': True,
         },
-        {'type': 'equals', 'column': 'group_parcel', 'value': 'Manufactured Home'},
+        {
+            'type': 'equals',
+            'column': 'occupancy_group_tax',
+            'value': 'Manufactured Home',
+        },
     ],
 }
 
@@ -61,8 +65,8 @@ def _frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
             'occupancy_type': ['Single-Family'],
-            'use_group_combined_parcel': ['RESIDENTIAL'],
-            'group_parcel': ['Single Family'],
+            'tax_class_label_parcel': ['RESIDENTIAL'],
+            'occupancy_group_tax': ['Single Family'],
             'improvement_value_parcel': [100000.0],
             'land_value_parcel': [50000.0],
             'n_dwellings': [1.0],
@@ -85,7 +89,7 @@ def test_low_value_plus_keyword_beats_dwellings():
     out = _vote(
         _frame(
             improvement_value_parcel=[0.0],
-            use_group_combined_parcel=['MOBILE HOME PARK'],
+            tax_class_label_parcel=['MOBILE HOME PARK'],
             n_dwellings=[3.0],
         )
     )
@@ -94,13 +98,13 @@ def test_low_value_plus_keyword_beats_dwellings():
 
 
 def test_low_value_plus_nsi_group_tendency_beats_dwellings():
-    # Low value + NSI-mode group_parcel == Manufactured Home = 2 votes; the
+    # Low value + NSI-mode occupancy_group_tax == Manufactured Home = 2 votes; the
     # manufactured-home keyword is absent. Still beats the lone n_dwellings vote.
     out = _vote(
         _frame(
             improvement_value_parcel=[500.0],  # 500/50500 = 0.0099 < 0.025
-            group_parcel=['Manufactured Home'],
-            use_group_combined_parcel=['RESIDENTIAL'],
+            occupancy_group_tax=['Manufactured Home'],
+            tax_class_label_parcel=['RESIDENTIAL'],
             n_dwellings=[4.0],
         )
     )
@@ -113,8 +117,8 @@ def test_genuine_multifamily_resolves_to_multifamily():
     out = _vote(
         _frame(
             improvement_value_parcel=[300000.0],
-            use_group_combined_parcel=['APARTMENTS'],
-            group_parcel=['Multi Family'],
+            tax_class_label_parcel=['APARTMENTS'],
+            occupancy_group_tax=['Multi Family'],
             n_dwellings=[4.0],
         )
     )
@@ -130,8 +134,8 @@ def test_single_manufactured_home_indicator_does_not_reach_min_score():
     out = _vote(
         _frame(
             improvement_value_parcel=[100000.0],
-            use_group_combined_parcel=['MOBILE HOME'],
-            group_parcel=['Single Family'],
+            tax_class_label_parcel=['MOBILE HOME'],
+            occupancy_group_tax=['Single Family'],
             n_dwellings=[1.0],
         )
     )
@@ -157,14 +161,16 @@ def test_tie_broken_by_recipe_order():
         {
             'class': 'Second',
             'min_score': 1,
-            'indicators': [{'type': 'equals', 'column': 'group_parcel', 'value': 'X'}],
+            'indicators': [
+                {'type': 'equals', 'column': 'occupancy_group_tax', 'value': 'X'}
+            ],
         },
     ]
     df = pd.DataFrame(
         {
             'occupancy_type': ['Base'],
             'n_dwellings': [3.0],
-            'group_parcel': ['X'],
+            'occupancy_group_tax': ['X'],
         }
     )
     out = resolve_by_vote(
@@ -196,7 +202,7 @@ def test_require_blocks_decision_even_when_score_is_reached():
     df = _frame(
         occupancy_type=['Secondary'],
         improvement_value_parcel=[0.0],
-        use_group_combined_parcel=['MOBILE HOME PARK'],
+        tax_class_label_parcel=['MOBILE HOME PARK'],
         area_m2=[5.0],
     )
     out = resolve_by_vote(
@@ -216,7 +222,7 @@ def test_require_allows_decision_once_size_threshold_is_met():
     df = _frame(
         occupancy_type=['Secondary'],
         improvement_value_parcel=[0.0],
-        use_group_combined_parcel=['MOBILE HOME PARK'],
+        tax_class_label_parcel=['MOBILE HOME PARK'],
         area_m2=[25.0],
     )
     out = resolve_by_vote(

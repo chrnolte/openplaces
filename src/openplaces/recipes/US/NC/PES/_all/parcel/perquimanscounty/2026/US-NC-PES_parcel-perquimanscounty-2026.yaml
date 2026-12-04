@@ -46,7 +46,7 @@ scraper_options:
 # 12.8% populated, every non-blank value parses as a number from $100 to
 # $2,992,500 with a median of $38,400, it correlates 0.850 with TAX_VAL, and
 # its median ratio to TAX_VAL is 0.31. It was previously mapped to
-# `use_group_code`, which fed dollar amounts into the land-use lane; the
+# `tax_class_code`, which fed dollar amounts into the land-use lane; the
 # apparent 98.7% coverage that made it look real was whitespace. It is
 # mapped to current_use_value, the land's value under a present-use
 # program. Measured 2026-11-19 on US-NC-PES: 1,931 rows carry it, as

@@ -35,7 +35,7 @@ def _reference(lots):
         {
             'parcel_id_local': [k for k, _, _ in rows],
             'improvement_value': [v for _, v, _ in rows],
-            'use_group': ['RES'] * len(rows),
+            'tax_class_description': ['RES'] * len(rows),
             'geometry': [
                 box(i * SIDE, 0, (i + 1) * SIDE, SIDE) for i in range(len(rows))
             ],

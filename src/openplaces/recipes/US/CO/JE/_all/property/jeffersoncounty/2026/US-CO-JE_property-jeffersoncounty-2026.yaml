@@ -47,7 +47,7 @@
 # - STTTYPCNS joins construction and quality ('FR - Frame-Average'):
 #   the text before the last hyphen is construction_description, the
 #   text after it quality_grade.
-# - tax_neighborhood_code: NHDNBR (142 codes). use_group_code: TAXCLS,
+# - tax_neighborhood_code: NHDNBR (142 codes). tax_class_code: TAXCLS,
 #   the first of up to six tax classes.
 # Left unmapped: STTSTRC (structure type, e.g. 'Single Family',
 # 'Townhomes', no registry row apart from building_style), STTNBRBLDG
@@ -65,7 +65,7 @@
 # basement_area_sqft 68.6%, has_basement 68.5%, has_garage and
 # garage_type 82.2%, has_carport 3.3%, building_style 99.9%,
 # construction_description and quality_grade 99.9%,
-# tax_neighborhood_code 100% (106 codes), use_group_code 100%,
+# tax_neighborhood_code 100% (106 codes), tax_class_code 100%,
 # n_stories 0.9%, n_dwellings 0.7%.
 #
 # TERMS. The item page states: "This work is licensed under a
@@ -102,7 +102,7 @@ csv_dtype: str
 columns:
   property_id_assessor: SCH
   parcel_id_assessor: PIN
-  use_group_code: TAXCLS
+  tax_class_code: TAXCLS
   tax_neighborhood_code: NHDNBR
   building_style: STTTYPUSE
   garage_type: STTGARTYP
@@ -226,7 +226,7 @@ transformations:
     output: quality_grade
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
   - tax_neighborhood_code
   - building_style
   - garage_type

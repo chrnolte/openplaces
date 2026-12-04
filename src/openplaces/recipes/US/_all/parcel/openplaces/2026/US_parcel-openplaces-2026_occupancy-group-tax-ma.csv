@@ -1,18 +1,18 @@
 # Massachusetts property type classification codes -> occupancy group
-# (group_parcel), written from the code definitions, never from the
+# (occupancy_group_tax), written from the code definitions, never from the
 # groups that co-occur with a code in the data. Read by
 # translate_descriptions in the US-MA patch of US_parcel-openplaces-2026,
 # which replaces the cohort fill (impute_from_group_statistic) there.
 # Patterns match the first three characters of the town's use code
 # (4-digit and lettered codes such as 1124 or 970C carry a local suffix).
-# A code with no row, or a row with an empty group, leaves group_parcel
+# A code with no row, or a row with an empty group, leaves occupancy_group_tax
 # empty: ownership-only codes (900-939) say nothing about the building.
 # Definitions: MA DOR, Property Type Classification Codes, Bureau of
 # Local Assessment, revised March 2014 (state archive copy), for 1xx and
 # 9xx; and the 2019 codes as transcribed in EPA CII General Permit
 # Appendix H for 3xx and 4xx.
-# Boston uses its own list: US_parcel-openplaces-2026_group-parcel-ma-bos.
-pattern,match_type,group_parcel,reviewed,definition
+# Boston uses its own list: US_parcel-openplaces-2026_occupancy-group-tax-ma-bos.
+pattern,match_type,occupancy_group_tax,reviewed,definition
 ^013,regex,Multi Family,true,"Multiple use, primarily residential"
 ^031,regex,Retail,true,"Multiple use, primarily commercial"
 ^037,regex,Retail,true,"Multiple use, primarily commercial, part Chapter 61A"

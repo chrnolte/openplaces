@@ -122,7 +122,7 @@ columns:
   land_value: LAND_VAL
   other_value: OTHER_VAL
   total_value: TOTAL_VAL
-  use_group_code: USE_CODE
+  tax_class_code: USE_CODE
   year_built: YEAR_BUILT
   gross_floor_area_sqft: BLD_AREA
   living_area_sqft: RES_AREA
@@ -135,7 +135,7 @@ columns:
 # mapped columns: identical in all of them, they say the same thing.
 drop_duplicates: [property_id_assessor, parcel_id_admin2,
                   tax_year, improvement_value, land_value, other_value,
-                  total_value, use_group_code, year_built,
+                  total_value, tax_class_code, year_built,
                   gross_floor_area_sqft, living_area_sqft, n_dwellings,
                   admin3_id_source]
 
@@ -144,7 +144,7 @@ drop_duplicates: [property_id_assessor, parcel_id_admin2,
 partition_id_column: source_release
 
 columns_to_categorical:
-  - use_group_code
+  - tax_class_code
 
 save_to:
   admin_level: 3

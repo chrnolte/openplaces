@@ -73,7 +73,7 @@ _CARRY = (
     'property_id_assessor',
     'address',
     'city',
-    'use_group_code',
+    'tax_class_code',
 )
 
 # A numeric date above this magnitude is epoch milliseconds (1e11 ms is

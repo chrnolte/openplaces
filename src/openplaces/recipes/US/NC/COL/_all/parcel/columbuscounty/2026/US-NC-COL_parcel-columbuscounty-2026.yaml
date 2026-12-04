@@ -98,8 +98,8 @@ columns:
   owner_address: addr1
   owner_address_2: addr2
   owner_postal_code: zip
-  use_group: land_class
-  use_subgroup: bldg_type
+  tax_class_description: land_class
+  tax_subclass_description: bldg_type
   year_built: yrblt
   living_area_sqft: sqft
   last_sale_price: saleamt
@@ -107,8 +107,8 @@ columns:
   total_value: taxvalue
 
 columns_to_categorical:
-  - use_group
-  - use_subgroup
+  - tax_class_description
+  - tax_subclass_description
 
 parcel_id_local:
   source: parcel_id_assessor

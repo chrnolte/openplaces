@@ -56,7 +56,7 @@ csv_dtype: str
 columns:
   parcel_id_assessor: property_id
   tax_district: py_tax_code
-  use_group_code: py_use_code
+  tax_class_code: py_use_code
   deed_reference: document_number
   land_value_exempt: exeland
   improvement_value_exempt: exebuild

@@ -23,6 +23,7 @@ from openplaces.io.harmonizer.links._shared import (
     _LINK_METADATA_KEY,
 )
 from openplaces.io.harmonizer.written import note_written
+from openplaces.io.tables import rename_stored
 from openplaces.recipe import (
     get_output_path,
     get_recipe_by_id,
@@ -275,7 +276,7 @@ def _load_link_sidecar(
                 '  Link (overlay): sidecar fingerprint mismatch; recomputing overlay.'
             )
         return None
-    overlay = pd.read_parquet(sidecar_path)
+    overlay = rename_stored(pd.read_parquet(sidecar_path))
     overlay = overlay.set_index([spine_id_col, 'parcel_id'])
     overlay = overlay.drop(columns=['link', 'link_chain'], errors='ignore')
     if verbose:
@@ -390,7 +391,7 @@ def _load_point_link_sidecar(sidecar_path, fingerprint: dict, verbose: bool = Fa
         if verbose:
             print('  Link (point): sidecar fingerprint mismatch; recomputing links.')
         return None
-    linked = pd.read_parquet(sidecar_path)
+    linked = rename_stored(pd.read_parquet(sidecar_path))
     index_name = metadata.get(_LINK_INDEX_KEY) or 'index'
     if index_name in linked.columns:
         linked = linked.set_index(index_name)
