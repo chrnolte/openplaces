@@ -19,6 +19,25 @@ the command line (`__main__.py`).
 `cfg` (singleton `OpenPlacesConfig`) holds directory paths (`data_root`, `dir_core`,
 `dir_external`, `dir_heap`, etc.), CRS, and the installation's `identity`.
 
+## Per-installation choices about what a build makes
+
+Two choices belong to the person running a build and live only in their
+own config, never in a recipe, because a committed recipe would make them
+for everyone who runs it:
+
+- `privacy.keep_personal_columns` (`--keep-personal-columns true`): curate
+  keeps owner, grantor and grantee columns. Deliveries withhold them
+  either way.
+- `optional_geographies` (`--optional-geographies land_value_region_id`):
+  the output columns of `link_geographic_ids` links a recipe marks
+  `optional: true` that this installation assigns (ruling M41,
+  2026-12-03). Unlisted, the link is skipped and the DAG does not build
+  its reference layer. The names must be registered attributes; passing
+  no names switches every optional link off. Deliveries withhold
+  `land_value_region_id` either way. A test switches it with
+  `monkeypatch.setattr(config, 'get_optional_geographies', ...)`; a
+  whole run can point `OPENPLACES_CONFIG` at another config file.
+
 ## Talking to other people's servers
 
 Two rules govern every outbound request, both of them about openplaces not

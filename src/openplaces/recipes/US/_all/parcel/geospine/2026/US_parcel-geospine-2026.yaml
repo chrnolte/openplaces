@@ -147,6 +147,21 @@ pipeline:
       - recipe_id: US_tile-census-2025_zcta5
         output_column: zcta5_id
         id_column: zcta5_geoid
+      # PLACES lab land-value regions (ruling M41, 2026-12-03): assigned
+      # here like the census areas, but optional, since not everyone
+      # needs them. Runs, and the workflow builds the region layer, only
+      # where the person running the build listed the column in their
+      # own config (python -m openplaces.config --optional-geographies
+      # land_value_region_id); otherwise the column is absent. The id
+      # selects a valuation model's training rows and is never an input
+      # of the hub's own models (design limit L31). Every bundle
+      # withholds it (io/delivery UNRELEASED_COLUMNS) until the
+      # regions' licence is chosen. Sales reach their region through
+      # the transaction-parcel link table, so transactions carry none.
+      - recipe_id: US_land-regions-placeslab-fmvc0003
+        output_column: land_value_region_id
+        id_column: land_value_region_id
+        optional: true
 
   # Link discovered assessor tables to the spine, aggregating stacked
   # condominium/unit records (a bundled additional_layers property table,

@@ -138,6 +138,7 @@ Anything with a threshold, a priority order or a vote belongs in curate.
 | `link_to_reference` | spatial join to a reference dataset (points, overlay) |
 | `add_source_evidence` | add each linked source's suffixed evidence columns |
 | `derive_geometry_attributes` | centroid lat/long and area, computed once |
+| `link_geographic_ids` | id of the containing polygon (admin unit, census area, region) |
 | `rename_columns` | preserve a raw value before a later step overwrites it |
 | `summarize_footprint_morphology` | per-parcel footprint shape counts |
 | `filter_entities` | subset rows |
@@ -153,6 +154,12 @@ roll wrote a value, a record with no current value takes its own
 empties a coarser source's values on parcels a covering roll does not carry
 (`io/harmonizer/links/roll_values.py`). A county roll takes part by mapping
 its prior-year columns in its ingest recipe, not by a rule of its own.
+
+A `link_geographic_ids` link not everyone needs is marked `optional:
+true`: it runs only where the person running the build lists its
+`output_column` under `optional_geographies` in their own config (`python
+-m openplaces.config --optional-geographies <column>`). A recipe can mark
+a link optional, never switch it on.
 
 ## After changing one
 

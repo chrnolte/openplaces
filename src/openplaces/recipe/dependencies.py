@@ -73,6 +73,53 @@ _MULTI_DISCOVER_STEPS = ('resolve_spine', 'link_by_id', 'union_spine_sources')
 _SPINE_BUILDING_STEPS = ('resolve_spine', 'union_spine_sources')
 
 
+def is_switched_on(entry: dict) -> bool:
+    """Whether a recipe entry runs on this installation.
+
+    An entry marked `optional: true` (a `link_geographic_ids` link not
+    everyone needs, ruling M41) runs only where the person running the
+    build listed its `output_column` in their own config (`python -m
+    openplaces.config --optional-geographies <column>`). Every other
+    entry runs. The asymmetry is deliberate: a recipe may mark an entry
+    optional, and no recipe key can switch one on for the user, since
+    that would make every installation build the reference it reads.
+
+    Parameters
+    ----------
+    entry : dict
+        One recipe entry, such as an item of a step's `links`.
+
+    Returns
+    -------
+    bool
+        False for an optional entry whose column is not switched on.
+
+    Raises
+    ------
+    ValueError
+        When `optional` is not a boolean, or an optional entry names no
+        `output_column`.
+    """
+    optional = entry.get('optional', False)
+    if not isinstance(optional, bool):
+        raise ValueError(
+            f'optional must be true or false, not {optional!r} '
+            f'(output_column={entry.get("output_column")!r}).'
+        )
+    if not optional:
+        return True
+    column = entry.get('output_column')
+    if not column:
+        raise ValueError(
+            'An entry marked optional names the output_column the user '
+            'switches it on by; this one names none.'
+        )
+    # Looked up at call time so a test can patch it on the package.
+    from openplaces import config
+
+    return str(column) in config.get_optional_geographies()
+
+
 @cache
 def _scan_ingest_recipe_ids(entity_type: str) -> tuple[dict, ...]:
     """List ingest recipes of an entity type, most specific and newest first.
@@ -151,7 +198,10 @@ def get_recipe_dependencies(
       ...); keys under a '\*crosswalk' block and 'remap_id' are excluded
       (value crosswalks, not data dependencies) -- unless the block names
       an 'admin_recipe_id', which reads that recipe's output to assign
-      admin units and so is a real dependency
+      admin units and so is a real dependency; a step with
+      'enabled: false', and an entry marked 'optional: true' whose
+      column the user did not switch on (:func:`is_switched_on`), add
+      no edge
     - pipeline steps or source entries with 'auto_discover' or a bare
       'entity_type', resolved per admin unit the same way the pipeline
       resolves them at run time
@@ -257,6 +307,11 @@ def get_recipe_dependencies(
                 if node.get('enabled') is False:
                     return
                 context = step_name
+            # An optional entry the user did not switch on reads
+            # nothing either, so the workflow does not build its
+            # reference layer (ruling M41).
+            if 'optional' in node and not is_switched_on(node):
+                return
             for key, value in node.items():
                 if (
                     isinstance(key, str)
