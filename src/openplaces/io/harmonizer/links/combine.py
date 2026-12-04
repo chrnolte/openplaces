@@ -157,7 +157,8 @@ def _write_prioritized(
     provenance_token : str, optional
         When given, also updates the ``{name}_source`` categorical sidecar
         (via :func:`openplaces.io.harmonizer._record_source`) for exactly
-        the cells this call wrote. On a gap fill that is every cell that
+        the cells this call wrote, and creates the sidecar only when
+        it labels at least one cell. On a gap fill that is every cell that
         was empty and now holds a value. On a majority-coverage overwrite
         it is every cell *new_vals* holds a value for, including cells
         whose value it replaced with an equal one. A cell *new_vals*
@@ -173,7 +174,22 @@ def _write_prioritized(
     )
 
     def _mark(mask) -> None:
-        """Record provenance, per row where the caller supplied it."""
+        """Record provenance, per row where the caller supplied it.
+
+        A sidecar is created only by a call that labels at least one
+        cell. A column the join wrote nothing into (a key such as
+        admin3_id, which every supplement read carries and the spine
+        already holds) gets no `_source` column, rather than one that
+        names no source on any row.
+        """
+        side = f'{name}{_PROVENANCE_SUFFIX}'
+        if side not in spine.columns:
+            labeled = pd.Series(mask, index=spine.index).fillna(False).astype(bool)
+            if isinstance(provenance_token, pd.Series):
+                tokens = pd.Series(provenance_token, index=spine.index)
+                labeled &= tokens.notna()
+            if not labeled.any():
+                return
         if isinstance(provenance_token, pd.Series):
             _record_sources(spine, name, provenance_token, mask)
         else:
