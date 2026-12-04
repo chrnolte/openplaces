@@ -39,9 +39,13 @@ repository.
   leave in a delivery.** Owner, grantor and grantee attributes
   (`core.attribute_registry.is_personal_attribute`, the one definition) are
   ingested. Its only exceptions are the exact names in
-  `NON_PERSONAL_OWNER_ATTRIBUTES` (`owner_type`, `owner_public_code`),
-  which hold a category and never a name (ruling M26, 2026-11-28); never
-  add one by pattern, and never one that can hold a name or an address.
+  `NON_PERSONAL_OWNER_ATTRIBUTES` (`owner_type`, `owner_public_code`,
+  which hold a category and never a name, ruling M26, 2026-11-28; and
+  their provenance labels `owner_type_source`, `owner_public_code_source`,
+  ruling M39, 2026-11-30); never add one by pattern, and never one that
+  can hold a name or an address. A column is personal where its own
+  name or the attribute it resolves to is
+  (`openplaces.recipe.is_personal_column`, which every guard reads).
   Every curate recipe runs `drop_personal_columns`, which drops them
   unless the person running it set `python -m openplaces.config
   --keep-personal-columns true` in their own config; no recipe key can

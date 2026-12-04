@@ -255,20 +255,25 @@ def test_a_delivery_never_carries_personal_columns():
 def test_an_owner_category_is_no_personal_column():
     # Ruling M26 (2026-11-28): owner_type holds a category, never a
     # name, so a delivery may carry it; owner names still never ship.
+    # Ruling M39 (2026-11-30): the two categories' provenance labels
+    # pass by their exact names; any other companion is personal.
     import pytest
 
     from openplaces.io import delivery
 
-    for column in (
+    passing = (
         'owner_type',
-        'owner_type_source',
-        'owner_type_parcel',
         'owner_public_code',
+        'owner_type_source',
+        'owner_public_code_source',
         'buyer_type',
         'seller_type_source',
-    ):
+    )
+    for column in passing:
         assert not delivery._is_personal_column(column), column
-    delivery._refuse_personal_columns(['price', 'owner_type', 'buyer_type'])
+    for column in ('owner_type_parcel', 'owner_name_source', 'owner_type_all'):
+        assert delivery._is_personal_column(column), column
+    delivery._refuse_personal_columns(['price', *passing])
     for personal in ('owner_name', 'owner_name_parcel', 'grantee', 'owner_types'):
         with pytest.raises(delivery.PersonalColumnError):
             delivery._refuse_personal_columns(['owner_type', personal])
@@ -282,11 +287,14 @@ def test_without_personal_columns_the_owner_category_stays(monkeypatch):
             'owner_name': ['Fabricated Owner'],
             'owner_type': ['other'],
             'owner_type_source': ['name_without_rule'],
+            'owner_type_parcel': ['other'],
             'grantee': ['Fabricated Buyer'],
             'buyer_type': ['other'],
         }
     )
     out = _drop_both(df)
+    # The label stays by its exact name (ruling M39); a suffixed form
+    # of the category is personal.
     assert list(out.columns) == [
         'price',
         'owner_type',

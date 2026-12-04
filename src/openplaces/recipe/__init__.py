@@ -72,6 +72,7 @@ from openplaces.recipe.naming import (  # noqa: F401
     find_admin_recipe_id,
     find_recipe_id,
     is_known_column,
+    is_personal_column,
     iter_entity_source_versions,
     iter_entity_sources,
     provenance_suffixes,

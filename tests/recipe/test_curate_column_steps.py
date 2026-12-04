@@ -121,3 +121,14 @@ def test_a_personal_column_is_refused_unless_the_installation_keeps_them(
     message = str(raised.value)
     assert 'personal column(s)' not in message
     assert "unregistered column(s) ['grantee_fabricated_field']" in message
+
+
+def test_the_refusal_reads_the_one_personal_test(monkeypatch):
+    # Ruling M39 (2026-11-30): the two provenance labels pass by their
+    # exact names; another companion of an exempt category is personal.
+    _set_keep_personal(monkeypatch, False)
+    labels = ('owner_type', 'owner_type_source', 'owner_public_code_source')
+    refuse_unpermitted_columns(_table(*labels), 'label')
+    with pytest.raises(UnpermittedColumnError) as raised:
+        refuse_unpermitted_columns(_table(*labels, 'owner_type_parcel'), 'label')
+    assert "personal column(s) ['owner_type_parcel']" in str(raised.value)
