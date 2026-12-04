@@ -329,6 +329,31 @@ def is_known_column(column: str) -> bool:
     return attribute_of(column) in load_registry().index
 
 
+def is_personal_column(column: str) -> bool:
+    """Return whether *column* is personal, as every guard reads it.
+
+    The one test of the curate steps that drop personal columns, the
+    curator's save-time refusal and every file `export_delivery`
+    writes. A column is personal where its own name is
+    (`core.attribute_registry.is_personal_attribute`: `owner_`,
+    `grantor`, `grantee`) or the attribute `attribute_of` reads it as
+    is (`grantor_source`, `owner_name_parcel`). Both are read, so a
+    companion of an exempt category (`owner_type_parcel`) is personal
+    unless its exact name is listed in `NON_PERSONAL_OWNER_ATTRIBUTES`
+    as well, as `owner_type_source` is (ruling M39, 2026-11-30): an
+    exemption is granted name by name, never by pattern, and resolving
+    a suffix must not extend it.
+
+    Parameters
+    ----------
+    column : str
+        A column name as a curated table or a bundle carries it.
+    """
+    from openplaces.core.attribute_registry import is_personal_attribute
+
+    return is_personal_attribute(column) or is_personal_attribute(attribute_of(column))
+
+
 def source_id_from_recipe_id(recipe_id: str) -> str:
     """Extract the source id from a recipe id.
 

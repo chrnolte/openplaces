@@ -465,18 +465,27 @@ PARTY_TYPES = (
 #: owner_type an exception, as it contains no personal info for private
 #: owners"). Exact names, never a pattern: a name added here is read by
 #: `is_personal_attribute` as it is spelled and by nothing else, and the
-#: tests pin both the set and that each entry is a registered
-#: categorical. Each maps to its closed vocabulary where the registry
-#: can state one, None where the values are a source's own codes.
+#: tests pin the set, and that each entry is a registered categorical
+#: or the provenance label of one. Each maps to its closed vocabulary
+#: where the registry can state one, None where the values are a
+#: source's own codes or provenance labels.
 #:
 #: - `owner_type`: the owner's category in `PARTY_TYPES`.
 #: - `owner_public_code`: Florida's public-owner code (the DOR roll's
 #:   PUBLIC_LND: federal, state, county, municipal, special district,
 #:   water management district, the state's TIITF, railroad, other
 #:   public land), blank on a private owner's row.
+#: - `owner_type_source`, `owner_public_code_source`: the provenance
+#:   label of each, a fixed phrase or a source id that says which
+#:   evidence decided, never a name (maintainer's ruling M39,
+#:   2026-11-30: "m39 exempt"). A companion of an exception is
+#:   personal unless its own exact name is listed here
+#:   (`openplaces.recipe.is_personal_column`).
 NON_PERSONAL_OWNER_ATTRIBUTES: dict[str, tuple[str, ...] | None] = {
     'owner_type': PARTY_TYPES,
     'owner_public_code': None,
+    'owner_type_source': None,
+    'owner_public_code_source': None,
 }
 
 
@@ -486,9 +495,11 @@ def is_personal_attribute(attr: str) -> bool:
     True for an attribute starting with `owner_`, `grantor` or
     `grantee`, except the exact names in
     `NON_PERSONAL_OWNER_ATTRIBUTES`, which state a category about the
-    owner (`owner_type`) and no name. A suffixed form of an exception
-    (`owner_type_parcel`) counts as the exception only once the suffix
-    is resolved; this function compares the name it is given.
+    owner (`owner_type`) or its provenance label and no name. This
+    function compares the name it is given; the guards read a column
+    through `openplaces.recipe.is_personal_column`, under which a
+    suffixed form of an exception (`owner_type_parcel`) stays personal
+    unless its own name is listed.
 
     Parameters
     ----------

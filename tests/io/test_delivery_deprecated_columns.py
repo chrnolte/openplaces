@@ -3,7 +3,8 @@
 Ruling M38 (2026-11-30) renamed the assessor's class columns; three of
 them shipped. For one release a bundle carries each under its former
 name as well, holding what that column held: the new parts coalesced,
-the source's words first.
+the source's words first. The evidence file carries the six renamed
+columns it shipped under their former names too, as copies.
 """
 
 from __future__ import annotations
@@ -16,7 +17,9 @@ from openplaces.io import read_parquet, save_parquet
 from openplaces.io.delivery import export_delivery
 from openplaces.io.delivery.deprecated import (
     DEPRECATED_BUNDLE_COLUMNS,
+    DEPRECATED_EVIDENCE_COLUMNS,
     add_deprecated_columns,
+    add_deprecated_evidence_columns,
 )
 from openplaces.recipe import get_output_path, get_recipe_by_id
 
@@ -124,6 +127,50 @@ def test_bundle_carries_both_names_and_they_agree(one_county):
             .where(canonical[old].notna())
             .equals(expected.astype(object).where(expected.notna()))
         )
+
+
+def _evidence_frame():
+    """Fabricated rows carrying the renamed evidence columns."""
+    frame = _frame()
+    for number, new in enumerate(DEPRECATED_EVIDENCE_COLUMNS.values()):
+        frame[new] = [f'v{number}', None, f'w{number}', None]
+    return frame
+
+
+def test_former_evidence_columns_are_copies():
+    evidence = add_deprecated_evidence_columns(_evidence_frame())
+
+    for old, new in DEPRECATED_EVIDENCE_COLUMNS.items():
+        assert evidence[old].equals(evidence[new].rename(old))
+        # Placed beside the column it copies.
+        position = evidence.columns.get_loc(new)
+        assert evidence.columns[position + 1] == old
+
+
+def test_no_former_evidence_column_without_its_new_one():
+    evidence = add_deprecated_evidence_columns(_frame())
+
+    assert not set(DEPRECATED_EVIDENCE_COLUMNS) & set(evidence.columns)
+
+
+@pytest.fixture
+def one_county_with_evidence(mock_data_root):
+    save_parquet(_evidence_frame(), get_output_path(_recipe(), 'US-NC-AL'))
+
+
+def test_evidence_file_carries_both_names_and_they_agree(one_county_with_evidence):
+    """End to end through export_delivery: the evidence file, old and new."""
+    paths = export_delivery(
+        _recipe(), 'US-NC', admin_ids=['US-NC-AL'], allow_stale=True
+    )
+
+    # Read without the read-time rename, as a reader of the former
+    # schema would.
+    evidence = pd.read_parquet(paths['evidence'])
+    for old, new in DEPRECATED_EVIDENCE_COLUMNS.items():
+        assert new in evidence.columns
+        assert old in evidence.columns
+        assert evidence[old].equals(evidence[new].rename(old))
 
 
 @pytest.mark.parametrize(

@@ -87,6 +87,16 @@ uncompressed_file_name: "M*_parcels_{table}_sde.gdb"
 # never the 27 GB of the whole zip.
 extract_members: ["M*_parcels_{table}_sde.gdb/*"]
 
+# The same release of town 261 (the M000 geodatabase below) ships its
+# assessor table without rows. Declared for that unit and release
+# only: any other release of the town, or any other town, that turns
+# up empty still stops the ingest. The partition is saved without rows
+# with its reason, which the roll-up keeps in the `_all` file's footer
+# (`aggregate.read_empty_partitions`).
+# Measured 2026-12-03 on US-MA: feature counts of the Assess layer of all 2,734 town geodatabases of the 2025-07-01 zip; 1 has 0 rows.
+empty_partitions_ok:
+  US-MA-SAN: [CY21_FY21]
+
 process_by:
   admin_level: 3
   file_pattern: "M{town_code}_parcels_{partition_id}_sde.gdb"

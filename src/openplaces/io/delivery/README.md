@@ -46,6 +46,20 @@ new parts coalesced per row, with a `_source` sidecar the same way:
 | `use_group_code` | `tax_class_code` |
 | `use_subgroup` | `tax_subclass_description`, then `tax_subclass_group` |
 
+The evidence file does the same for the renamed columns it shipped
+(the CHEER footprint bundles, 2026-10-16 to 2026-11-04): each former
+column is a copy of its new one, placed beside it, added after
+withholding (`deprecated.DEPRECATED_EVIDENCE_COLUMNS`):
+
+| Deprecated evidence column | Copy of |
+|---|---|
+| `use_group_combined_parcel` | `tax_class_label_parcel` |
+| `use_group_combined_parcel_all` | `tax_class_label_parcel_all` |
+| `use_group_combined_labeled_parcel` | `tax_class_text_parcel` |
+| `group_building_nsi` | `occupancy_group_building_nsi` |
+| `group_building_nsi_all` | `occupancy_group_building_nsi_all` |
+| `group_footprint_fema` | `occupancy_group_footprint_fema` |
+
 A reader moves to the new names within the release; the entry is then
 deleted. Stored curated files written before the rename read under the
 new names (`core.attribute_registry.rename_stored_columns`, applied by
@@ -213,6 +227,13 @@ named after an attribute its recipe maps (or with its entity suffix), or whose
 sidecar names only its layer (`parcel`), are emptied unless a sidecar names
 another specific source. Emptied cells' sidecars read `withheld`, and the
 notice lists each source's counts.
+
+**Unreleased columns never leave, like personal ones.**
+`UNRELEASED_COLUMNS` (`land_value_region_id`, which an installation may
+assign to parcels under ruling M41 while the regions' licence is
+undecided) is never read into the evidence file or a derivation, and a
+recipe naming one under `share` raises `UnreleasedColumnError`. A
+column leaves the list only by a decision that releases it.
 
 **What openplaces derived from a withheld source goes with it, within
 the unit** (maintainer's decisions, 2026-10-23 and 2026-10-24). In a

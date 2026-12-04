@@ -15,7 +15,8 @@ One package since 2026-09-30 (until then a single 1,589-line module):
 own file and the prompts that fill it), `settings` (OpenPlacesConfig).
 This file keeps every function that reads or rebinds the process-wide
 config (`cfg`, `_cfg`, `get_config`, `reload_config`, the consent,
-personal-column, identity and usage-profile setters), because the
+personal-column, optional-geography, identity and usage-profile
+setters), because the
 tests patch those names here and their callers look them up here.
 """
 
@@ -68,6 +69,8 @@ __all__ = [
     'set_identity',
     'get_terms_consent',
     'set_terms_consent',
+    'get_optional_geographies',
+    'set_optional_geographies',
     'get_usage_profile',
     'set_usage_profile',
     'get_usage_override',
@@ -174,6 +177,64 @@ def set_keep_personal_columns(keep: bool) -> None:
         get_config().user_config_path,
         'privacy',
         {'keep_personal_columns': bool(keep)},
+    )
+    reload_config()
+
+
+def get_optional_geographies() -> list[str]:
+    """Return the optional geographic ids this installation assigns.
+
+    A recipe marks a `link_geographic_ids` entry `optional: true` when
+    not everyone needs its column (ruling M41, 2026-12-03: the
+    land-value regions, unlike tracts and blocks). Such an entry runs,
+    and the workflow builds its reference layer, only where its output
+    column is listed here. Default empty, so an optional entry is
+    skipped and its column is absent.
+
+    Returns
+    -------
+    list of str
+        Output column names, such as 'land_value_region_id'.
+    """
+    listed = get_config().get('optional_geographies') or []
+    if isinstance(listed, str):
+        listed = [listed]
+    return [str(name) for name in listed]
+
+
+def set_optional_geographies(columns: list[str]) -> None:
+    """Record which optional geographic ids this installation assigns.
+
+    Stored in this user's own config, never in a recipe, for the same
+    reason the personal-column choice is: a committed recipe would make
+    the choice for everyone who runs it, and every one of them would
+    then have to build the reference layer.
+
+    Parameters
+    ----------
+    columns : list of str
+        Output columns of optional `link_geographic_ids` entries to
+        switch on; the list replaces the stored one, and an empty list
+        switches every optional entry off.
+
+    Raises
+    ------
+    ValueError
+        When a name is not a column of the attribute registry.
+    """
+    from openplaces.core.attribute_registry import load_registry
+
+    registered = set(load_registry().index)
+    unknown = [name for name in columns if name not in registered]
+    if unknown:
+        raise ValueError(
+            f'Not registered attributes: {unknown}. An optional geography '
+            "is named by its entry's output_column."
+        )
+    merge_user_config(
+        get_config().user_config_path,
+        'optional_geographies',
+        sorted(dict.fromkeys(columns)),
     )
     reload_config()
 
@@ -498,6 +559,17 @@ def main():
             'withhold them either way.'
         ),
     )
+    parser.add_argument(
+        '--optional-geographies',
+        nargs='*',
+        metavar='COLUMN',
+        default=None,
+        help=(
+            'Assign these optional geographic ids in link_geographic_ids '
+            '(e.g. land_value_region_id); the list replaces the stored '
+            'one, and no names switches every optional id off.'
+        ),
+    )
     profile_group = parser.add_argument_group(
         'usage profile',
         'Declare the usage context that sources with access conditions '
@@ -544,6 +616,9 @@ def main():
     elif args.keep_personal_columns is not None:
         set_keep_personal_columns(args.keep_personal_columns == 'true')
         print(f'keep_personal_columns: {get_keep_personal_columns()}')
+    elif args.optional_geographies is not None:
+        set_optional_geographies(args.optional_geographies)
+        print(f'optional_geographies: {get_optional_geographies()}')
     elif args.set_identity is not None:
         print(set_identity(*args.set_identity))
     elif args.user_agent:

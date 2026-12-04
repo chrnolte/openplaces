@@ -22,6 +22,16 @@ enrich job's inputs, while `exclude_recipe_ids` still prunes it through the
 `image_recipe` edge. Until 2026-09-23 it got an ingest job whose output no
 run could produce.
 
+**The graph depends on the user's own config in one place.** A recipe
+entry marked `optional: true` (the parcel geospine's land-value region
+link, ruling M41) adds no edge unless its `output_column` is in the
+installation's `optional_geographies` (`recipe.is_switched_on`, the
+test the harmonizer step applies too). So two installations can derive
+different graphs from one recipe tree, and switching the column on makes
+the geospine jobs depend on the region layer, which reads as their
+staleness until they rerun. A step with `enabled: false` adds no edge
+either.
+
 Scope decides whether each runs: an unscoped run builds and ships every declared
 region, a run naming a region (or covering every member of it) ships that one,
 and a narrower debug run stops at curate so a one-county rebuild cannot
