@@ -1012,7 +1012,9 @@ geometry; this is the equivalent for an entity that has none.
 names the source that did. The supplements join (`link_by_id`,
 `supplements_only: true`, `track_provenance: all`) labels every cell a
 supplement fills or overwrites with the supplement's source id, since the
-row keeps its roll's `source`. A merged row's cell keeps the label of the
+row keeps its roll's `source`. A column the join fills in no row gets
+no `{column}_source` (a key the spine already holds, such as
+`admin3_id`, which every supplement read carries). A merged row's cell keeps the label of the
 row it was taken from (`merge_on_id`), left empty only where that label
 is the merged row's whole `source`. Curate reads the convention
 (`aggregate_from_entities`), and a delivery withholds by these labels.
