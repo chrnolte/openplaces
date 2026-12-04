@@ -140,6 +140,11 @@ package at call time.
   recipes a `discover_sources` step reads for a unit; the step and
   `get_recipe_dependencies` both call it, so the graph schedules what
   the run reads
+- `is_switched_on(entry)` - whether an entry marked `optional: true`
+  runs on this installation (its `output_column` is in the user's
+  `optional_geographies`); `get_recipe_dependencies` and
+  `link_geographic_ids` both call it, so an optional link that is off
+  neither runs nor schedules its reference layer
 
 ## File layout on disk
 

@@ -529,7 +529,8 @@ def _derivation_inputs(derived_from, columns) -> list[str]:
     """Inputs, and their sidecars, of the derivations among *columns*.
 
     Followed to a fixed point, so an input that is itself declared
-    derived brings its own inputs. Personal columns are never read.
+    derived brings its own inputs. Personal and unreleased columns are never
+    read.
     """
     wanted: list[str] = []
     pending = [column for column in columns if column in derived_from]
@@ -537,7 +538,7 @@ def _derivation_inputs(derived_from, columns) -> list[str]:
     while pending:
         for name in derived_from[pending.pop()]:
             for column in (name, f'{name}{SOURCE_SUFFIX}'):
-                if column not in wanted and not _is_personal_column(column):
+                if column not in wanted and not _is_never_delivered(column):
                     wanted.append(column)
             if name in derived_from and name not in seen:
                 seen.add(name)
@@ -1037,6 +1038,45 @@ def _refuse_personal_columns(columns) -> None:
             f'declares {personal} under `share`. Remove them from the '
             'recipe; they can stay in the curated table on an '
             'installation that keeps them.'
+        )
+
+
+class UnreleasedColumnError(ValueError):
+    """Raised when a recipe declares an unreleased column as deliverable."""
+
+
+# Columns no bundle carries, whatever a recipe or an installation says,
+# until a decision releases them. land_value_region_id: an installation
+# may assign it to parcels (ruling M41, 2026-12-03), and the PLACES lab
+# regions' licence is not chosen yet (plans/land-value-regions-port-
+# and-improvement.md, section 6, decision 1).
+UNRELEASED_COLUMNS = frozenset({'land_value_region_id'})
+
+
+def _is_unreleased_column(column: str) -> bool:
+    """Return whether *column* is, or explains, an unreleased column."""
+    from openplaces.recipe import attribute_of
+
+    return column in UNRELEASED_COLUMNS or attribute_of(column) in UNRELEASED_COLUMNS
+
+
+def _is_never_delivered(column: str) -> bool:
+    """Return whether no delivered file may carry *column*."""
+    return _is_personal_column(column) or _is_unreleased_column(column)
+
+
+def _refuse_unreleased_columns(columns) -> None:
+    """Refuse a delivery whose declared columns include an unreleased one.
+
+    Refused rather than dropped, like a personal column: the bundle
+    would not be what its recipe says.
+    """
+    unreleased = [column for column in columns if _is_unreleased_column(column)]
+    if unreleased:
+        raise UnreleasedColumnError(
+            f'This recipe declares {unreleased} under `share`, and no '
+            'delivery carries them until their release is decided '
+            '(io.delivery.UNRELEASED_COLUMNS).'
         )
 
 
@@ -1850,6 +1890,7 @@ def export_delivery(
     # over a region, either one alone runs to several GB.
     declared = [*canonical_columns, *point_columns]
     _refuse_personal_columns(declared)
+    _refuse_unreleased_columns(declared)
     impute = imputation_spec(recipe, region)
     # The models' evidence inputs ride along in pass one only, so they
     # are withheld like every other value before any model sees them;
@@ -2040,12 +2081,13 @@ def export_delivery(
         available = parquet_columns(path)
         # The evidence file takes every remaining column, which is where
         # an owner or a party to a deed would ride out: a curated table
-        # holds them on an installation that chose to keep them. Never
-        # read, so never written.
+        # holds them on an installation that chose to keep them, and an
+        # unreleased column on one that assigns it. Never read, so never
+        # written.
         wanted = [
             column
             for column in available
-            if column not in delivered and not _is_personal_column(column)
+            if column not in delivered and not _is_never_delivered(column)
         ]
         # Sources ride along in both files: dictionary-encoded, they
         # cost almost nothing, and either file reads on its own.

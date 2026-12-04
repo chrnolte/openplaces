@@ -13,7 +13,7 @@ output paths. One package since 2026-09-30 (until then a single
   find_additional_layer_recipes, layers and supplemented tables,
   find_admin_source_recipes
 - patches: patch recipes and their pipeline operations
-- dependencies: DepEdge and get_recipe_dependencies
+- dependencies: DepEdge, get_recipe_dependencies and is_switched_on
 - output: output paths, admin levels, partitions
 
 Every top-level name is re-exported here, private ones included,
@@ -39,6 +39,7 @@ from openplaces.recipe.dependencies import (  # noqa: F401
     DepEdge,
     _scan_ingest_recipe_ids,
     get_recipe_dependencies,
+    is_switched_on,
 )
 from openplaces.recipe.discovery import (  # noqa: F401
     _declared_entity_type,

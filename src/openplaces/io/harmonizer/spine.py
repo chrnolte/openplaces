@@ -43,6 +43,7 @@ from openplaces.io.transform import make_index_unique
 from openplaces.recipe import (
     get_recipe_by_id,
     get_save_admin_level,
+    is_switched_on,
     raise_if_coverage_complete,
     version_sort_key,
 )
@@ -2012,6 +2013,46 @@ def _inherit_geographic_ids(
     return inherited, conflicts
 
 
+# The keys a `link_geographic_ids` entry may carry. Anything else is
+# refused rather than ignored, so a key meant to switch an optional
+# entry on from the recipe fails loudly instead of reading as though
+# it worked.
+GEOGRAPHIC_LINK_KEYS = frozenset(
+    {
+        'output_column',
+        'admin_level',
+        'admin_recipe_id',
+        'recipe_id',
+        'id_column',
+        'optional',
+    }
+)
+
+
+def _refuse_recipe_switch(recipe, links) -> None:
+    """Refuse a recipe that tries to switch an optional link on.
+
+    Which optional geographies a build assigns is the choice of the
+    person running it, recorded in their own config
+    (`config.get_optional_geographies`); a recipe may only mark a link
+    optional.
+    """
+    if recipe is not None and 'optional_geographies' in recipe:
+        raise ValueError(
+            'optional_geographies is a setting of the person running the '
+            'build (python -m openplaces.config --optional-geographies), '
+            'never a recipe key.'
+        )
+    for link in links or []:
+        unknown = sorted(set(link) - GEOGRAPHIC_LINK_KEYS)
+        if unknown:
+            raise ValueError(
+                f'link_geographic_ids: unknown key(s) {unknown} in the link '
+                f'for {link.get("output_column")!r}; allowed: '
+                f'{sorted(GEOGRAPHIC_LINK_KEYS)}.'
+            )
+
+
 @_register('link_geographic_ids', phase='geometry')
 def link_geographic_ids(
     state: HarmonizeState,
@@ -2052,6 +2093,17 @@ def link_geographic_ids(
         ``id_column`` (str, optional)
             Reference column to copy as the output value; defaults to the
             reference's own index.
+        ``optional`` (bool, optional)
+            When true, the entry runs only where the person running the
+            build listed its ``output_column`` in their own config
+            (`python -m openplaces.config --optional-geographies`, see
+            :func:`openplaces.recipe.is_switched_on`); otherwise it is
+            skipped and the column is absent. For a layer not everyone
+            needs (ruling M41: the land-value regions). No recipe key
+            switches an entry on. Any other key raises ``ValueError``.
+
+        A ``recipe_id`` may name any polygon recipe whose polygons do
+        not overlap, a tile or a dataset (theme) recipe alike.
     inherit_from : dict, optional
         ``{'recipe_id': str, 'group_by': str}`` (``group_by`` defaults to
         ``'parcel_id'``). When set, every output column is first filled by
@@ -2067,6 +2119,11 @@ def link_geographic_ids(
     freshly computed one are reported via ``warnings.warn`` (a bounded
     sample) before the column is overwritten.
     """
+    _refuse_recipe_switch(getattr(state, 'recipe', None), links)
+    # Skipped before anything is read: the workflow did not build the
+    # reference of an optional entry that is off (recipe dependencies
+    # apply the same test), and its column must not appear even empty.
+    links = [link for link in links or [] if is_switched_on(link)]
     if state.spine is None or not links:
         return state
     spine = state.spine

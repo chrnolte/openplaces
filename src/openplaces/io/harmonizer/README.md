@@ -697,6 +697,17 @@ The step sub-modules:
   (e.g. a parcel spine inheriting from its footprint spine, which runs
   first) wherever every row in the group agrees, so the direct spatial join
   only runs on the residual.
+  **A link marked `optional: true` runs only where the person running the
+  build switched it on** in their own config (`python -m openplaces.config
+  --optional-geographies <output_column>`; ruling M41, 2026-12-03). Off,
+  the link is skipped before anything is read, its column is absent, and
+  the recipe dependencies (so the DAG) leave out its reference layer
+  (`recipe.is_switched_on`, one test for both). No recipe key switches a
+  link on, and a link key outside `GEOGRAPHIC_LINK_KEYS` raises. The
+  parcel geospine's land-value region link (`land_value_region_id`, from
+  the `land-regions` dataset recipe: a `recipe_id` may name any
+  non-overlapping polygon recipe, tile or dataset) is the one optional
+  link; every bundle withholds its column (`io/delivery/README.md`).
   A lower-ranked outline enters only where it overlaps accepted outlines by
   at most a tenth of its own area (`overlap_share_max`, which catches the
   slivers IoU misses beside a large building, without a keep-out distance
