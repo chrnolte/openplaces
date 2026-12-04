@@ -332,8 +332,15 @@ class _TableIdMixin:
     def _split_stacked_units(self, gdf, suffix=''):
         """Split a parcel table's stacked units off into its property layer.
 
-        Returns the parcel table (unchanged when the split does not apply
-        or found nothing stacked) and the property table or None.
+        Returns
+        -------
+        tuple
+            The parcel table (unchanged when the split does not apply
+            or found nothing stacked) and the property table. The
+            property table is None when the split did not run, and a
+            table without rows when it ran and no lot carried more than
+            one record: that empty table is saved, so the layer records
+            that the unit has no stacked units instead of being absent.
         """
         from openplaces.io.stacked_units import (
             is_enabled,
@@ -377,7 +384,53 @@ class _TableIdMixin:
             for key in ('set_index', 'create_index', 'index_function')
         ):
             parcels = drop_resolved_suffixes(parcels)
-        return parcels, result.properties
+        properties = result.properties
+        if properties is None and self._has_stacked_units_layer():
+            # Nothing stacked. The property spine reads this layer for
+            # every unit the parcel source covers, and a missing file
+            # means "never ingested" there, so the split leaves a table
+            # without rows: same columns as the units would have had.
+            from openplaces.io.stacked_units import LOT_LINK_KEY
+
+            properties = pd.DataFrame(
+                parcels.drop(columns=['geometry'], errors='ignore').iloc[:0]
+            )
+            properties[LOT_LINK_KEY] = pd.Series(dtype=object)
+        return parcels, properties
+
+    def _save_stacked_units_layer(self, parcels, properties) -> None:
+        """Save the split's property rows to the stacked-units layer.
+
+        Every unit the parcel table is saved for gets a layer file, also
+        a unit whose lots each carry one record: a table without rows,
+        reason `nothing_stacked`, so the property spine reads the unit
+        as ingested with no stacked units rather than never ingested.
+
+        Parameters
+        ----------
+        parcels : pandas.DataFrame
+            The parcel table as saved.
+        properties : pandas.DataFrame
+            The split's property rows, possibly none.
+        """
+        chunk = (self.processing_chunk or {}).get('admin_id_to_process')
+        self._save_recipe_data(
+            properties,
+            recipe=self._stacked_units_recipe(),
+            empty_reason=(
+                'nothing_stacked',
+                f'no stacked units in the parcel table: {len(parcels):,} parcel '
+                f'row(s) saved for {chunk}, each lot carrying one record',
+            ),
+            units_owed=self._units_saved_from(parcels),
+        )
+
+    def _has_stacked_units_layer(self) -> bool:
+        """Whether the recipe carries the implicit stacked-units layer."""
+        return any(
+            spec.get(STACKED_UNITS_LAYER_KEY)
+            for spec in self.recipe.get('additional_layers', [])
+        )
 
     def _stacked_units_recipe(self) -> dict:
         """The table recipe of this parcel recipe's implicit property layer.

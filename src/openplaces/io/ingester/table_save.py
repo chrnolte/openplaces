@@ -173,7 +173,19 @@ class _TableSaveMixin:
         reasons = self.download_partition.setdefault('empty_reasons', {})
         reasons.setdefault(str(admin_id), (reason, detail))
 
-    def _save_recipe_data(self, gdf, recipe=None, empty_reason=None):
+    def _units_saved_from(self, gdf) -> set[str]:
+        """The units a coarser-level save of *gdf* writes a file for.
+
+        Empty when the save is not split by unit (the chunk is the
+        unit) or the table has no rows.
+        """
+        admin_level = _save_admin_level(self.recipe)
+        column = f'admin{admin_level}_id'
+        if admin_level is None or column not in gdf:
+            return set()
+        return {str(unit) for unit in gdf[column].dropna().unique()}
+
+    def _save_recipe_data(self, gdf, recipe=None, empty_reason=None, units_owed=None):
         """Save processed data to the entity's output path.
 
         A table without rows is written through
@@ -191,15 +203,17 @@ class _TableSaveMixin:
             (reason, detail) for a save without rows, where the caller
             knows it (the stacked-units layer); decided from the read
             otherwise (`_empty_save_reason`).
+        units_owed : set of str, optional
+            Units of a save split by unit that get a file even where
+            *gdf* holds no row of theirs: a table without rows stamped
+            with *empty_reason*. The stacked-units layer owes one to
+            every unit its parcel table was saved for.
         """
         own_table = recipe is None
         recipe = self.recipe if recipe is None else recipe
         gdf = coerce_mixed_object_columns(gdf)
 
-        save_to = recipe.get('save_to') or {}
-        admin_level = save_to.get('admin_level') or (recipe.get('cache_by') or {}).get(
-            'admin_level'
-        )
+        admin_level = _save_admin_level(recipe)
         # Saving at the level the chunk is processed at is not a split.
         # The chunk already *is* that unit, so which unit a row belongs to
         # is carried by the output path and filename, not by a column --
@@ -257,6 +271,19 @@ class _TableSaveMixin:
             missing_admin_ids = set(admin_ids_to_save_expected) - set(
                 admin_ids_to_save_in_data
             )
+            # A unit owed a file holds no row here for a known reason
+            # (its parcel lots carry one record each), so it is saved
+            # without rows below rather than reported missing.
+            owed_names = {str(unit) for unit in units_owed or ()}
+            owed = {u for u in missing_admin_ids if str(u) in owed_names}
+            if owed and empty_reason is None:
+                raise ValueError('units_owed needs an empty_reason to save with.')
+            missing_admin_ids -= owed
+            admin_ids_to_save_in_data = [
+                admin_id
+                for admin_id in admin_ids_to_save_expected
+                if admin_id in admin_ids_to_save_in_data or admin_id in owed
+            ]
             if missing_admin_ids:
                 warnings.warn(
                     f'\n\n{len(missing_admin_ids)} AdminIds to save not found in data:'
@@ -317,4 +344,10 @@ class _TableSaveMixin:
                     f'Output file type not yet supported: {output_path.suffix}'
                 )
 
-    # Utilities
+
+def _save_admin_level(recipe):
+    """The admin level a table recipe saves at, or None."""
+    save_to = recipe.get('save_to') or {}
+    return save_to.get('admin_level') or (recipe.get('cache_by') or {}).get(
+        'admin_level'
+    )

@@ -79,7 +79,9 @@ current code. -->
      per-partition files. It only tells the skip check the unit was
      ingested and is never read as data.
    - `nothing_stacked`: the stacked-units layer of a parcel table whose
-     lots each carry one record.
+     lots each carry one record ("no stacked units in the parcel
+     table"). Every unit the split saves parcel rows for gets one,
+     also each unit of a save split by unit that holds no stack.
    - `declined`: the user's usage profile (`usage_requirement`) or a
      withheld terms consent (`io.consent`, which counts refusals so a
      scraper's None is told apart from "not published") declined the
@@ -103,7 +105,9 @@ current code. -->
    after-run fill (`outputs._record_units_the_source_does_not_cover`),
    which also replaces a reasonless empty file and raises
    `UnexplainedEmptyIngestError` for a unit nothing explains; a unit no
-   tile holds rows for; the stacked-units layer; and an aggregate or
+   tile holds rows for; the stacked-units layer (written by the split,
+   and by the after-run fill with the parcel table's own reason for a
+   unit without parcel rows); and an aggregate or
    join of inputs that all hold no rows, which inherits their reasons
    (none if any input records none). An aggregate-mode `replace_by`
    that drops every row of an existing file stamps the inputs' reasons,
@@ -192,7 +196,12 @@ recipe loader adds to every parcel ingest recipe without a declared
 property layer. Discovery, the property spine, readers and cleanup see
 that layer like a declared one; the ingester's layer loop skips it
 (`STACKED_UNITS_LAYER_KEY`) because the parcel table's own processing
-wrote it. `stacked_units: false` opts a recipe out.
+wrote it. **A split that moves no row still writes the layer**, as a
+table without rows (`nothing_stacked`): the property spine reads a
+missing layer file as a unit never ingested (`SourceNotIngestedError`),
+and until 2026-12-03 every unit without stacks had none. A recipe whose
+split does not run (its own index, so no `geo_id`; a table without
+geometry) writes no layer. `stacked_units: false` opts a recipe out.
 
 **A parcel's id is its `geo_id` wherever that hash is unique.**
 Preprocessing suffixes every copy of a shared hash (`X-1`, `X-2`), since

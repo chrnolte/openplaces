@@ -21,6 +21,7 @@ from openplaces.io.ingester.empty_outputs import (
 )
 from openplaces.io.readers import is_unexplained_empty
 from openplaces.recipe import (
+    STACKED_UNITS_LAYER_KEY,
     build_table_recipe,
     get_output_path,
     get_recipe_id,
@@ -96,6 +97,25 @@ class _OutputMixin:
                     f'({reason[0]}).'
                 )
             save_empty_table(out_path, *reason)
+            self._fill_stacked_units_layer(admin_id, reason, replace=replacing)
+
+    def _fill_stacked_units_layer(self, admin_id, reason, replace=False):
+        """Write the stacked-units layer of a unit the fill wrote empty.
+
+        The stacked-units property layer is written by the parcel
+        table's own save, so a unit with no parcel rows got none, and
+        the property spine reads a missing layer file as a unit never
+        ingested. The layer takes the parcel table's reason. An existing
+        layer file that records a reason is kept unless *replace* (the
+        parcel table was replaced because the source stopped covering
+        the unit).
+        """
+        for spec in self.recipe.get('additional_layers', []):
+            if not spec.get(STACKED_UNITS_LAYER_KEY):
+                continue
+            path = get_output_path(self.recipe, admin_id, layer=str(spec['entity']))
+            if replace or not path.exists() or is_unexplained_empty(path):
+                save_empty_table(path, *reason)
 
     def _empty_reason_for(self, admin_id):
         """Why *admin_id* ended this run without an output of its own.

@@ -197,7 +197,8 @@ def test_the_stacked_units_line_is_printed_when_rows_merge_without_stacks(capsys
     gdf = ingester._preprocess_recipe_data(gdf)
     parcels, properties = ingester._split_stacked_units(gdf)
     out = capsys.readouterr().out
-    assert properties is None and len(parcels) == 2
+    # Nothing stacked: an empty layer, saved so the unit says so.
+    assert properties.empty and len(parcels) == 2
     assert 'stacked units: rows 3 to 2; ' in out
     assert '0 stacks' in out
     # Counted once: the split's own line, no second generic one.

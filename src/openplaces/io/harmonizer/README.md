@@ -573,9 +573,10 @@ any, lists it (`ingester.scope.crosswalk_lists_unit`, the test
 `RecipeDAG` schedules ingests by). A bundled layer is checked like a
 primary table: a parcel output written before the lots and properties
 split has no `property` layer, and a property spine built without it
-read as a unit without properties. A saved table without rows passes
-when its footer records why it is empty (`readers.empty_reason`, see
-the ingester README), as do held and run-excluded recipes and a
+read as a unit without properties. A unit whose lots each carry one
+record has the layer as a table without rows (`nothing_stacked`). A
+saved table without rows passes when its footer records why it is
+empty (`readers.empty_reason`, see the ingester README), as do held and run-excluded recipes and a
 `link_by_id` naming its `recipe_id` explicitly. **An ingest table with
 no rows and no recorded reason raises `UnexplainedEmptySourceError`**
 (recipe, unit, file, "rerun this unit's ingest"): an older or
