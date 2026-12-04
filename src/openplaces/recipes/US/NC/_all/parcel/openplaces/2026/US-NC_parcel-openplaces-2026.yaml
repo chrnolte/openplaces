@@ -1,0 +1,38 @@
+# Patch: North Carolina parcel curation.
+#
+# The occupancy group of a parcel (occupancy_group_tax) comes from a
+# fixed table of the counties' use labels, written by reading each
+# label (US_parcel-openplaces-2026_occupancy-group-tax-nc.csv), not
+# from the cohort fill the national recipe uses (the most common NSI
+# group among parcels sharing a use label). The fill gave an NSI
+# group to every label, including labels that name no building type
+# (Residential, Vacant, Commercial), so NSI voted twice in the
+# building vote: once as itself and once through the cohort (ruling
+# M36, 2026-11-30, "m36 table"). The table names a group only where
+# the label does: a dwelling type, a farm use, an office, retail or
+# warehouse use. A label it does not name leaves the group empty, and
+# the building vote has one voter fewer there.
+#
+# Design limits checked: L25 (no fill from a co-occurring value; this
+# patch removes one), L6 (no provider weights: one roll, one vote, as
+# before), L19 (no vectorized use-label text), L22 (tax_class_label,
+# the source label, is read and never overwritten).
+
+admin_id: US-NC
+stage: curate
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_parcel-openplaces-2026
+pipeline_patch:
+  - replace: impute_from_group_statistic
+    step:
+      step: translate_descriptions
+      output: occupancy_group_tax
+      columns: [tax_class_label]
+      keywords: occupancy-group-tax-nc
+      fill_only: false

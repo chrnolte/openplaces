@@ -1,4 +1,4 @@
-"""The MA occupancy-group table replaces the cohort fill in Massachusetts."""
+"""The MA and NC occupancy-group tables replace the cohort fill there."""
 
 from pathlib import Path
 
@@ -42,14 +42,15 @@ def _group(table, code):
     [
         ('US-MA-SOM', 'occupancy-group-tax-ma'),
         ('US-MA-BOS', 'occupancy-group-tax-ma-bos'),
+        ('US-NC-NHA', 'occupancy-group-tax-nc'),
     ],
 )
-def test_massachusetts_reads_its_own_table(admin, suffix):
+def test_states_with_a_table_read_their_own(admin, suffix):
     assert _step(admin)['keywords'] == suffix
 
 
 def test_other_states_keep_the_cohort_fill():
-    recipe, _ = apply_recipe_patches(get_recipe_by_id(RID), AdminId('US-NC-NHA'))
+    recipe, _ = apply_recipe_patches(get_recipe_by_id(RID), AdminId('US-TX-GAL'))
     assert 'impute_from_group_statistic' in [s['step'] for s in recipe['pipeline']]
 
 
@@ -64,3 +65,21 @@ def test_codes_translate_from_their_definitions():
     boston = _table('occupancy-group-tax-ma-bos')
     assert _group(boston, '970') == 'Church'
     assert _group(boston, '908') == 'Multi Family'
+
+
+def test_nc_labels_name_a_group_only_where_they_state_one():
+    table = _table('occupancy-group-tax-nc')
+    assert all(rule.match_type == 'exact' for rule in table)
+    assert _group(table, 'single family residential') == 'Single Family'
+    assert _group(table, 'TOWNHOUSE') == 'Single Family'
+    assert _group(table, 'R | MOBILE') == 'Manufactured Home'
+    assert _group(table, 'Duplex') == 'Multi Family'
+    # A bare class names no building type, and a label no row reads
+    # stays silent.
+    assert _group(table, 'Residential') is None
+    assert _group(table, 'COMMERCIAL') is None
+    # An abbreviation the label does not expand fixes no group.
+    assert _group(table, 'SFR CA') is None
+    # A second part naming the structure decides.
+    assert _group(table, 'COMMERCIAL | SINGLE FAMILY RESIDENTIAL') == 'Single Family'
+    assert first_match('a label no row reads', table) is None
