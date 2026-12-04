@@ -149,7 +149,7 @@ _GROUP_STATISTICS = {
 
 
 # Writes every row's output from its cohort, replacing what was there,
-# so it decides the output (group_parcel in the parcel curate).
+# so it decides the output (occupancy_group_tax in the parcel curate).
 @_register(
     'impute_from_group_statistic',
     phase='infer',

@@ -456,7 +456,7 @@ def _source_cells(
         # Rows where the source maps the input inside its scope (rule
         # 3's test, on the input's name). A derivation goes on all of
         # them, set or not: an input can be empty on a row whose class
-        # came through a column the curate drops (group_parcel), and
+        # came through a column the curate drops (occupancy_group_tax), and
         # can be in the other pass's file only.
         for attribute in source.get('attributes') or ():
             if as_layer:

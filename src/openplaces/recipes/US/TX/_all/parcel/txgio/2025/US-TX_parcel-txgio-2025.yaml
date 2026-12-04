@@ -197,7 +197,7 @@ notes: >-
   A1 parcels (measured 2026-11-01; 30 of the 31 units between 32% and
   92%). Kleberg (0.4%) keeps A2 as residential with no subtype claim, as
   it does B. Read as single-family before, A2 parcels drew the cohort fill
-  of group_parcel toward Multi-Family where NSI did (Liberty).
+  of occupancy_group_tax toward Multi-Family where NSI did (Liberty).
 
   Kleberg is the measured exception to the statewide first-character
   key: its B codes sit on 29.2% of parcels (state median 0.2%, next

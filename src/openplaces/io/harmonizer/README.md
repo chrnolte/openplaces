@@ -346,7 +346,7 @@ units column is `n_dwellings_overture`), `damage_subcategory`, `damage_subcatego
 `building_id` (when `collect_ids: true`).
 
 Polygon-point bridge: when both polygon and point refs exist, infer `group{poly}`
-(e.g. `group_parcel`) from parcel's `damage_category_combined` using a majority-vote
+(e.g. `occupancy_group_tax`) from parcel's `damage_category_combined` using a majority-vote
 lookup per purpose group.
 
 ---
@@ -380,9 +380,9 @@ Curate (`US_footprint-cheer-2026.yaml`):
 ```
 pick_first_value         priority pick (n_dwelling_units, year_built, improvement_value)
 derive_metrics           m2, *_per_area
-infer_group_combined     group_parcel + occupancy_group_building_nsi → *_inferred
+infer_group_combined     occupancy_group_tax + occupancy_group_building_nsi → *_inferred
 impute_n_dwelling_units  fill nulls from occupancy via _OCC_UNITS
-infer_occupancy_type     occupancy_type cascade (NSI → group_parcel → geometry → units → role)
+infer_occupancy_type     occupancy_type cascade (NSI → occupancy_group_tax → geometry → units → role)
 merge_enrichments        roof_shape, n_stories (BRAILS evidence)
 override_occupancy_by_keywords  parcel keyword ruleset overrides NSI (reviewed only)
 refine_occupancy_height  occupancy_type_cheer HAZUS bands

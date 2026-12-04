@@ -3,9 +3,30 @@ the row, through the shared vote vocabulary."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import pandas as pd
 
 from openplaces.io.curator import CurateState, _register
+from openplaces.io.steps import RECIPE_ARGUMENT
+
+
+def _occupancy_evidence_columns(arguments) -> list[str]:
+    """The evidence columns the recipe's occupancy block names.
+
+    The step takes no column arguments: its evidence is listed under
+    `occupancy.evidence` in the recipe, so lineage finds the names
+    there. Without the recipe, no name can be given.
+    """
+    recipe = arguments.get(RECIPE_ARGUMENT)
+    if not isinstance(recipe, Mapping):
+        return []
+    config = recipe.get('occupancy') or {}
+    return [
+        entry['column']
+        for entry in config.get('evidence') or ()
+        if isinstance(entry, Mapping) and isinstance(entry.get('column'), str)
+    ]
 
 
 def _vote_evidence_class(
@@ -52,11 +73,13 @@ def _vote_evidence_class(
 # The base class of every row comes from here, so this step decides
 # occupancy_type; the votes after it keep a row they do not claim and
 # declare that they write. Its evidence columns come from the recipe's
-# occupancy block, not from step arguments, so they are not declared
-# as reads (plans/occupancy-and-dwellings-one-decider.md, O1).
+# occupancy block, not from step arguments, so the reads are named by a
+# callable that looks them up in the recipe
+# (plans/occupancy-and-dwellings-one-decider.md, O1).
 @_register(
     'classify_occupancy_by_source_vote',
     phase='infer',
+    reads=[_occupancy_evidence_columns],
     writes=['occupancy_type', 'occupancy_type_source'],
     decides=['occupancy_type'],
     deprecated=('impute_occupancy_type',),

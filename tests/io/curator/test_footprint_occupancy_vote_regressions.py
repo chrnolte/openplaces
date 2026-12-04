@@ -48,7 +48,7 @@ DEFAULTS = {
     'tax_class_text_parcel': None,
     # The roll's structure description; most rolls publish none.
     'building_style_parcel': None,
-    'group_parcel': None,
+    'occupancy_group_tax': None,
     # The roll's class as override_occupancy_by_keywords writes it before the vote.
     'occupancy_type_parcel': None,
     'occupancy_group_footprint_fema': None,

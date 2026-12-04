@@ -54,7 +54,7 @@ names the columns). So the building class is decided once, by
 (`override_occupancy_by_keywords`, the main vote, the second pass, the
 height bands) are writers of it.
 Where a state patch puts a translation table in place of the cohort
-statistic (`group_parcel` in MA and WI), that column has no declared
+statistic (`occupancy_group_tax` in MA and WI), that column has no declared
 decider in the patched recipe. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
@@ -68,11 +68,9 @@ steps write what they change: `round_to_integers` its `columns`. A
 step that removes columns
 declares them under `drops`, which is no write: `order_columns` its
 `drop` list, `drop_personal_columns` the personal columns by the
-installation's setting (the parcel curate, which keeps unregistered
-columns), and `keep_registered_columns` a rule
+installation's setting, and `drop_unregistered_columns` a rule
 (`io.steps.DropRule`) that holds for every column the registry does
-not know, plus excluded and personal ones, since no list of names can
-state that set. `flow.lineage.droppers` names where a column leaves
+not know, since no list of names can state that set. `flow.lineage.droppers` names where a column leaves
 the table, and the audit counts such a removal as declared.
 `merge_enrichments` declares
 the columns it fills but not the enrichment columns it reads, since
@@ -315,29 +313,57 @@ Steps are organized by the nature of the transformation:
   and never its name: the current owner of a parcel or property
   (`owner_type`), the buyer and seller of a sale (`buyer_type`,
   `seller_type`), in `core.attribute_registry.PARTY_TYPES`. **It runs
-  before `keep_registered_columns`**, so it reads the names on any
-  installation and only the category leaves. (The parcel curate has no
-  such step: its `owner_name` stays in the curated parcels whatever
-  the installation chose, and only a delivery withholds it.) The first
+  before `drop_personal_columns`**, so it reads the names on any
+  installation and only the category leaves. The first
   line that holds decides: a state's code table (Florida's DOR use codes and
-  PUBLIC_LND, in the US-FL patches), protected land on parcels (in the
-  US-MA patch first MassGIS OpenSpace where it covers half the lot,
+  PUBLIC_LND, in the US-FL patches), protected land on parcels (a
+  state layer first where it covers half the lot: MassGIS OpenSpace
+  in the US-MA patch, CPAD fee holdings in US-CA, NJDEP Green Acres
+  open space in US-NJ, each read from `protected_open_space_owner_type`;
   then PAD-US public fee land where `has_public_land` is set and NGO
-  fee land where `has_nonprofit_land` is, both at half the lot), then
-  the row's own name against an exact organization list and fixed
-  patterns, each scoped to a country or a state;
-  `public_level_not_stated` for a public code that states no level and
-  nothing else placed, `other` for a name nothing placed,
+  fee land where `has_nonprofit_land` is, both at half the lot; a
+  layer type mapped to `public_level_not_stated`, such as a special
+  district, lets the later lines decide first, as a code does;
+  `public_regional` is kept for a body below the state and above the
+  county, so PAD-US DIST, NJDEP Regional and CPAD special districts,
+  which may serve less than a county, map to
+  `public_level_not_stated`), then
+  the row's own name against an exact organization list, the
+  registered non-profit list and fixed patterns, each scoped to a
+  country or a state;
+  `public_level_not_stated` for a public code or layer type that
+  states no level and nothing else placed, `other` for a name nothing placed,
   `not_classified` for neither. A sale's party is read from that sale's own
   grantee or grantor only, never from the parcel's owner or another
   row (design limit L25), so every Florida sale reads
   `not_classified`. The tables are the sidecars
-  `US_parcel-openplaces-2026_party-type-name-rules` and
-  `_party-type-organizations`; `owner_type` is exempt from the
-  personal-column rule by exact name
-  (`NON_PERSONAL_OWNER_ATTRIBUTES`).
-- `formatters.py` — output shaping (`round_to_integers`, `order_columns`,
-  `keep_registered_columns`)
+  `US_parcel-openplaces-2026_party-type-name-rules`,
+  `_party-type-organizations` (hand-written) and
+  `_party-type-registered-nonprofits` (generated, names the IRS
+  exempt-organizations register holds only: its public charities with
+  NTEE C34 or a land-trust word, plus the PAD-US non-profit fee owners
+  it knows, private foundations and PAD-US placeholders left out; each
+  row is scoped to the state that lists it and yields
+  `nonprofit_conservation` for NTEE C30, C32, C34 or C36, or for a PAD-US fee
+  owner with NTEE group C or D or a conservation word, else
+  `nonprofit_other`; it holds the normalized name, the state, the
+  category and a source phrase only, and `registered_nonprofits.py`
+  rebuilds it); `owner_type` is exempt from the personal-column rule by
+  exact name (`NON_PERSONAL_OWNER_ATTRIBUTES`).
+- `registered_nonprofits.py` builds that list from the register's
+  files and the downloaded PAD-US 4.1 geodatabase (`python -m
+  openplaces.io.curator.registered_nonprofits <folder> <posted>`).
+  Nothing in the pipeline runs it.
+- `formatters.py` — output shaping (`drop_personal_columns`,
+  `drop_unregistered_columns`, `round_to_integers`, `order_columns`).
+  **Every curate recipe starts its format phase with
+  `drop_personal_columns` then `drop_unregistered_columns`**, whatever
+  its entity (ruling M33, 2026-11-29); a test over every curate recipe
+  pins it, and `Curator` refuses to save a table that still holds a
+  personal column (unless the installation keeps them) or an
+  unregistered one (`refuse_unpermitted_columns`). Both read columns
+  through `openplaces.recipe.attribute_of`. A registered column a
+  recipe does not ship leaves through `order_columns`' `drop`.
 - `filters.py` — remove records that do not belong in the canonical
   dataset, by value or by numeric threshold (`exclude_by_value`,
   `keep_by_value`, `filter_numeric_at_least`, `exclude_numeric_above`),
@@ -422,6 +448,18 @@ Steps are organized by the nature of the transformation:
   a pair the enrichment was not asked for stays unmatched instead of
   taking an earlier period some other request asked for; a date before
   the series is `no_period`.
+- `roll_changes.py` — `add_roll_changes_after_sale` writes what a roll
+  panel and a permit source state around each sale, never a verdict:
+  the roll year before the sale, the number of roll years in a window
+  after it, and per named roll column its value before the sale and its
+  lowest and highest value in the window; with a permit dataset (theme
+  `built-permit`), the date and source kind of the first permit after
+  the sale. Missing roll years leave cells missing, never 0. A roll is
+  dated by `vintage_offset_years` (a Massachusetts fiscal year values
+  the property a year before it); a roll year delivered twice keeps the
+  release that sorts last (`release_column`). The teardown rule, the
+  window a consumer reads and the size of a change that counts belong
+  to the consumer (ruling M27b, 2026-11-29).
 
 Alongside the step modules sit support modules that register no steps of their
 own: `occupancy.py` (shared, vocabulary-neutral occupancy helpers),
@@ -468,7 +506,12 @@ zip`, not `(zipcodes)`). Every method, its phrase and its one-line
 definition are one list, `core.provenance.IMPUTATION_METHODS`
 (`describe_imputation_methods` returns label and definition for pages).
 `mark_imputed(route, method)` is the only writer of the word: it refuses a
-method outside the list and never writes the word alone. `is_imputed`,
+method outside the list and never writes the word alone. A bracket item
+that is not a source is a phrase of `core.bracket_phrases.BRACKET_PHRASES`
+(`peers by <columns>`, `via <entity>`, `open values only`, ...), each with
+its meaning (ruling M35, 2026-11-30): `mark_imputed` refuses any other
+`detail`, and `tests/core/test_bracket_phrases.py` checks every phrase the
+code and recipes write. Add a phrase there before a step writes it. `is_imputed`,
 `read_label` (methods, sources, lanes, open) and `is_carried_through`
 (`startswith('parcel')` for both forms) are the readers; never parse a
 label yourself. Labels of observed values are unchanged (`fldor`,
@@ -600,6 +643,7 @@ written before a rename carry the old name; look it up here.
 | `cast_integers` | `round_to_integers` | curate | 2026-11-27 |
 | `resolve_occupancy` | `override_occupancy_by_keywords` | curate | 2026-11-27 |
 | `detect_nfloors` | `detect_n_stories` | enrich | earlier alias, deprecated 2026-11-27 |
+| `keep_registered_columns` | `drop_unregistered_columns` | curate | 2026-11-29; lost its personal test (now `drop_personal_columns`) and its `exclude` and `keep` parameters |
 
 ### Removed steps
 
@@ -637,5 +681,5 @@ new verb, and a verb already here is reused for the same effect.
 - **round**: round values (a value change).
 - **cast**: change a column's type, never its values.
 - **drop**: remove whole columns by a stated rule
-  (`drop_personal_columns`).
+  (`drop_personal_columns`, `drop_unregistered_columns`).
 

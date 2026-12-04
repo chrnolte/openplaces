@@ -134,7 +134,7 @@ def test_evidence_comparison_writes_agreement_and_conflicts(monkeypatch, tmp_pat
         {
             'occupancy_type_building_nsi': ['Single', 'Single', 'Single'],
             'occupancy_group_footprint_fema': ['Single', 'Single', 'Multi'],
-            'group_parcel': ['Single', 'Single', 'Single'],
+            'occupancy_group_tax': ['Single', 'Single', 'Single'],
         }
     )
     state = CurateState(

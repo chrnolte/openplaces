@@ -86,5 +86,6 @@ def test_the_parcel_curate_drops_them_after_every_writer():
     assert steps.count('drop_personal_columns') == 1
     assert steps[steps.index('drop_personal_columns') :] == [
         'drop_personal_columns',
+        'drop_unregistered_columns',
         'order_columns',
     ]

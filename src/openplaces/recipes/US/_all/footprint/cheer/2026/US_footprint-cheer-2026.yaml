@@ -218,12 +218,12 @@ share:
   # inputs (io/delivery/redaction.py, rule 7). occupancy_type_parcel is
   # the roll's use class in occupancy terms (override_occupancy_by_keywords below,
   # its keyword proposal from tax_class_label_parcel, else
-  # group_parcel), so it ships only where the roll's class may
+  # occupancy_group_tax), so it ships only where the roll's class may
   # (maintainer, 2026-10-24); occupancy_type_conflict names the
   # parcel's class beside NSI's and FEMA's.
   #
   # Only columns that reach the bundle are listed: a rule on an input
-  # the order_columns step below drops can never fire. group_parcel,
+  # the order_columns step below drops can never fire. occupancy_group_tax,
   # which both occupancy columns read, is dropped, so they follow the
   # columns that carry its class into the bundle
   # (tax_class_label_parcel, occupancy_type_parcel); with it alone,
@@ -232,7 +232,7 @@ share:
   derived_from:
     occupancy_type_parcel: [tax_class_label_parcel]
     occupancy_type_conflict: [occupancy_type_parcel, tax_class_label_parcel]
-    # Voted from group_parcel (its tiebreaker), NSI and FEMA in the
+    # Voted from occupancy_group_tax (its tiebreaker), NSI and FEMA in the
     # parcel curate; its sidecar land_use_class_source_parcel is
     # dropped below. It goes where the roll's class goes (maintainer,
     # 2026-11-03), and so is withheld before the delivery's building
@@ -576,10 +576,14 @@ pipeline:
     recipe_id: US_parcel-openplaces-2026
     columns: [parcel_id, parcel_id_all]
 
-  # The same format steps the building curate ends with.
-  # n_stories is not rounded. It keeps a roll's half story, and on an
+  # The same format steps the building curate ends with: the two
+  # column steps of every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33), then the
+  # integer columns. n_stories is not rounded. It keeps a roll's half story, and on an
   # outline holding several buildings it is the mean of their stories,
   # so a fraction can also be a mean (ruling of 2026-11-27).
+  - step: drop_personal_columns
+  - step: drop_unregistered_columns
   - step: round_to_integers
     columns: [year_built, n_dwellings, n_sections]
 
@@ -612,7 +616,7 @@ pipeline:
       - occupancy_class_footprint_fema
       - occupancy_class_tax_class_keywords
       - occupancy_class_style_keywords
-      - group_parcel
+      - occupancy_group_tax
       - land_use_class_source_parcel
       - postal_city
       - postal_zip5

@@ -208,6 +208,15 @@ SOURCE_SIDECAR_SUFFIX = '_source'
 #: `flow.delivery_columns` read the same forms.
 COLUMN_MODIFIERS = ('_all', '_per_area', '_original', '_conflict')
 
+#: Forms of a roll attribute stated around a sale
+#: (`io.curator.roll_changes.add_roll_changes_after_sale`): the value of
+#: the property's latest roll before the sale (`_before_sale`), and the
+#: lowest and highest value its rolls state in the window after it
+#: (`_min_after_sale`, `_max_after_sale`). The same attribute in its own
+#: unit, read at a stated time, so a form rather than a row per roll
+#: column. Read with the modifiers, before provenance suffixes.
+SALE_WINDOW_FORMS = ('_before_sale', '_min_after_sale', '_max_after_sale')
+
 #: One qualifier of a registered attribute that the registry text
 #: treats as a parameter ("within a radius", "given year"): a radius
 #: (`_500m`), a vintage (`_2016`), a census geography (`_block_group`,
@@ -225,7 +234,7 @@ def _strip_one_form(name: str) -> str | None:
     """
     if name.endswith(SOURCE_SIDECAR_SUFFIX) and name != SOURCE_SIDECAR_SUFFIX:
         return name[: -len(SOURCE_SIDECAR_SUFFIX)]
-    for modifier in COLUMN_MODIFIERS:
+    for modifier in (*COLUMN_MODIFIERS, *SALE_WINDOW_FORMS):
         if name.endswith(modifier) and name != modifier:
             return name[: -len(modifier)]
     base, source = split_provenance_suffix(name)
@@ -241,7 +250,7 @@ def attribute_of(column: str) -> str:
     """Return the registry attribute *column* is a form of.
 
     The one column reader of the curate steps that keep or drop columns
-    by the registry (`keep_registered_columns`, `drop_personal_columns`),
+    by the registry (`drop_unregistered_columns`, `drop_personal_columns`),
     of the delivery's personal-column test and of the column reports in
     `flow`. A storage key the save layer writes
     (`openplaces.core.constants.STORAGE_KEYS`: `geometry`, `_join_id`,
@@ -255,7 +264,8 @@ def attribute_of(column: str) -> str:
 
     1. a `_source` sidecar (`year_built_source`);
     2. a modifier in `COLUMN_MODIFIERS` (`improvement_value_per_area`,
-       `occupancy_group_building_nsi_all`, `address_original`);
+       `occupancy_group_building_nsi_all`, `address_original`) or a sale-window
+       form in `SALE_WINDOW_FORMS` (`year_built_max_after_sale`);
     3. a provenance suffix (`structure_value_building_nsi`,
        `year_built_source_footprint_ncdps`);
     4. a qualifier matching `QUALIFIER_PATTERN`

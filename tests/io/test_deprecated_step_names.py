@@ -37,9 +37,17 @@ RENAMED = {
     'cast_integers': ('curator', 'round_to_integers'),
     'resolve_occupancy': ('curator', 'override_occupancy_by_keywords'),
     'detect_nfloors': ('enricher', 'detect_n_stories'),
+    'keep_registered_columns': ('curator', 'drop_unregistered_columns'),
 }
 
 RECIPES = Path(__file__).resolve().parents[2] / 'src' / 'openplaces' / 'recipes'
+
+
+@pytest.fixture(autouse=True)
+def _save_any_column(monkeypatch):
+    # The fabricated columns here are not registered; the save-time
+    # refusal is tested in tests/recipe/test_curate_column_steps.py.
+    monkeypatch.setattr(cur, 'refuse_unpermitted_columns', lambda *a, **k: None)
 
 
 @pytest.fixture

@@ -31,7 +31,7 @@ OCC = {
     'secondary_class': 'Secondary',
     'evidence': [
         {'column': 'occupancy_type_building_nsi', 'label': 'nsi'},
-        {'column': 'group_parcel', 'label': 'parcel'},
+        {'column': 'occupancy_group_tax', 'label': 'parcel'},
     ],
     'columns': {
         'improvement_value': 'improvement_value_parcel',
@@ -39,10 +39,6 @@ OCC = {
         'n_dwellings': 'n_dwellings',
     },
     'rules': {
-        'manufactured_home_value': {
-            'review_max_ratio': 0.025,
-            'class': 'Manufactured Home',
-        },
         'multi_family_dwellings': {'class': 'Multi-Family'},
         'single_family_dwellings': {'class': 'Single-Family'},
     },
@@ -71,7 +67,7 @@ def test_order_bands_with_grouped_sidecars():
             'occupancy_type': ['Single-Family'],
             'occupancy_type_source': ['nsi'],
             'occupancy_type_conflict': [pd.NA],
-            'occupancy_type_review': [False],
+            'manufactured_home_community': [False],
             'improvement_value_parcel_per_area': [0.1],
             'area_m2': [10.0],
             'priority_on_parcel': ['primary'],
@@ -97,8 +93,8 @@ def test_order_bands_with_grouped_sidecars():
     assert before('n_parcels_per_footprint', 'improvement_value_parcel')
     assert before('occupancy_type_building_nsi', 'occupancy_type_conflict')
     # flags then viz
-    assert before('occupancy_type_conflict', 'occupancy_type_review')
-    assert before('occupancy_type_review', 'improvement_value_parcel_per_area')
+    assert before('occupancy_type_conflict', 'manufactured_home_community')
+    assert before('manufactured_home_community', 'improvement_value_parcel_per_area')
     # geometry_source groups with the other {col}_source sidecars (it has no
     # registry rank, so it sorts last among them), ahead of the source block;
     # geometry itself is always the final column.
@@ -131,7 +127,7 @@ def test_order_columns_original_variant_follows_its_base():
 
 def test_order_columns_recognizes_parcel_flags():
     # land_use_review/manufactured_home_community are the parcel lane's
-    # analogs of occupancy_type_review/manufactured_home_community on
+    # analogs of occupancy_type_conflict/manufactured_home_community on
     # footprints -- _FLAG_COLUMNS needs both recognized so they land in the
     # flags band (after canonical/sources/evidence) rather than falling
     # through to the unranked-canonical bucket.
@@ -158,12 +154,12 @@ def test_order_columns_recognizes_parcel_flags():
 def test_order_columns_drops_multiple_transient_columns():
     # order_columns's drop param is what US_footprint-cheer-2026.yaml relies
     # on to keep occupancy_class_from_n_dwellings_overture (+ its _source sidecar) and
-    # group_parcel out of the canonical output while still using them as
+    # occupancy_group_tax out of the canonical output while still using them as
     # transient inputs earlier in the pipeline.
     df = pd.DataFrame(
         {
             'occupancy_type': ['Single-Family'],
-            'group_parcel': ['Single Family'],
+            'occupancy_group_tax': ['Single Family'],
             'occupancy_class_from_n_dwellings_overture': ['Single-Family'],
             'occupancy_class_from_n_dwellings_overture_source': ['overture'],
             'geometry': [None],
@@ -172,12 +168,12 @@ def test_order_columns_drops_multiple_transient_columns():
     out = order_columns(
         _state(df),
         drop=[
-            'group_parcel',
+            'occupancy_group_tax',
             'occupancy_class_from_n_dwellings_overture',
             'occupancy_class_from_n_dwellings_overture_source',
         ],
     ).curated
-    assert 'group_parcel' not in out.columns
+    assert 'occupancy_group_tax' not in out.columns
     assert 'occupancy_class_from_n_dwellings_overture' not in out.columns
     assert 'occupancy_class_from_n_dwellings_overture_source' not in out.columns
     assert 'occupancy_type' in out.columns
@@ -257,7 +253,7 @@ def test_impute_records_evidence_source(monkeypatch):
     df = pd.DataFrame(
         {
             'occupancy_type_building_nsi': ['Manufactured Home', None],
-            'group_parcel': ['Single Family', 'Single Family'],
+            'occupancy_group_tax': ['Single Family', 'Single Family'],
         }
     )
     out = classify_occupancy_by_source_vote(
@@ -341,7 +337,7 @@ def _resolve_frame(**overrides):
     df = pd.DataFrame(
         {
             'tax_class_label_parcel': ['RES'],
-            'group_parcel': ['Single Family'],
+            'occupancy_group_tax': ['Single Family'],
             'occupancy_type': ['Single-Family'],
             'occupancy_type_building_nsi': ['Single Family, 1 story'],
             'improvement_value_parcel': [100000.0],

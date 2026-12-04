@@ -4,6 +4,7 @@ admin-id crosswalks, file- and layer-pattern names and admin geometries.
 
 from __future__ import annotations
 
+import fnmatch
 import warnings
 from pathlib import Path
 
@@ -141,7 +142,7 @@ class _TableScopeMixin:
         )
         return filled.replace('{' + reverse_crosswalk.name + '}', str(raw_code))
 
-    def _resolve_layer_pattern(self, layer_pattern: str, data_path) -> str:
+    def _resolve_layer_pattern(self, layer_pattern: str | list, data_path) -> str:
         """Resolve the layer this admin unit reads from a multi-layer file.
 
         Some sources ship one layer per admin unit inside a single
@@ -151,36 +152,61 @@ class _TableScopeMixin:
         placeholders as ``process_by.file_pattern``. The recipe-level
         ``layer`` stays the default for every other read.
 
+        A list of patterns is tried in order. Each pattern, once its
+        placeholders are filled, may hold glob wildcards and must match
+        exactly one layer of the file to be taken; a pattern matching
+        none passes to the next, and one matching several raises. This
+        serves a source whose per-unit file names its layers by another
+        prefix in some releases (MassGIS: one town's release names its
+        assessor table `M000Assess` instead of `M261Assess`): a second,
+        wildcard pattern finds it inside that unit's own file, where
+        exactly one layer can match.
+
         A layer is chosen by name only. An unresolved name raises rather
         than falling back to the file's first layer, because a fallback
-        would save one county's rows under another county's id.
+        would save one county's rows under another county's id. A file
+        that exists but lacks the layer is a defect of that file, not an
+        observation that the unit has no rows, so it is not recorded as
+        an empty unit either.
 
         Parameters
         ----------
-        layer_pattern : str
-            Pattern from ``process_by.layer_pattern``.
+        layer_pattern : str or list of str
+            Pattern(s) from ``process_by.layer_pattern``, tried in order.
         data_path : Path
             The file (or ``.gdb`` folder) the layer is read from.
 
         Raises
         ------
         ValueError
-            The resolved layer is not in the file; the message names it
-            and lists the layers the file has.
+            No pattern matches a layer of the file, or one matches
+            several; the message names the patterns and lists the
+            file's layers.
         """
-        layer = self._fill_unit_pattern(layer_pattern, 'layer name')
+        patterns = [layer_pattern] if isinstance(layer_pattern, str) else layer_pattern
         layers_by_path = self.download_partition.setdefault('layer_names', {})
         key = str(data_path)
         if key not in layers_by_path:
             layers_by_path[key] = [str(n) for n in pyogrio.list_layers(data_path)[:, 0]]
         available = layers_by_path[key]
-        if layer not in available:
-            raise ValueError(
-                f"process_by.layer_pattern '{layer_pattern}' resolved to layer "
-                f"'{layer}' for {self.processing_chunk['admin_id_to_process']}, "
-                f'which {data_path} does not have. Its layers: {available}'
-            )
-        return layer
+        unit = self.processing_chunk['admin_id_to_process']
+        tried = []
+        for pattern in patterns:
+            name = self._fill_unit_pattern(pattern, 'layer name')
+            tried.append(name)
+            matches = [layer for layer in available if fnmatch.fnmatchcase(layer, name)]
+            if len(matches) == 1:
+                return matches[0]
+            if len(matches) > 1:
+                raise ValueError(
+                    f"process_by.layer_pattern '{pattern}' resolved to '{name}' "
+                    f'for {unit}, which matches {len(matches)} layers of '
+                    f'{data_path}: {matches}. A pattern must match exactly one.'
+                )
+        raise ValueError(
+            f'process_by.layer_pattern {patterns} resolved to {tried} for {unit}, '
+            f'none of which {data_path} has. Its layers: {available}'
+        )
 
     def _resolve_file_pattern_path(self, file_pattern: str) -> Path:
         """Resolve the per-admin-unit source file named by a file pattern.

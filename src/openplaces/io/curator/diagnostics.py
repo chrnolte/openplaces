@@ -243,7 +243,7 @@ def _group_dwelling_candidates(
 
     Returns one row per ``tax_class_label_parcel`` value with the footprint
     count, the mean ``n_dwellings_overture`` per footprint (missing treated as
-    0), the modal ``group_parcel``, and ``flag_multifamily_low_dwellings`` (True
+    0), the modal ``occupancy_group_tax``, and ``flag_multifamily_low_dwellings`` (True
     when the group coerces to *multi_family_class* but the mean dwelling count is
     closer to 1 than 2, i.e. < 1.5). Flagged rows are sorted first. The class-map
     *rules* and the multi-family class come from the recipe ``occupancy`` config.
@@ -258,23 +258,23 @@ def _group_dwelling_candidates(
     df = pd.DataFrame(
         {
             _GROUP_KEY: curated[_GROUP_KEY],
-            'group_parcel': curated['group_parcel'],
+            'occupancy_group_tax': curated['occupancy_group_tax'],
             'n_dwellings_overture': dwellings.to_numpy(),
         }
     )
     candidates = (
         df.groupby(_GROUP_KEY, observed=True)
         .agg(
-            n_footprints=('group_parcel', 'size'),
+            n_footprints=('occupancy_group_tax', 'size'),
             mean_n_dwellings_overture=('n_dwellings_overture', 'mean'),
-            group_parcel=(
-                'group_parcel',
+            occupancy_group_tax=(
+                'occupancy_group_tax',
                 lambda s: s.mode().iloc[0] if not s.mode().empty else pd.NA,
             ),
         )
         .reset_index()
     )
-    occ = coerce_to_class(candidates['group_parcel'], rules)
+    occ = coerce_to_class(candidates['occupancy_group_tax'], rules)
     candidates['flag_multifamily_low_dwellings'] = (occ == multi_family_class) & (
         candidates['mean_n_dwellings_overture'] < 1.5
     )
@@ -296,7 +296,11 @@ def save_group_dwelling_candidates(state) -> None:
     from openplaces.path import cache_path
 
     curated = state.curated
-    if curated is None or _GROUP_KEY not in curated or 'group_parcel' not in curated:
+    if (
+        curated is None
+        or _GROUP_KEY not in curated
+        or 'occupancy_group_tax' not in curated
+    ):
         return
 
     try:
@@ -342,7 +346,7 @@ def save_group_dwelling_candidates(state) -> None:
 _EVIDENCE_SOURCES = {
     'nsi': 'occupancy_type_building_nsi',
     'fema': 'occupancy_group_footprint_fema',
-    'parcel': 'group_parcel',
+    'parcel': 'occupancy_group_tax',
     'overture': 'occupancy_class_from_n_dwellings_overture',
 }
 

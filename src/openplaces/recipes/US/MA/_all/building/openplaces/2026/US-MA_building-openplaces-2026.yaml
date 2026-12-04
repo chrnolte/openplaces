@@ -46,7 +46,7 @@ pipeline_patch:
             - {type: equals, column: occupancy_type, value: Manufactured Home}
             - type: none_of
               indicators:
-                - {type: equals, column: group_parcel, value: Manufactured Home}
+                - {type: equals, column: occupancy_group_tax, value: Manufactured Home}
                 - type: has_token
                   column: occupancy_type_source
                   values: [keyword, nsi, fema, parcel_park, parcel_community]

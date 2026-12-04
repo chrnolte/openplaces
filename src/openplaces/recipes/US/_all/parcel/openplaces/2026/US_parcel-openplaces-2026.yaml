@@ -370,7 +370,7 @@ pipeline:
     group_column: tax_class_label
     value_column: occupancy_group_building_nsi
     statistic: mode
-    output: group_parcel
+    output: occupancy_group_tax
 
   # Derivation layer: compute every named precursor the vote below scores
   # against. Values only -- no thresholds live here, so each cutoff appears
@@ -501,7 +501,7 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: Manufactured Home Park}
               - {type: equals, column: style_class, value: Manufactured Home Park}
-          - {type: in_set, column: group_parcel, values: [Manufactured Home]}
+          - {type: in_set, column: occupancy_group_tax, values: [Manufactured Home]}
           # Dominant FEMA building group on the parcel.
           - {type: in_set, column: occupancy_group_footprint_fema, values: [Manufactured Home]}
 
@@ -523,7 +523,7 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: RV Park}
               - {type: equals, column: style_class, value: RV Park}
-          - {type: in_set, column: group_parcel, values: [Entertainment/Recreation]}
+          - {type: in_set, column: occupancy_group_tax, values: [Entertainment/Recreation]}
           # A lot with an RV keyword needs 4 or more buildings (or the
           # recreation group) for its second point; without it the
           # keyword alone makes a 1 to 3 building lot a park. Largest
@@ -539,7 +539,7 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: Manufactured Home}
               - {type: equals, column: style_class, value: Manufactured Home}
-          - {type: in_set, column: group_parcel, values: [Manufactured Home]}
+          - {type: in_set, column: occupancy_group_tax, values: [Manufactured Home]}
           - {type: in_set, column: occupancy_group_footprint_fema, values: [Manufactured Home]}
 
       # Multiple Single-Family homes on a single parcel.
@@ -587,7 +587,7 @@ pipeline:
           # Backing occupancy classification.
           - type: any_of
             indicators:
-              - {type: in_set, column: group_parcel, values: [Single Family]}
+              - {type: in_set, column: occupancy_group_tax, values: [Single Family]}
               - {type: in_set, column: occupancy_group_footprint_fema, values: [Single Family]}
           # Minimum land value share to filter out condominiums.
           # negligible_value_share is the one 1% cutoff for "almost
@@ -613,7 +613,7 @@ pipeline:
           - type: any_of
             indicators:
               - type: in_set
-                column: group_parcel
+                column: occupancy_group_tax
                 values: [Multi Family, Single Family]
               - type: in_set
                 column: occupancy_group_footprint_fema
@@ -644,7 +644,7 @@ pipeline:
           - type: any_of
             indicators:
               - type: in_set
-                column: group_parcel
+                column: occupancy_group_tax
                 values: [Multi Family, Single Family]
               - type: in_set
                 column: occupancy_group_footprint_fema
@@ -665,7 +665,7 @@ pipeline:
       # decision reconcile_land_use lets the two of them outvote it.
       #
       # The structure description counts only with an independent
-      # Multi Family reading from the assessor cohort (group_parcel) or
+      # Multi Family reading from the assessor cohort (occupancy_group_tax) or
       # FEMA. The ruleset has no Single-Family row, so a land use
       # saying single family leaves keyword_class empty and where_null
       # cannot silence the style there: Seminole County FL carries
@@ -704,7 +704,7 @@ pipeline:
             indicators:
               - {type: equals, column: style_class_unguarded, value: Institutional}
               - type: in_set
-                column: group_parcel
+                column: occupancy_group_tax
                 values: [Manufactured Home]
               - type: in_set
                 column: occupancy_group_footprint_fema
@@ -719,7 +719,7 @@ pipeline:
                   - type: any_of
                     indicators:
                       - type: in_set
-                        column: group_parcel
+                        column: occupancy_group_tax
                         values: [Multi Family]
                       - type: in_set
                         column: occupancy_group_footprint_fema
@@ -774,7 +774,7 @@ pipeline:
       # The coarse non-residential classes below keep min_score 1 (assessor
       # codes are the only evidence for many of them), but their evidence is
       # now disjoint: keyword_class holds exactly one value per parcel, and
-      # no group_parcel value appears in more than one decision's in_set.
+      # no occupancy_group_tax value appears in more than one decision's in_set.
       # Previously a bank parcel scored Office and Commercial equally and
       # Office won by list position; the same held for Retail vs Commercial.
       # Making the evidence mutually exclusive removes the tie at its source,
@@ -787,7 +787,7 @@ pipeline:
             indicators:
               - {type: equals, column: keyword_class, value: Retail}
               - {type: equals, column: style_class, value: Retail}
-          - {type: in_set, column: group_parcel, values: [Retail]}
+          - {type: in_set, column: occupancy_group_tax, values: [Retail]}
 
       - class: Office
         min_score: 1
@@ -797,7 +797,7 @@ pipeline:
               - {type: equals, column: keyword_class, value: Office}
               - {type: equals, column: style_class, value: Office}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values: [Bank, Medical Office, Professional Technical Services]
 
       # Wholesale sits here, not under Commercial: the land-use class map
@@ -812,7 +812,7 @@ pipeline:
               - {type: equals, column: keyword_class, value: Industrial}
               - {type: equals, column: style_class, value: Industrial}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values:
               [Heavy Industrial, Light Industrial, Wholesale,
                Food/Drug/Chemical, Metals/Minerals processing, High Technology,
@@ -831,7 +831,7 @@ pipeline:
               # (see the Multi-Family veto above).
               - {type: equals, column: style_class_unguarded, value: Institutional}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values:
               [Hospital, Nursing Home, Institutional Dormitory, Church,
                Government Services, Emergency Response, Average School,
@@ -846,17 +846,17 @@ pipeline:
               - {type: equals, column: keyword_class, value: Commercial}
               - {type: equals, column: style_class, value: Commercial}
           - type: in_set
-            column: group_parcel
+            column: occupancy_group_tax
             values: ['Personal & Repair Services', Hotel, Garage]
 
   # Reconcile default land use via voting across assessor, NSI, and FEMA source classes.
   - step: reconcile_land_use
     output: land_use_class
     columns:
-      - {column: group_parcel, label: parcel}
+      - {column: occupancy_group_tax, label: parcel}
       - {column: occupancy_group_building_nsi, label: nsi}
       - {column: occupancy_group_footprint_fema, label: fema}
-    tiebreaker: group_parcel
+    tiebreaker: occupancy_group_tax
     class_map_id: US_parcel-openplaces-2026_land-use-class-map
     conflict_column: land_use_class_conflict
     report: land-use-evidence-conflicts.csv
@@ -939,36 +939,58 @@ pipeline:
     name_columns: [owner_name]
     name_rules: US_parcel-openplaces-2026_party-type-name-rules
     organizations: US_parcel-openplaces-2026_party-type-organizations
+    # After the hand-written list, before the name rules: names the IRS
+    # exempt-organizations register holds (its land-trust charities and
+    # the PAD-US non-profit fee owners it knows), each matched only in
+    # the state that lists it and yielding nonprofit_conservation or
+    # nonprofit_other (rulings M34 x and M34 q2, 2026-11-29; built by
+    # io.curator.registered_nonprofits).
+    registered_nonprofits: US_parcel-openplaces-2026_party-type-registered-nonprofits
     # Tried in order. PAD-US Own_Type to the vocabulary: government
     # types where public fee land covers half the parcel, NGO where
     # fee land of a non-governmental organization does (ruling M32
     # item 2: the same place in the order and the same 0.5 share).
-    # TERR (territorial), TRIB, JNT, PVT and UNK decide nothing. The
-    # US-MA patch puts MassGIS OpenSpace ahead of these.
+    # TERR (territorial), TRIB, JNT, PVT and UNK decide nothing. DIST,
+    # PAD-US's "regional agency special district", is public but does
+    # not say the body is above the county (a special district may
+    # serve part of one), so it states no level in the sense of
+    # public_regional (maintainer's ruling M34 states, 2026-11-30:
+    # regional is below the state and above the county): the name
+    # rules may place it, else it is public_level_not_stated. The
+    # US-MA, US-CA and US-NJ patches put a state layer ahead of these.
     protected_area:
       - flag_column: has_public_land
         owner_type_column: protected_area_owner_type
         mapping:
           FED: public_federal
           STAT: public_state
-          DIST: public_regional
+          DIST: public_level_not_stated
           LOC: public_local
       - flag_column: has_nonprofit_land
         owner_type_column: protected_area_owner_type
         mapping:
           NGO: nonprofit_conservation
 
-  # Owner names and mailing addresses leave the curated parcels unless
-  # the person running this chose to keep them (`python -m
-  # openplaces.config --keep-personal-columns true`; maintainer's
-  # ruling M31, 2026-11-28). The parcel's own address stays: it is not
-  # personal. Not keep_registered_columns, whose allow-list would also
-  # drop the unregistered columns this curate still ships.
-  # Measured 2026-11-28 on US-FL-LA: 5 personal columns leave; keep_registered_columns would drop 38 more.
+  # The same two column steps as every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33). Owner
+  # names and mailing addresses leave the curated parcels unless the
+  # person running this chose to keep them (`python -m
+  # openplaces.config --keep-personal-columns true`; ruling M31,
+  # 2026-11-28); the parcel's own address is not personal and stays.
+  # Then every column the registry does not know leaves: the land-use
+  # rule inputs (keyword_class, style_class, style_class_unguarded),
+  # the review flag of the land-use vote (land_use_review), the
+  # transaction link flag (is_transacted) and per-area ratios of
+  # dropped intermediates.
   - step: drop_personal_columns
+  - step: drop_unregistered_columns
 
   - step: order_columns
     drop:
+      # A join key of ingest and harmonize (geo.ids.add_parcel_id_alnum):
+      # registered, since they write it, and read by nothing after the
+      # parcel spine was built.
+      - parcel_id_alnum
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
       # time (impute_postal_city); not needed once it has.
       - postal_city

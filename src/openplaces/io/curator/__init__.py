@@ -198,6 +198,61 @@ def require_filled_ids_kept(filled: list[str], curated: pd.DataFrame, label: str
         )
 
 
+class UnpermittedColumnError(ValueError):
+    """A curate would save a personal or an unregistered column."""
+
+
+def refuse_unpermitted_columns(curated: pd.DataFrame, label: str) -> None:
+    """Refuse to save a curated table with a personal or unregistered column.
+
+    Every curate recipe runs `drop_personal_columns` and
+    `drop_unregistered_columns`, but a recipe test cannot see a county
+    patch that sets `enabled: false` on one, a run that names it in
+    `skip_steps`, or a later step that copies a column back. This check
+    transforms nothing, so the recipe stays the full statement of what
+    runs; it only stops a table that would leave the build with a column
+    the two steps exist to remove.
+
+    Parameters
+    ----------
+    curated : pandas.DataFrame
+        The table about to be saved.
+    label : str
+        The recipe and admin unit, named in the error.
+
+    Raises
+    ------
+    UnpermittedColumnError
+        Naming every unregistered column (`openplaces.recipe.is_known_column`
+        false) and, unless this installation keeps personal columns
+        (`python -m openplaces.config --keep-personal-columns true`),
+        every personal one.
+    """
+    from openplaces.io.curator.formatters import (
+        personal_columns,
+        unregistered_columns,
+    )
+
+    personal = personal_columns(curated.columns)
+    unregistered = [
+        c for c in unregistered_columns(curated.columns) if c not in personal
+    ]
+    if not personal and not unregistered:
+        return
+    parts = []
+    if personal:
+        parts.append(f'personal column(s) {personal}')
+    if unregistered:
+        parts.append(f'unregistered column(s) {unregistered}')
+    raise UnpermittedColumnError(
+        f'{label}: refusing to save a table with {" and ".join(parts)}. '
+        'Every curate recipe runs drop_personal_columns and '
+        'drop_unregistered_columns; check that neither was disabled or '
+        'skipped, and that no step after them writes such a column. A '
+        'column the build needs gets a row in core/attribute_registry.csv.'
+    )
+
+
 class Curator:
     """Create a canonical entity dataset from harmonized and enriched inputs."""
 
@@ -458,6 +513,7 @@ class Curator:
         if audit is not None:
             self.step_audit = audit.finish()
         require_filled_ids_kept(filled_ids, state.curated, label)
+        refuse_unpermitted_columns(state.curated, label)
         combined = bool((self.recipe.get('save_to') or {}).get('combined', False))
         save_kwargs = {
             'combined': combined,
@@ -568,7 +624,9 @@ __all__ = [
     'CurateState',
     'Curator',
     'EmptiedIdColumnError',
+    'UnpermittedColumnError',
     'curate',
+    'refuse_unpermitted_columns',
     'require_filled_ids_kept',
     'phase_order_violations',
     'step_phase',

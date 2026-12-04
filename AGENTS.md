@@ -22,6 +22,9 @@ repository.
   government ID numbers, or similar identifiers of identifiable individuals, for any
   dataset, in any jurisdiction, ever, even a single illustrative value
   copied from a real record for a docstring, test, or commit message.
+  Names of organizations taken from a public register are not personal
+  data, also where they contain a person's name; names of individuals
+  stay forbidden.
 - Recipes describe a source's *schema* (column names, field codes), never its
   *records*. Example values must be fabricated.
   `docs/5_contribute/no-personal-data.rst` explains what counts as a record and how
@@ -39,12 +42,15 @@ repository.
   `NON_PERSONAL_OWNER_ATTRIBUTES` (`owner_type`, `owner_public_code`),
   which hold a category and never a name (ruling M26, 2026-11-28); never
   add one by pattern, and never one that can hold a name or an address.
-  A curate recipe's `keep_registered_columns` step drops them unless
-  the person running it set `python -m openplaces.config --keep-personal-columns
-  true` in their own config; no recipe key can switch that on.
+  Every curate recipe runs `drop_personal_columns`, which drops them
+  unless the person running it set `python -m openplaces.config
+  --keep-personal-columns true` in their own config; no recipe key can
+  switch that on, and the curator refuses to save a personal column
+  otherwise.
   `export_delivery` withholds them from every file whatever the setting and
-  raises `PersonalColumnError` on a recipe that lists one under `share`. The
-  same step drops *unregistered* source headers either way, as an allow-list.
+  raises `PersonalColumnError` on a recipe that lists one under `share`. Every
+  curate recipe also runs `drop_unregistered_columns`, which drops
+  *unregistered* source headers whatever the setting, as an allow-list.
 - See `DISCLAIMER.md` for the project's broader privacy and liability posture.
 
 ## Intellectual property: one notice, in one place

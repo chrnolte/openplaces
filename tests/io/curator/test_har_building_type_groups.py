@@ -23,12 +23,14 @@ def _folder():
 
 def _table():
     return pd.read_csv(
-        _folder() / f'{PARCEL}_group-parcel-tx-har.csv', comment='#', dtype=str
+        _folder() / f'{PARCEL}_occupancy-group-tax-tx-har.csv', comment='#', dtype=str
     )
 
 
 def _translate(code, table):
-    for pattern, group in zip(table['pattern'], table['group_parcel'], strict=True):
+    for pattern, group in zip(
+        table['pattern'], table['occupancy_group_tax'], strict=True
+    ):
         if re.search(pattern, code):
             return group
     return None
@@ -39,7 +41,7 @@ def test_every_group_is_one_the_land_use_class_map_knows():
     known = pd.read_csv(_folder() / f'{PARCEL}_land-use-class-map.csv')[
         'occupancy_group'
     ]
-    assert set(table['group_parcel']) <= set(known)
+    assert set(table['occupancy_group_tax']) <= set(known)
     assert table['match_type'].eq('regex').all()
     assert table['reviewed'].eq('true').all()
 
@@ -80,12 +82,12 @@ def test_patch_reduces_the_type_onto_parcels_before_translating_it():
         i
         for i, s in enumerate(steps)
         if s['step'] == 'translate_descriptions'
-        and s.get('keywords') == 'group-parcel-tx-har'
+        and s.get('keywords') == 'occupancy-group-tax-tx-har'
     )
     assert reduce_at < cohort_at < translate_at == cohort_at + 1
     assert steps[translate_at]['fill_only'] is False
 
     other, _ = apply_recipe_patches(get_recipe_by_id(PARCEL), AdminId('US-TX-GAL'))
     assert not any(
-        s.get('keywords') == 'group-parcel-tx-har' for s in other['pipeline']
+        s.get('keywords') == 'occupancy-group-tax-tx-har' for s in other['pipeline']
     )

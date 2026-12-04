@@ -1,0 +1,116 @@
+# Recipe to import every NC OneMap parcel snapshot of Pitt County kept on
+# the state's download host: the county's roll panel.
+#
+# SOURCE. NC OneMap serves its parcel downloads from one bucket
+# (dit-cgia-gis-data, the host `US-NC_parcel-nconemap-2025` downloads
+# its statewide file from). Under NCOM-data/parcels/ it keeps dated
+# county snapshots, pitt-parcels-MM-DD-YYYY.zip: 33 for Pitt, from
+# 2015-09-09 to 2026-11-23, 33 to 46 MB each (bucket listing read
+# 2026-11-29). Each snapshot carries the NC OneMap parcel standard's
+# fields (it.nc.gov, Seamless Parcels fields, November 2023):
+# STRUCTYEAR "The year built of the primary building", STRUCTNO "The
+# number of structures on the parcel", STRUCT the structure indicator
+# (Y, N, U), IMPROVVAL "The value of the imporvements on the parcel"
+# (sic), PARVAL and LANDVAL.
+#
+# One row per parcel and snapshot. The snapshot's date is the release
+# (`source_release`, the partition id); several snapshots fall in one
+# year, so a reader keeps one per year.
+#
+# TERMS (read 2026-11-29). The NC OneMap terms, as recorded for the
+# statewide recipe and re-read in the terms page's source item
+# (e60514c3b78542ef9902e3d7f7a671c1): the state's geospatial
+# information is offered at no charge under a "free and unrestricted
+# use policy"; "Written release agreements to authorize use of the
+# geospatial data, web services, and applications found on the NC
+# OneMap website are not required and will not be issued"; "Any sale
+# of this data must not violate applicable state laws or regulations";
+# no warranty. The snapshots are files of the same download host as the
+# statewide file; the bucket carries no terms file of its own.
+#
+# Left unmapped: owner name and mailing address, legal description,
+# site address, sale dates and references (sales come from the county's
+# deed table), and the map and source references.
+
+description: >-
+  NC OneMap parcel snapshots of Pitt County (2015 to 2026): year built,
+  structure count and indicator, improvement and land value per release.
+
+admin_id: US-NC-PIT
+
+entity:
+  entity_type: property
+  source:
+    source_id: nconemap
+    license: >-
+      NC OneMap free and unrestricted use policy, no warranty. Citation
+      requested: "NC OneMap, North Carolina Department of Information
+      Technology, Government Data Analytics Center, Center for
+      Geographic Information and Analysis. www.nconemap.gov".
+    terms_url: "https://www.nconemap.gov/pages/terms"
+    redistribution_restricted: false
+    resale_restricted: false
+    portal_url: "https://www.nconemap.gov/pages/parcels"
+    download_url: "https://dit-cgia-gis-data.s3.amazonaws.com/NCOM-data/parcels/pitt-parcels-{table}.zip"
+  version: panel2026
+
+download_by:
+  partition: table
+  table_names: [09-09-2015, 08-17-2016, 03-27-2017, 06-13-2017, 09-25-2017,
+                12-06-2017, 03-05-2018, 06-18-2018, 09-20-2018, 12-20-2018,
+                09-09-2019, 03-12-2020, 09-09-2020, 03-09-2021, 03-04-2022,
+                06-02-2022, 08-31-2022, 11-29-2022, 03-02-2023, 05-17-2023,
+                08-31-2023, 11-29-2023, 02-26-2024, 05-17-2024, 09-04-2024,
+                12-11-2024, 04-29-2025, 07-11-2025, 08-27-2025, 12-09-2025,
+                03-09-2026, 05-19-2026, 11-23-2026]
+
+compressed_file_name: "pitt-parcels-{table}.zip"
+# Each zip holds a polygon and a point layer of the same parcels.
+layer: nc_pitt_parcels_poly
+
+# The 2022-03-04 snapshot writes its whole field list in upper case
+# (NPARNO, PARVAL, ...), the same names the other releases write in
+# lower case; the headers below are matched ignoring case.
+# Measured 2026-11-30 on US-NC-PIT: 15 snapshots on the SCC, 1 in upper case, 14 as written here.
+case_insensitive_headers: true
+
+columns:
+  parcel_id_admin2: nparno
+  parcel_id_assessor: altparno
+  has_structure: struct
+  n_buildings: structno
+  year_built: structyear
+  total_value: parval
+  improvement_value: improvval
+  land_value: landval
+
+partition_id_column: source_release
+
+# A snapshot can repeat a parcel record on several polygon rows; the
+# roll-up refuses full-row duplicates, so a record identical in every
+# mapped column is kept once.
+# Measured 2026-11-29 on US-NC-PIT: 74,163 rows to 73,819 in the 2015-09-09 snapshot, 81,390 to 81,384 in 2026-11-23.
+drop_duplicates: [parcel_id_admin2, parcel_id_assessor, has_structure,
+                  n_buildings, year_built, total_value, improvement_value,
+                  land_value]
+
+transformations:
+  # The snapshot's year, from its date (MM-DD-YYYY), as the year of
+  # the release.
+  - type: string
+    operation: split_take
+    input: source_release
+    args: {sep: "-", index: 2}
+    output: source_year
+  - type: unary
+    operation: to_numeric
+    input: source_year
+    output: source_year
+
+parcel_id_local:
+  source: parcel_id_assessor
+  kind: parcel
+
+aggregate_by:
+  single_file: true
+  partition_column: source_release

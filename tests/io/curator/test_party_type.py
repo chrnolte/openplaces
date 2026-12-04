@@ -266,6 +266,77 @@ def test_a_protected_area_line_needs_a_condition():
         )
 
 
+def test_a_protected_area_type_without_a_level_lets_later_lines_decide():
+    # A state layer's special district: public, level not stated. A
+    # later PAD-US line or a name rule places it; else it is public
+    # with no level, never other (ruling M26 a, applied to a layer).
+    df = pd.DataFrame(
+        {
+            'open_space_share': [0.9, 0.9, 0.9, 0.9],
+            'open_space_owner': ['Special District / Fabricated'] * 4,
+            'has_public_land': [True, False, False, False],
+            'protected_area_owner_type': ['RGN', None, None, None],
+            'owner_name': [None, 'Bluefin Hollow QDD', 'Quillborough Pantry Co', None],
+        }
+    )
+    specs = [
+        {
+            'share_column': 'open_space_share',
+            'min_share': 0.5,
+            'owner_type_column': 'open_space_owner',
+            'label': 'fabricated open space (owner type)',
+            'mapping': {'Special District / Fabricated': pt.LEVEL_NOT_STATED},
+        },
+        {
+            'flag_column': 'has_public_land',
+            'owner_type_column': 'protected_area_owner_type',
+            # A fabricated code that states a regional body.
+            'mapping': {'RGN': 'public_regional'},
+        },
+    ]
+    out = _run(df, protected_area=specs)
+    assert out['owner_type'].tolist() == [
+        'public_regional',
+        'public_local',
+        'public_level_not_stated',
+        'public_level_not_stated',
+    ]
+    assert out['owner_type_source'].tolist() == [
+        'protected areas database (owner type)',
+        'name rule',
+        'code states public, no level (open_space_owner)',
+        'code states public, no level (open_space_owner)',
+    ]
+
+
+def test_a_protected_area_type_below_its_share_decides_nothing():
+    df = pd.DataFrame(
+        {
+            'open_space_share': [0.3],
+            'open_space_owner': ['Special District / Fabricated'],
+            'owner_name': [None],
+        }
+    )
+    spec = {
+        'share_column': 'open_space_share',
+        'min_share': 0.5,
+        'owner_type_column': 'open_space_owner',
+        'mapping': {'Special District / Fabricated': pt.LEVEL_NOT_STATED},
+    }
+    assert _run(df, protected_area=spec)['owner_type'].tolist() == ['not_classified']
+
+
+def test_a_protected_area_mapping_stays_inside_the_vocabulary():
+    df = pd.DataFrame({'kind': ['L'], 'flag': [True], 'owner_name': [None]})
+    spec = {
+        'flag_column': 'flag',
+        'owner_type_column': 'kind',
+        'mapping': {'L': 'land_trust'},
+    }
+    with pytest.raises(ValueError, match='outside the vocabulary'):
+        _run(df, protected_area=spec)
+
+
 def test_labels_are_plain_phrases_every_reader_passes_through():
     from openplaces.core import provenance
     from openplaces.io.delivery.redaction import _tokens

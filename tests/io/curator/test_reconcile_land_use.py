@@ -1,7 +1,7 @@
 """Tests for `reconcile_land_use` (default land-use class by evidence vote).
 
 The three group-vocabulary columns each cast one vote; ties break to
-group_parcel when it voted for a tied value, else to the earliest listed
+occupancy_group_tax when it voted for a tied value, else to the earliest listed
 column. The winner is coarsened through the class map and fills only rows the
 rule-based classifier left null. Disagreements are summarized in
 land_use_class_conflict (grouped format, see table.summarize_conflicts) and their
@@ -28,7 +28,7 @@ CLASS_MAP = pd.Series(
 )
 
 COLUMNS = [
-    {'column': 'group_parcel', 'label': 'parcel'},
+    {'column': 'occupancy_group_tax', 'label': 'parcel'},
     {'column': 'occupancy_group_building_nsi', 'label': 'nsi'},
     {'column': 'occupancy_group_footprint_fema', 'label': 'fema'},
 ]
@@ -66,11 +66,11 @@ def _reconcile(df, monkeypatch, tmp_path, **kwargs):
 
 
 def test_majority_vote_wins_over_tiebreaker(monkeypatch, tmp_path):
-    # nsi + fema agree against group_parcel: majority wins, parcel does NOT
+    # nsi + fema agree against occupancy_group_tax: majority wins, parcel does NOT
     # (it is only the tie-breaker, not a strict priority).
     df = pd.DataFrame(
         {
-            'group_parcel': ['Manufactured Home'],
+            'occupancy_group_tax': ['Manufactured Home'],
             'occupancy_group_building_nsi': ['Single Family'],
             'occupancy_group_footprint_fema': ['Single Family'],
         }
@@ -83,7 +83,7 @@ def test_majority_vote_wins_over_tiebreaker(monkeypatch, tmp_path):
 def test_two_way_tie_breaks_to_group_parcel(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
-            'group_parcel': ['Manufactured Home'],
+            'occupancy_group_tax': ['Manufactured Home'],
             'occupancy_group_building_nsi': ['Single Family'],
             'occupancy_group_footprint_fema': [None],
         }
@@ -96,7 +96,7 @@ def test_two_way_tie_breaks_to_group_parcel(monkeypatch, tmp_path):
 def test_all_distinct_breaks_to_group_parcel(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
-            'group_parcel': ['Retail'],
+            'occupancy_group_tax': ['Retail'],
             'occupancy_group_building_nsi': ['Single Family'],
             'occupancy_group_footprint_fema': ['Manufactured Home'],
         }
@@ -106,10 +106,10 @@ def test_all_distinct_breaks_to_group_parcel(monkeypatch, tmp_path):
 
 
 def test_tie_without_tiebreaker_falls_to_earliest_listed_column(monkeypatch, tmp_path):
-    # group_parcel is missing; nsi vs fema disagree 1-1 -> nsi (listed first).
+    # occupancy_group_tax is missing; nsi vs fema disagree 1-1 -> nsi (listed first).
     df = pd.DataFrame(
         {
-            'group_parcel': [None],
+            'occupancy_group_tax': [None],
             'occupancy_group_building_nsi': ['Multi Family'],
             'occupancy_group_footprint_fema': ['Single Family'],
         }
@@ -124,7 +124,7 @@ def test_missing_values_cast_no_vote(monkeypatch, tmp_path):
     # arrives here as missing already, via the ingest-time group remap).
     df = pd.DataFrame(
         {
-            'group_parcel': [None, None],
+            'occupancy_group_tax': [None, None],
             'occupancy_group_building_nsi': [None, None],
             'occupancy_group_footprint_fema': ['Single Family', None],
         }
@@ -138,7 +138,7 @@ def test_rule_assigned_rows_are_not_overwritten(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
             'land_use_class': pd.Categorical(['Manufactured Home Park', None]),
-            'group_parcel': ['Single Family', 'Single Family'],
+            'occupancy_group_tax': ['Single Family', 'Single Family'],
             'occupancy_group_building_nsi': ['Single Family', 'Single Family'],
             'occupancy_group_footprint_fema': [None, None],
         }
@@ -153,7 +153,7 @@ def test_winning_group_missing_from_class_map_leaves_row_unfilled(
 ):
     df = pd.DataFrame(
         {
-            'group_parcel': ['Garage'],  # not in the (test) class map
+            'occupancy_group_tax': ['Garage'],  # not in the (test) class map
             'occupancy_group_building_nsi': [None],
             'occupancy_group_footprint_fema': [None],
         }
@@ -166,7 +166,7 @@ def test_winning_group_missing_from_class_map_leaves_row_unfilled(
 def test_conflict_column_groups_sources_by_value(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
-            'group_parcel': ['Single Family', 'Single Family'],
+            'occupancy_group_tax': ['Single Family', 'Single Family'],
             'occupancy_group_building_nsi': ['Single Family', 'Single Family'],
             'occupancy_group_footprint_fema': ['Manufactured Home', 'Single Family'],
         }
@@ -180,7 +180,7 @@ def test_conflict_column_groups_sources_by_value(monkeypatch, tmp_path):
 def test_conflict_report_counts_sorted_desc(monkeypatch, tmp_path):
     df = pd.DataFrame(
         {
-            'group_parcel': ['Single Family'] * 3,
+            'occupancy_group_tax': ['Single Family'] * 3,
             'occupancy_group_building_nsi': [
                 'Manufactured Home',
                 'Manufactured Home',

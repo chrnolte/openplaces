@@ -9,10 +9,18 @@ the step.
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 import openplaces.io.curator as cur
 from openplaces.core.schema import AdminId
 from openplaces.io.curator import _STEP_REGISTRY, Curator
+
+
+@pytest.fixture(autouse=True)
+def _save_any_column(monkeypatch):
+    # The fabricated columns here are not registered; the save-time
+    # refusal is tested in tests/recipe/test_curate_column_steps.py.
+    monkeypatch.setattr(cur, 'refuse_unpermitted_columns', lambda *a, **k: None)
 
 
 def _run_pipeline(monkeypatch, pipeline, skip_steps=None, save_to=None):

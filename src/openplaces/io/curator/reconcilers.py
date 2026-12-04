@@ -455,10 +455,9 @@ def null_out_of_range(
 
 
 # Corrects the base class only where a reviewed keyword rule disagrees,
-# so it writes occupancy_type and decides nothing. Its evidence and
-# review columns come from the recipe's occupancy block; the wildcard
-# covers the parcel proposal, the conflict summary and the review
-# flag it writes under occupancy_type_*.
+# so it writes occupancy_type and decides nothing. Its evidence comes
+# from the recipe's occupancy block; the wildcard covers the parcel
+# proposal and the conflict summary it writes under occupancy_type_*.
 @_register(
     'override_occupancy_by_keywords',
     phase='infer',
@@ -473,12 +472,12 @@ def override_occupancy_by_keywords(
 ) -> CurateState:
     """Override the occupancy class where a reviewed keyword names another.
 
-    It also writes the parcel's proposed class, a review flag and a
-    summary of disagreeing sources. The base ``occupancy_type`` (from
+    It also writes the parcel's proposed class and a summary of
+    disagreeing sources. The base ``occupancy_type`` (from
     ``classify_occupancy_by_source_vote``) follows the recipe's evidence
     priority. This step applies the high-confidence reviewed
-    keyword override, records the parcel-proposed class, sets a review flag, and
-    summarizes evidence disagreements. All thresholds, columns, and class labels
+    keyword override, records the parcel-proposed class, and
+    summarizes evidence disagreements. All columns and class labels
     come from the recipe ``occupancy`` block; the keyword rules come from
     *ruleset*.
 
@@ -489,9 +488,6 @@ def override_occupancy_by_keywords(
 
     ``occupancy_type_parcel`` is the keyword proposal, else the class coerced from
     the parcel evidence column (the evidence entry whose ``label`` is ``parcel``).
-    A review-flag column marks footprints whose improvement value is a small
-    nonzero share of total value
-    (``0 < improvement/(improvement+land) < review_max_ratio``).
     ``occupancy_type_conflict`` is a categorical summary of every present
     occupancy evidence (NSI, FEMA, parcel, and any other source in
     ``occupancy.evidence``) for rows where two or more disagree (else null),
@@ -525,8 +521,6 @@ def override_occupancy_by_keywords(
     config = get_occupancy_config(state)
     class_rules = load_ruleset(state, config['class_map'])
     evidence = config.get('evidence', [])
-    columns = config.get('columns', {})
-    rule_cfg = config.get('rules', {})
 
     # Keyword proposal from the parcel land-use string.
     terms = curated[parcel_column].astype(object)
@@ -558,28 +552,6 @@ def override_occupancy_by_keywords(
     if apply_kw.any():
         record_source(curated, 'occupancy_type', apply_kw, 'keyword')
 
-    # Value-share review flag: a small nonzero improvement share of total value
-    # marks ambiguous footprints for manual inspection. The class assignment for
-    # zero/low value and for high dwelling counts now happens in resolve_by_vote,
-    # which weighs those signals against one another.
-    mh_rule = rule_cfg.get('manufactured_home_value', {})
-    imp_col = columns.get('improvement_value')
-    land_col = columns.get('land_value')
-    review = pd.Series(False, index=curated.index)
-    ratio_max = mh_rule.get('review_max_ratio')
-    if (
-        ratio_max is not None
-        and imp_col
-        and imp_col in curated.columns
-        and land_col
-        and land_col in curated.columns
-    ):
-        improvement = pd.to_numeric(curated[imp_col], errors='coerce')
-        land = pd.to_numeric(curated[land_col], errors='coerce')
-        total = improvement + land
-        ratio = improvement.where(total > 0) / total.where(total > 0)
-        review = (improvement > 0) & (ratio < float(ratio_max))
-
     # Conflict summary across every present occupancy evidence (NSI, FEMA, parcel,
     # and any future source), coerced and compared at residential granularity.
     # Each non-residential class is collapsed into one bucket label so the column
@@ -596,11 +568,9 @@ def override_occupancy_by_keywords(
     ]
     conflict = summarize_conflicts(present, curated.index)
 
-    review_col = config.get('review_column', 'occupancy_type_review')
     curated['occupancy_type'] = pd.Categorical(base)
     curated['occupancy_type_parcel'] = pd.Categorical(parcel_class)
     curated['occupancy_type_conflict'] = pd.Categorical(conflict)
-    curated[review_col] = review.to_numpy()
     state.curated = curated
 
     has_conflict = conflict.notna()
@@ -629,8 +599,7 @@ def override_occupancy_by_keywords(
         print(
             f'  override_occupancy_by_keywords: {int(apply_kw.sum()):,} '
             'keyword overrides, '
-            f'{int(has_conflict.sum()):,} evidence conflicts, '
-            f'{int(review.sum()):,} review-flagged'
+            f'{int(has_conflict.sum()):,} evidence conflicts'
             + (f' (report: {report_path})' if report_path is not None else '')
         )
 
@@ -644,7 +613,7 @@ def _land_use_reads(args) -> list[str]:
         for spec in args.get('columns') or ()
         if isinstance(spec, dict) and isinstance(spec.get('column'), str)
     ]
-    return [*voters, args.get('tiebreaker', 'group_parcel'), args['output']]
+    return [*voters, args.get('tiebreaker', 'occupancy_group_tax'), args['output']]
 
 
 # Fills only rows the rule vote left without a class, so it writes the
@@ -659,7 +628,7 @@ def reconcile_land_use(
     state: CurateState,
     columns: list[dict],
     output: str = 'land_use_class',
-    tiebreaker: str = 'group_parcel',
+    tiebreaker: str = 'occupancy_group_tax',
     class_map_id: str | None = None,
     conflict_column: str = 'land_use_class_conflict',
     report: str | None = None,
@@ -693,7 +662,7 @@ def reconcile_land_use(
         Land-use class column to fill (default ``land_use_class``).
     tiebreaker : str, optional
         Column whose value breaks ties when present among the tied values
-        (default ``group_parcel``).
+        (default ``occupancy_group_tax``).
     class_map_id : str, optional
         Recipe id of the group -> class crosswalk CSV applied to the winning
         value. Winning groups missing from the map leave the row unfilled.

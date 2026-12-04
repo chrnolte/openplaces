@@ -134,7 +134,7 @@ columns:
 # Derived columns. `group` normalizes the raw PRIM_OCC occupancy into the
 # NSI-style group vocabulary (e.g. 'Multi - Family Dwelling' -> 'Multi
 # Family'; 'Unclassified' -> missing), so FEMA evidence is one-on-one
-# comparable with group_parcel/occupancy_group_building_nsi downstream (it reaches the
+# comparable with occupancy_group_tax/occupancy_group_building_nsi downstream (it reaches the
 # parcel spine as occupancy_group_footprint_fema).
 transformations:
   - output: occupancy_group

@@ -105,7 +105,7 @@ def test_diagnostic_flags_low_dwelling_multifamily():
     curated = pd.DataFrame(
         {
             'tax_class_label_parcel': ['mf_bad', 'mf_bad', 'mf_ok', 'mf_ok', 'sf'],
-            'group_parcel': [
+            'occupancy_group_tax': [
                 'Multi Family',
                 'Multi Family',
                 'Multi Family',

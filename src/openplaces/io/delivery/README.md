@@ -238,7 +238,7 @@ terms) goes on the rows where one of its inputs goes, and on every row
 of a source's scope where that source maps one of the inputs (Pitt's
 roll maps the use group, so its parcel class and land use class go on
 rows with no use group too: the class reaches some rows through
-`group_parcel`, which the curate drops). Which unit a
+`occupancy_group_tax`, which the curate drops). Which unit a
 source supplied is read from the bundle itself (its own token on a
 column it reaches, or its being the layer in scope), not from the
 tokens' wording, which names an estimate's peer group

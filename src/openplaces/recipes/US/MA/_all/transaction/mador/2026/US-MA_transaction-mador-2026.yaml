@@ -75,7 +75,7 @@
 #   and 2 are at or below 100 USD (the report lists sales over 1,000).
 # - grantor, grantee: Seller, Buyer, the parties' names. Registered
 #   personal attributes: ingested, kept past the curate's
-#   keep_registered_columns only on an installation whose user chose
+#   drop_personal_columns only on an installation whose user chose
 #   to keep personal columns (the maintainer's, for screening sales
 #   within a family, one sale at a time, never by linking names across
 #   sales: design limit L11), and withheld from every delivery by

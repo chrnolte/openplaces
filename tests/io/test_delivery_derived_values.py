@@ -283,18 +283,18 @@ def test_a_city_from_zip_codes_stays_beside_a_layer_roll():
             'admin3_id': [RESTRICTED_UNIT, RESTRICTED_UNIT],
             'city': ['Town', 'Town'],
             'city_source': ['zipcodes+imputed', 'zipcodes+imputed'],
-            'group_parcel': ['Residential', 'Commercial'],
-            'group_parcel_source': ['group_statistic+imputed', 'parcel'],
+            'occupancy_group_tax': ['Residential', 'Commercial'],
+            'occupancy_group_tax_source': ['group_statistic+imputed', 'parcel'],
         },
         index=pd.Index(['a', 'b'], name='parcel_id'),
     )
     found = find_restricted(frame, [layer], 'admin3_id', KNOWN)
     assert 'city' not in found['cells']
     # A group statistic of the roll's values goes.
-    assert found['cells']['group_parcel'].tolist() == [True, True]
+    assert found['cells']['occupancy_group_tax'].tolist() == [True, True]
 
 
-DERIVED = {'occupancy_type_parcel': ['tax_class_label_parcel', 'group_parcel']}
+DERIVED = {'occupancy_type_parcel': ['tax_class_label_parcel', 'occupancy_group_tax']}
 
 
 def test_a_declared_derivation_goes_with_its_inputs():
@@ -311,7 +311,7 @@ def test_a_declared_derivation_follows_the_other_pass():
     frame = pd.DataFrame(
         {
             'admin3_id': [RESTRICTED_UNIT, RESTRICTED_UNIT],
-            'group_parcel_source': [WITHHELD, 'nsi'],
+            'occupancy_group_tax_source': [WITHHELD, 'nsi'],
             'occupancy_type_parcel': ['Single-Family', 'Multi-Family'],
         },
         index=pd.Index(['a', 'b'], name='footprint_id'),
@@ -356,7 +356,7 @@ def test_a_derivation_of_a_derivation_follows_it_in_any_order():
 
 def _pitt_frame():
     """A share-alike roll's county beside an open one, as the footprint
-    curate writes it: group_parcel, which both occupancy columns read,
+    curate writes it: occupancy_group_tax, which both occupancy columns read,
     is dropped, and the structure values come from an open statewide
     layer. Fabricated values."""
     units = [RESTRICTED_UNIT] * 3 + [OPEN_UNIT] * 2
@@ -400,7 +400,7 @@ def _share_alike_roll():
 def test_the_footprint_recipe_withholds_the_parcel_class_in_its_conflicts():
     """Pitt's parcel class shipped in occupancy_type_conflict (v0.7).
 
-    Its only declared input was group_parcel, which the curate drops, so
+    Its only declared input was occupancy_group_tax, which the curate drops, so
     the conflict summary kept the class its withheld inputs are voted
     from.
     """
@@ -441,7 +441,7 @@ def _layer_roll():
 
 def test_a_class_carried_only_by_the_dropped_group_is_withheld():
     """Row c has no use group: its class reached the curate through
-    group_parcel alone, which the curate drops. Nothing on the row
+    occupancy_group_tax alone, which the curate drops. Nothing on the row
     names the roll, so following the use group's cells cannot find it.
     """
     derived = share_derived_from(get_recipe_by_id('US_footprint-cheer-2026'))
@@ -535,7 +535,7 @@ def _dropped_columns(recipe):
 def test_no_declared_derivation_input_is_dropped_by_its_recipe(path):
     """An input the curate drops is never in the frame (rule 7).
 
-    `occupancy_type_conflict: [group_parcel]` never fired for that
+    `occupancy_type_conflict: [occupancy_group_tax]` never fired for that
     reason, and the class it summarizes shipped where its inputs were
     withheld.
     """

@@ -42,7 +42,7 @@ RULES = [
             {'type': 'keyword', 'column': 'tax_class_label', 'pattern': 'MOBILE'},
             {
                 'type': 'in_set',
-                'column': 'group_parcel',
+                'column': 'occupancy_group_tax',
                 'values': ['Manufactured Home'],
             },
         ],
@@ -54,7 +54,7 @@ RULES = [
             {'type': 'keyword', 'column': 'tax_class_label', 'pattern': 'RV'},
             {
                 'type': 'in_set',
-                'column': 'group_parcel',
+                'column': 'occupancy_group_tax',
                 'values': ['Entertainment/Recreation'],
             },
         ],
@@ -88,7 +88,7 @@ def _frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
             'tax_class_label': ['RESIDENTIAL'],
-            'group_parcel': ['Single Family'],
+            'occupancy_group_tax': ['Single Family'],
             'footprint_area_log_zscore': [0.0],
         }
     )
@@ -99,7 +99,7 @@ def _frame(**overrides) -> pd.DataFrame:
 
 def test_winner_selection_unchanged_with_shared_indicators():
     df = _frame(
-        tax_class_label=['MOBILE HOME PARK'], group_parcel=['Manufactured Home']
+        tax_class_label=['MOBILE HOME PARK'], occupancy_group_tax=['Manufactured Home']
     )
     out = _classify(_state(df), rules=RULES).curated
     assert out['land_use_class'].iloc[0] == 'Manufactured Home Park'
@@ -108,7 +108,7 @@ def test_winner_selection_unchanged_with_shared_indicators():
 def test_score_columns_exposes_raw_score_even_when_not_winning():
     df = _frame(
         tax_class_label=['MOBILE HOME PARK'],
-        group_parcel=['Manufactured Home'],
+        occupancy_group_tax=['Manufactured Home'],
         footprint_area_log_zscore=[-2.0],
     )
     out = _classify(
@@ -182,7 +182,7 @@ def test_review_column_false_for_clear_winner():
 
 def test_flag_column_still_works():
     df = _frame(
-        tax_class_label=['MOBILE HOME PARK'], group_parcel=['Manufactured Home']
+        tax_class_label=['MOBILE HOME PARK'], occupancy_group_tax=['Manufactured Home']
     )
     out = _classify(
         _state(df),
@@ -217,7 +217,11 @@ MULTIPLE_SF_RULE = {
             'column': 'n_small_elongated_buildings_per_parcel',
             'max': 0,
         },
-        {'type': 'in_set', 'column': 'group_parcel', 'values': ['Single Family']},
+        {
+            'type': 'in_set',
+            'column': 'occupancy_group_tax',
+            'values': ['Single Family'],
+        },
     ],
 }
 
@@ -226,7 +230,7 @@ def _ordinary_single_family_frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
             'tax_class_label': ['RESIDENTIAL PRIMARY'],
-            'group_parcel': ['Single Family'],
+            'occupancy_group_tax': ['Single Family'],
             'n_primary_buildings_per_parcel': [1],
             'n_small_elongated_buildings_per_parcel': [0],
         }
@@ -485,7 +489,7 @@ CONDOMINIUM_RULE = {
             'indicators': [
                 {
                     'type': 'in_set',
-                    'column': 'group_parcel',
+                    'column': 'occupancy_group_tax',
                     'values': ['Multi Family', 'Single Family'],
                 },
                 {
@@ -533,7 +537,7 @@ TOWNHOME_RULE = {
             'indicators': [
                 {
                     'type': 'in_set',
-                    'column': 'group_parcel',
+                    'column': 'occupancy_group_tax',
                     'values': ['Multi Family', 'Single Family'],
                 },
                 {
@@ -557,7 +561,7 @@ def _townhome_shaped_frame(**overrides) -> pd.DataFrame:
     df = pd.DataFrame(
         {
             'tax_class_label': ['RESIDENTIAL PRIMARY'],
-            'group_parcel': ['Single Family'],
+            'occupancy_group_tax': ['Single Family'],
             'n_buildings_per_parcel': [1],
             'max_parcels_per_footprint': [2],
         }
@@ -597,7 +601,7 @@ def test_condominium_fires_on_keyword_alone_plus_residential_context():
     df = pd.DataFrame(
         {
             'tax_class_label': ['RESIDENTIAL CONDOMINIUM'],
-            'group_parcel': ['Single Family'],
+            'occupancy_group_tax': ['Single Family'],
             'land_value': [15_000],
             'improvement_value': [85_000],
         }
@@ -647,7 +651,7 @@ def test_multiple_single_family_fires_with_genuine_multiplicity_and_normal_land_
 # --- FEMA occupancy corroborating the residential land-use rules -----------
 
 # Mirrors the real US_parcel-openplaces-2026.yaml Multiple Single-Family rule
-# with FEMA wired in via any_of (Fix 5): FEMA backs up group_parcel rather
+# with FEMA wired in via any_of (Fix 5): FEMA backs up occupancy_group_tax rather
 # than adding an independent 4th vote, so it must not weaken the min_score:3
 # guard against the two generic indicators that are true for almost any
 # ordinary single-family parcel.
@@ -660,7 +664,7 @@ MULTIPLE_SF_RULE_WITH_FEMA = {
             'indicators': [
                 {
                     'type': 'in_set',
-                    'column': 'group_parcel',
+                    'column': 'occupancy_group_tax',
                     'values': ['Single Family'],
                 },
                 {
@@ -694,7 +698,11 @@ MH_PARK_RULE = {
             'column': 'tax_class_label',
             'pattern': 'MOBILE|MANUFACTURED|MH PARK',
         },
-        {'type': 'in_set', 'column': 'group_parcel', 'values': ['Manufactured Home']},
+        {
+            'type': 'in_set',
+            'column': 'occupancy_group_tax',
+            'values': ['Manufactured Home'],
+        },
         {
             'type': 'count_at_least',
             'column': 'n_small_elongated_buildings_per_parcel',
@@ -717,7 +725,7 @@ def test_manufactured_home_park_fires_on_group_and_fema_vote():
     df = pd.DataFrame(
         {
             'tax_class_label': ['WVC'],
-            'group_parcel': ['Manufactured Home'],
+            'occupancy_group_tax': ['Manufactured Home'],
             'n_small_elongated_buildings_per_parcel': [1],
             'occupancy_group_footprint_fema': ['Manufactured Home'],
         }
@@ -733,7 +741,7 @@ def test_rule_wins_are_recorded_in_source_sidecar():
         [
             _frame(
                 tax_class_label=['MOBILE HOME PARK'],
-                group_parcel=['Manufactured Home'],
+                occupancy_group_tax=['Manufactured Home'],
             ),
             _frame(),
         ],

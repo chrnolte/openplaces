@@ -1,6 +1,6 @@
 # Patch: Harris County, TX parcel curation.
 #
-# The occupancy group of a parcel (group_parcel) comes from HCAD's
+# The occupancy group of a parcel (occupancy_group_tax) comes from HCAD's
 # building type where the appraisal district records one, not only from
 # the cohort fill the national recipe uses (the most common NSI group
 # among parcels sharing a use label). Harris's use label is the state
@@ -9,7 +9,7 @@
 # of them one group. HCAD's building_other table names each building's
 # type (US-TX-HAR_property-hcad-2026_building-other), and a fixed table
 # written from HCAD's code descriptions
-# (US_parcel-openplaces-2026_group-parcel-tx-har.csv) translates it.
+# (US_parcel-openplaces-2026_occupancy-group-tax-tx-har.csv) translates it.
 #
 # 1. The building type is reduced onto the parcel from the property
 #    spine, `agree`: a parcel whose properties state different types
@@ -48,7 +48,7 @@ pipeline_patch:
   - insert_after: impute_from_group_statistic
     step:
       step: translate_descriptions
-      output: group_parcel
+      output: occupancy_group_tax
       columns: [building_type_code]
-      keywords: group-parcel-tx-har
+      keywords: occupancy-group-tax-tx-har
       fill_only: false

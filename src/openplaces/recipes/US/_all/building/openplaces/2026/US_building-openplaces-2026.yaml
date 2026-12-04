@@ -61,7 +61,7 @@ occupancy:
   evidence:
     - {column: occupancy_type_building_nsi, label: nsi}   # tiebreak order = NSI-first
     - {column: occupancy_group_footprint_fema, label: fema}  # FEMA building group
-    - {column: group_parcel, label: parcel}              # label used in the conflict summary
+    - {column: occupancy_group_tax, label: parcel}              # label used in the conflict summary
     # Overture-implied class has a 0.5 weight: fills missing values as a fallback
     # but serves only as a tiebreaker when higher-weight sources are present.
     - {column: occupancy_class_from_n_dwellings_overture, label: overture, weight: 0.5}
@@ -179,9 +179,6 @@ occupancy:
       wall_insufficient_alone: &mh_wall_insufficient_alone
         labels: [morphology, shape_band, keyword_probability, no_improvement_value]
         where: {type: numeric_at_least, column: shared_wall_m, min: 3}
-    manufactured_home_value:
-      review_max_ratio: &mh_value_share_max 0.025
-      class: Manufactured Home
     multi_family_dwellings: {class: Multi-Family}
     single_family_dwellings: {class: Single-Family}
 
@@ -236,13 +233,13 @@ pipeline:
       # the keyword ruleset below reads. Codes stay in the coalesced column
       # for cohort grouping; they must not reach a text rule.
       tax_class_text: tax_class_text_parcel
-      group_parcel: group_parcel
+      occupancy_group_tax: occupancy_group_tax
       manufactured_home_community: manufactured_home_community
       occupancy_group_footprint_fema: occupancy_group_footprint_fema
       land_use_class: land_use_class_parcel
       # 'rule' marks the parcel lane's own weighted vote, whose inputs include
       # assessor keywords and footprint morphology. Any other token marks a
-      # reconcile_land_use fill, voted purely from group_parcel /
+      # reconcile_land_use fill, voted purely from occupancy_group_tax /
       # occupancy_group_building_nsi / occupancy_group_footprint_fema -- NSI and FEMA under a
       # second name. Only the rule route may carry weight downstream.
       land_use_class_source: land_use_class_source_parcel
@@ -1450,7 +1447,7 @@ pipeline:
                         total:
                           - improvement_value_imputed_parcel_whole
                           - land_value_imputed_parcel_whole
-                        max_ratio: *mh_value_share_max
+                        max_ratio: &mh_value_share_max 0.025
                         include_zero: true
                       - type: all_of
                         indicators:
@@ -2022,7 +2019,14 @@ pipeline:
     vacant_land_use_classes: [Vacant, Mostly Vacant]
     not_on_roll_min_m2: 50
 
-  # Format: integer columns, then deterministic column order.
+  # Format. First the same two column steps as every curate recipe
+  # (plans/same-column-steps-for-every-entity.md, ruling M33): personal
+  # columns by the installation's setting, then every column the
+  # registry does not know.
+  - step: drop_personal_columns
+  - step: drop_unregistered_columns
+
+  # Integer columns, then deterministic column order.
   # Round and cast float year_built/n_dwellings values to nullable
   # integers. n_dwellings can carry the unrounded 3.5/14.5-unit
   # midpoints impute_n_dwellings's occupancy-class fallback (_OCC_UNITS)
@@ -2075,7 +2079,7 @@ pipeline:
       - occupancy_class_footprint_fema
       - occupancy_class_tax_class_keywords
       - occupancy_class_style_keywords
-      - group_parcel
+      - occupancy_group_tax
       - land_use_class_source_parcel
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
       # time (impute_postal_city); not needed once it has.

@@ -305,14 +305,14 @@ def get_diverging_colormap(name: str) -> mpl.colors.Colormap:
 # match in match_palette prefers the occupancy palette for tax_class*
 # and damage_category* columns. The assessor's class shares the
 # occupancy palette; match_palette falls back when its land-use labels
-# do not match. 'tax_subclass' and 'group_parcel' keep the group
+# do not match. 'tax_subclass' and 'occupancy_group_tax' keep the group
 # palette they matched through the former bare group key.
 CATEGORY_COLORS = {
     'tax_class': _PURPOSE_GROUP,
     'damage_category': _PURPOSE_GROUP,
     'occupancy_group': _GROUP,
     'tax_subclass': _GROUP,
-    'group_parcel': _GROUP,
+    'occupancy_group_tax': _GROUP,
     'occupancy_type': _OCCUPANCY_TYPE,
     'geometry_source': _SOURCE,
 }

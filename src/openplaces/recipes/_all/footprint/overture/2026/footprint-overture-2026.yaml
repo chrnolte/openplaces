@@ -52,15 +52,15 @@ columns:
   height: height
   min_height: min_height
   n_stories: num_floors
-  tax_class_description: subtype
-  tax_class_code: class
+  occupancy_category: subtype
+  occupancy_type: class
   roof_shape: roof_shape
   roof_material: roof_material
   roof_height: roof_height
 
 columns_to_categorical:
-  - tax_class_description
-  - tax_class_code
+  - occupancy_category
+  - occupancy_type
   - roof_shape
   - roof_material
 

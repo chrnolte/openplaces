@@ -50,11 +50,11 @@ process_by:
 
 columns:
   building_id_osm: osm_id
-  tax_class_description: type
+  occupancy_type: type
   name: name
 
 columns_to_categorical:
-  - tax_class_description
+  - occupancy_type
 
 overlay_admin_ids:
   admin_level: 3

@@ -104,6 +104,16 @@ def test_a_registered_name_is_its_own_attribute():
         assert attribute_of(column) == column
 
 
+def test_the_renamed_fema_id_list_resolves_to_the_footprint_id():
+    # footprint_fema_id_all, renamed 2026-11-29, read nothing; the new
+    # name is the id plus source suffix plus `_all`.
+    from openplaces.io.harmonizer.attributes.polygon import linked_ids_column
+
+    assert linked_ids_column('footprint', 'footprint_fema') == 'footprint_id_fema_all'
+    assert linked_ids_column('parcel', 'parcel') == 'parcel_id_all'
+    assert attribute_of('footprint_id_fema_all') == 'footprint_id'
+
+
 def test_a_conflict_column_is_a_form_of_its_attribute():
     # The `{col}_conflict` convention: no row of its own.
     assert 'land_use_class_conflict' not in load_registry().index

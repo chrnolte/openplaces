@@ -38,7 +38,7 @@ CLASS_MAP = [
 EVIDENCE = [
     {'column': 'occupancy_type_building_nsi', 'label': 'nsi'},
     {'column': 'occupancy_group_footprint_fema', 'label': 'fema'},
-    {'column': 'group_parcel', 'label': 'parcel'},
+    {'column': 'occupancy_group_tax', 'label': 'parcel'},
     {
         'column': 'occupancy_class_from_n_dwellings_overture',
         'label': 'overture',
@@ -75,7 +75,7 @@ def _frame(nsi=None, fema=None, parcel=None, overture=None) -> pd.DataFrame:
         {
             'occupancy_type_building_nsi': [nsi],
             'occupancy_group_footprint_fema': [fema],
-            'group_parcel': [parcel],
+            'occupancy_group_tax': [parcel],
             'occupancy_class_from_n_dwellings_overture': [overture],
         }
     )

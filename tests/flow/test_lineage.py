@@ -193,7 +193,7 @@ _OCCUPANCY_COLUMNS = (
     'occupancy_type',
     'n_dwellings',
     'land_use_class',
-    'group_parcel',
+    'occupancy_group_tax',
     'manufactured_home_community',
 )
 
@@ -232,7 +232,7 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
             ('resolve_by_vote', True),
             ('reconcile_land_use', False),
         ],
-        (parcel, 'group_parcel'): [('impute_from_group_statistic', True)],
+        (parcel, 'occupancy_group_tax'): [('impute_from_group_statistic', True)],
         (parcel, 'manufactured_home_community'): [('resolve_by_vote', True)],
         (building, 'occupancy_type'): [
             ('classify_occupancy_by_source_vote', True),
@@ -245,12 +245,33 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
             ('decide_dwellings', True),
             ('round_to_integers', False),
         ],
-        (building, 'group_parcel'): [('copy_from_curated_entity', False)],
+        (building, 'occupancy_group_tax'): [('copy_from_curated_entity', False)],
         (building, 'manufactured_home_community'): [
             ('copy_from_curated_entity', False),
             ('flag_manufactured_home_communities', True),
         ],
     }
+
+
+def test_class_decider_reads_the_occupancy_evidence():
+    # The base vote's evidence is listed in the recipe's occupancy
+    # block, not in step arguments; lineage reads it there.
+    building = 'US_building-openplaces-2026'
+    uses = [
+        use
+        for use in lineage.all_steps()
+        if use.recipe_id == building and use.step == 'classify_occupancy_by_source_vote'
+    ]
+    assert [use.reads for use in uses] == [
+        frozenset(
+            {
+                'occupancy_type_building_nsi',
+                'occupancy_group_footprint_fema',
+                'occupancy_group_tax',
+                'occupancy_class_from_n_dwellings_overture',
+            }
+        )
+    ]
 
 
 @pytest.mark.parametrize(
@@ -481,18 +502,19 @@ def test_a_dropped_column_is_not_written_and_says_where_it_leaves():
     assert not [found for found in later if found[3] == 'order_columns']
 
 
-def test_keep_registered_columns_drops_by_its_rule():
+def test_drop_unregistered_columns_drops_by_its_rule():
     # The allow-list's removals are stated as a rule over the
     # registry: an unregistered header leaves, a registered attribute
-    # and a column the recipe keeps by name stay.
+    # and a form of one stay.
     property_curate = 'US_property-openplaces-2026'
     uses = [use for use in lineage.all_steps() if use.recipe_id == property_curate]
-    (keep,) = [use for use in uses if use.step == 'keep_registered_columns']
-    assert keep.declared and not keep.writes
-    assert [name for name, _ in keep.drop_rules] == ['unregistered or withheld']
-    assert lineage.droppers('fabricated_raw_header', [keep]) == [keep]
-    assert lineage.droppers('year_built', [keep]) == []
-    assert lineage.droppers('construction_class', [keep]) == []
+    (drop,) = [use for use in uses if use.step == 'drop_unregistered_columns']
+    assert drop.declared and not drop.writes
+    assert [name for name, _ in drop.drop_rules] == ['unregistered']
+    assert lineage.droppers('fabricated_raw_header', [drop]) == [drop]
+    assert lineage.droppers('year_built', [drop]) == []
+    assert lineage.droppers('construction_class', [drop]) == []
+    assert lineage.droppers('year_built_source', [drop]) == []
 
 
 def test_droppers_match_names_patterns_and_rules():

@@ -144,7 +144,7 @@ def test_pooled_vote_majority_and_tiebreaker():
         {
             # Row 0: fema+nsi agree, outvoting parcel.
             # Row 1: two-way tie, broken by the tiebreaker column.
-            'group_parcel': ['Retail', 'Single Family'],
+            'occupancy_group_tax': ['Retail', 'Single Family'],
             'group_fema': ['Manufactured Home', 'Multi Family'],
             'group_nsi': ['Manufactured Home', None],
         }
@@ -155,9 +155,9 @@ def test_pooled_vote_majority_and_tiebreaker():
             {
                 'output': 'group_bucket',
                 'type': 'pooled_vote',
-                'tiebreaker': 'group_parcel',
+                'tiebreaker': 'occupancy_group_tax',
                 'columns': [
-                    {'column': 'group_parcel', 'label': 'parcel'},
+                    {'column': 'occupancy_group_tax', 'label': 'parcel'},
                     {'column': 'group_fema', 'label': 'fema'},
                     {'column': 'group_nsi', 'label': 'nsi'},
                 ],

@@ -1,0 +1,73 @@
+# Recipe: protected open space evidence for New Jersey parcels
+#
+# Overlays each parcel of the parcel spine with the NJDEP Green Acres
+# state, local and nonprofit open space (US-NJ_rules-openspace-njdep-2026)
+# and writes, per parcel: the share of its area inside open space
+# polygons, and the id and owner type of the polygon covering most of
+# it. The same step and columns as the Massachusetts OpenSpace
+# enrichment (US-MA_parcel_rules-openspace-massgis-2026), so that the
+# parcel curate reads one owner-type column whatever the state
+# (maintainer's ruling M34 "states", 2026-11-29).
+#
+# OVERLAP. The layer draws one polygon per preserved tax lot, and a
+# block and lot can be recorded more than once (95,093 polygons, 92,993
+# distinct PAMS_PIN); the share is therefore measured as the union of a
+# parcel's intersections (dissolve), so land under two records counts
+# once. The union costs time only on parcels two polygons touch.
+# Measured 2026-11-29 on US-NJ-CU: 0 pairs of the 5,832 polygons near the county overlap by more than 100 m2.
+#
+# New Jersey only: the curate step that reads this evidence is the
+# US-NJ patch US-NJ_parcel-openplaces-2026.
+#
+# Design limits checked (plans/design-limits/DESIGN_LIMITS.md): L2,
+# L27 (no lots are grouped or merged; each parcel keeps its own row
+# and only states which polygon covers most of it; the dissolve is of
+# open space pieces inside one parcel, never of parcels), L3 (no
+# lookup or display keyed by an identifier), L6 and L22
+# (merge_enrichments fills empty cells; no source is weighted or
+# overwritten), L24 (the share is measured on the parcel itself, not
+# on features within a distance; it is not a model covariate here).
+# None crossed.
+
+description: >-
+  Parcel share inside NJDEP Green Acres state, local and nonprofit
+  open space, and the owner type of the polygon covering most of it.
+
+stage: enrich
+admin_id: US-NJ
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: rules-openspace
+  source:
+    source_id: njdep
+    license: >-
+      NJDEP Data Distribution Agreement (item licence): as is; not to be
+      reproduced or redistributed without all the metadata provided;
+      credit NJDEP GIS with its disclaimer on derived products; not a
+      record of property title. State of New Jersey Conditions of Use:
+      'anyone may view, copy or distribute State information found here
+      without obligation to the State'.
+    terms_url: "https://www.nj.gov/nj/legal.shtml"
+    redistribution_restricted: false
+    resale_restricted: false
+  version: 2026
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+process_by:
+  admin_level: 3
+
+pipeline:
+  - step: overlay_reference_polygons
+    reference_recipe_id: US-NJ_rules-openspace-njdep-2026
+    share_column: protected_open_space_share
+    id_column: protected_open_space_id
+    columns:
+      protected_open_space_owner_type: protected_open_space_owner_type
+    suffix: _njdep
+    dissolve: true
+    max_vertices: 256

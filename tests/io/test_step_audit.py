@@ -20,6 +20,18 @@ from openplaces.io.harmonizer import Harmonizer
 from openplaces.io.steps import DropRule, StepAudit, make_register
 
 ADMIN_ID = AdminId('US-XX-AAA')
+
+
+@pytest.fixture(autouse=True)
+def _save_any_column(monkeypatch):
+    # The fabricated columns here are not registered; the save-time
+    # refusal is tested in tests/recipe/test_curate_column_steps.py.
+    def allow(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(curator_module, 'refuse_unpermitted_columns', allow)
+
+
 _COLUMN_HASHES = steps_module.column_hashes
 
 

@@ -56,7 +56,7 @@ _LAND_USE_RULES = [
             },
             {
                 'type': 'in_set',
-                'column': 'group_parcel',
+                'column': 'occupancy_group_tax',
                 'values': ['Manufactured Home'],
             },
             {
@@ -75,7 +75,11 @@ _LAND_USE_RULES = [
                 'column': 'tax_class_label',
                 'pattern': 'RV|CAMPGROUND|RECREATION',
             },
-            {'type': 'in_set', 'column': 'group_parcel', 'values': ['Recreation']},
+            {
+                'type': 'in_set',
+                'column': 'occupancy_group_tax',
+                'values': ['Recreation'],
+            },
         ],
     },
 ]
@@ -89,7 +93,7 @@ def test_classify_parcel_land_use_separates_mh_park_from_rv_park():
                 'RV CAMPGROUND',
                 'SINGLE FAMILY',
             ],
-            'group_parcel': ['Manufactured Home', 'Recreation', 'Single-Family'],
+            'occupancy_group_tax': ['Manufactured Home', 'Recreation', 'Single-Family'],
             'n_small_elongated_buildings_per_parcel': [8, 1, 0],
         }
     )

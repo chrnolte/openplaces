@@ -44,9 +44,10 @@ def test_every_new_base_name_is_registered():
 
 def test_stored_names_map_exactly_and_never_by_prefix():
     renames = rename_stored_columns(
-        ['use_group', 'use_group_code', 'group', 'group_parcel', 'use_group_parcel']
+        ['use_group', 'use_group_code', 'group', 'group_rank', 'use_group_parcel']
     )
 
+    # `group_rank` starts with a former name and is no form of it.
     assert renames == {
         'use_group': 'tax_class_description',  # rename: keep
         'use_group_code': 'tax_class_code',  # rename: keep
@@ -65,7 +66,7 @@ def test_read_parquet_reads_a_stored_table_under_current_names(tmp_path):
         {
             'use_group': ['RES', 'COM'],  # rename: keep
             'use_group_code': ['101', '300'],  # rename: keep
-            'group_parcel': ['Single Family', None],
+            'land_use_class': ['Single-Family', None],
         },
         index=pd.Index(['p1', 'p2'], name='parcel_id'),
     ).to_parquet(path)
@@ -73,14 +74,14 @@ def test_read_parquet_reads_a_stored_table_under_current_names(tmp_path):
     assert parquet_columns(path) == [
         'tax_class_description',
         'tax_class_code',
-        'group_parcel',
+        'land_use_class',
         'parcel_id',
     ]
     whole = read_parquet(path)
     assert list(whole.columns) == [
         'tax_class_description',
         'tax_class_code',
-        'group_parcel',
+        'land_use_class',
     ]
     part = read_parquet(
         path,
