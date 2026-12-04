@@ -15,7 +15,11 @@ from openplaces.core.constants import STORAGE_KEYS
 from openplaces.io.curator import CurateState, _register
 from openplaces.io.curator.provenance import SOURCE_SUFFIX
 from openplaces.io.steps import DropRule
-from openplaces.recipe import attribute_of, is_known_column, resolve_attribute_name
+from openplaces.recipe import (
+    is_known_column,
+    is_personal_column,
+    resolve_attribute_name,
+)
 from openplaces.recipe import provenance_suffixes as _provenance_suffixes
 from openplaces.recipe import split_provenance_suffix as _split_source
 
@@ -75,20 +79,18 @@ def unregistered_columns(columns) -> list:
 def personal_columns(columns) -> list:
     """The columns `drop_personal_columns` removes, in their order.
 
-    Personal attributes and their sidecars and suffixed forms, as the
-    shared reader (`openplaces.recipe.attribute_of`) reads them, or none
-    at all where this installation chose to keep them. An unregistered
-    column is among them where its name is personal (`grantor_address`).
+    Every column `openplaces.recipe.is_personal_column` calls personal,
+    the test the curate drop, the save-time refusal and the delivery
+    read, or none at all where this installation chose to keep them. An
+    unregistered column is among them where its name is personal
+    (`grantor_address`).
     """
     from openplaces.config import get_keep_personal_columns
-    from openplaces.core.attribute_registry import is_personal_attribute
 
     if get_keep_personal_columns():
         return []
     return [
-        col
-        for col in columns
-        if col not in STORAGE_KEYS and is_personal_attribute(attribute_of(col))
+        col for col in columns if col not in STORAGE_KEYS and is_personal_column(col)
     ]
 
 
@@ -109,10 +111,10 @@ def drop_personal_columns(state: CurateState) -> CurateState:
     the curator refuses to save a personal column on an installation
     that did not keep them (`Curator`, at save).
 
-    A personal attribute
-    (`openplaces.core.attribute_registry.is_personal_attribute`: the
-    owner's name and mailing address, a deed's parties) leaves the table,
-    with its `_source` sidecar and suffixed forms, unless the person
+    A personal column (`openplaces.recipe.is_personal_column`: the
+    owner's name and mailing address, a deed's parties, with their
+    `_source` sidecars and suffixed forms; the exact names in
+    `NON_PERSONAL_OWNER_ATTRIBUTES` excepted) leaves the table, unless the person
     running this set `python -m openplaces.config
     --keep-personal-columns true` in their own config (maintainer's
     ruling M31, 2026-11-28). The address of the parcel or building itself

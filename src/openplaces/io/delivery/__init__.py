@@ -1001,21 +1001,20 @@ class PersonalColumnError(ValueError):
 def _is_personal_column(column: str) -> bool:
     """Return whether *column* names or locates a person.
 
-    Reads the column as the curate steps do (`openplaces.recipe.attribute_of`:
-    through a trailing `_source`, a modifier, a provenance suffix and a
-    qualifier), so that `owner_name_parcel` and `grantor_source` count
-    as well as `grantor`. A category about the owner that holds no name
-    (`owner_type`, and so `owner_type_source`) is not personal: the
-    exact names are in
+    The one test the curate steps read
+    (`openplaces.recipe.is_personal_column`), for every file the
+    delivery writes: the canonical file, its sidecars and the evidence
+    file. `owner_name_parcel` and `grantor_source` count as well as
+    `grantor`. A category about the owner that holds no name
+    (`owner_type`) is not personal, and a companion of it only where
+    its own exact name is listed too (`owner_type_source` is,
+    `owner_type_parcel` is not):
+    the names are in
     `openplaces.core.attribute_registry.NON_PERSONAL_OWNER_ATTRIBUTES`.
     """
-    from openplaces.core.attribute_registry import is_personal_attribute
-    from openplaces.recipe import attribute_of
+    from openplaces.recipe import is_personal_column
 
-    # An exception and its own `_source` label, which names the evidence
-    # that decided it and never a name, resolve to the exception, which
-    # `is_personal_attribute` answers by its exact name.
-    return is_personal_attribute(attribute_of(column))
+    return is_personal_column(column)
 
 
 def _refuse_personal_columns(columns) -> None:
