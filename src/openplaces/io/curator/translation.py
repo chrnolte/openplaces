@@ -288,8 +288,8 @@ def _decide(
 # Writes only the rows a reviewed table row translates and keeps the
 # others (with fill_only, also every value already there), so it
 # writes its output and decides nothing. Where a state patch puts it
-# in place of the cohort statistic (occupancy_group_tax in MA and WI), that
-# column has no declared decider in the patched recipe.
+# in place of the cohort statistic (occupancy_group_tax in MA, WI
+# and NC), that column has no declared decider in the patched recipe.
 @_register(
     'translate_descriptions',
     phase='standardize',

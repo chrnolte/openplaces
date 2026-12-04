@@ -22,6 +22,11 @@
 # "ignore an imputed group" also withdraws Wake's, Franklin's and
 # Pender's rolls, and keeps only a seventh of the permit gain.
 # Measured 2026-11-01 on US-NC: ignoring every imputed occupancy_group_tax in the shape guard, Manufactured Home F1 against strong-tier permits +0.0010 (this patch +0.0070).
+#
+# The US-NC parcel patch now writes occupancy_group_tax from a table
+# of the use labels, where "Residential" has no group, so this patch
+# has nothing left to withdraw on those parcels. It stays until the
+# table is measured (ruling M36, 2026-11-30).
 
 admin_id: US-NC-HAL
 stage: curate

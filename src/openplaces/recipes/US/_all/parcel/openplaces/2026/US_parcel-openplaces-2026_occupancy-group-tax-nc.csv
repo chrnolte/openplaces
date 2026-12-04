@@ -1,0 +1,282 @@
+# North Carolina parcel use labels (tax_class_label: the county's
+# use description from NC OneMap's PARUSEDESC, or its use code where no
+# description reached the spine, joined with " | " to a second part
+# where a county roll adds one) -> occupancy group
+# (occupancy_group_tax).
+# Written by reading each label, never from the groups that co-occur
+# with a label in the data (NSI, FEMA, surveys, permits). Read by
+# translate_descriptions in the US-NC patch of US_parcel-openplaces-2026,
+# which replaces the cohort fill (impute_from_group_statistic) there.
+# Every row matches one whole label (exact, case ignored): NC counties
+# write their own labels, so a row states only what its label says.
+# A label with no row, or a row with an empty group, leaves
+# occupancy_group_tax empty; the building vote then has one voter
+# fewer on that lot.
+# Readings:
+# - A label naming the dwelling type decides: single family, townhouse
+#   (single-family attached), manufactured or mobile home, duplex,
+#   two-family, multi-family, apartment, condominium.
+# - Where the label has two parts and the second names the structure,
+#   the structure decides; where the second part reads Vacant or Not
+#   improved, no building is stated and the group stays empty.
+# - Residential, dwelling, improved, homesite, rural, commercial,
+#   industrial, exempt, government and other bare classes name no
+#   building type: empty. So do bare codes and zoning-like codes whose
+#   meaning the label does not give, vacant land, common areas,
+#   outbuildings and modular homes (factory-built to the state building
+#   code, not manufactured homes; the label alone does not say which
+#   the assessor meant).
+# - Farm, cropland and agricultural use-value labels name farm use:
+#   Agricultural, as the WI table does for agricultural land.
+#   Woodland alone stays empty (forest land; WI class 6 likewise).
+# - Office, retail and warehouse labels take the group MA's table gives
+#   the same use (Professional Technical Services, Retail, Wholesale).
+# Vocabulary: NSI occupancy groups, as occupancy_group_building_nsi
+# writes them.
+pattern,match_type,occupancy_group_tax,reviewed,reading
+R | SINGLFAM,exact,Single Family,true,Residential; single family
+SINGLE FAMILY RESIDENTIAL | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+RESIDENTIAL | 01-SFR,exact,Single Family,true,Single family residence
+1.01-SFD Dwelling,exact,Single Family,true,Single family detached dwelling
+SINGLE FAMILY RES,exact,Single Family,true,Single family residence
+R101-RES | R1-SINGLE-FAMILY-RES,exact,Single Family,true,Single family residence
+RES/ 1-FAMILY,exact,Single Family,true,One-family residence
+Single Family Residential,exact,Single Family,true,Single family residential
+Residential | 1 Family Residential,exact,Single Family,true,One-family residence
+Single Family,exact,Single Family,true,Single family
+TOWN HOUSE  SFR | TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+SINGLE FAMILY RESIDENCE | SINGLE FAMILY RESIDENCE,exact,Single Family,true,Single family residence
+single family residential,exact,Single Family,true,Single family residential
+RES-SINGLE FAMILY | SINGLE FAMILY,exact,Single Family,true,Single family
+RESIDENTIAL - ONE FAMILY UNIT,exact,Single Family,true,One-family unit
+SFR | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residence
+SINGLE FAMILY RESIDENCE,exact,Single Family,true,Single family residence
+SINGLE FAMILY RESIDENTIAL -  SINGE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+D-Dwelling | Single Family,exact,Single Family,true,Dwelling; single family
+SINGLE FAMILY RES | SINGLE FAMILY RES,exact,Single Family,true,Single family residence
+Residential 1 Family | RANCH,exact,Single Family,true,One-family residence (ranch)
+SINGLE FAMILY RESIDENCE | D-10,exact,Single Family,true,Single family residence
+SINGLE FAMILY | RANCH,exact,Single Family,true,Single family (ranch)
+RESIDENTIAL | Residential Single Family,exact,Single Family,true,Single family
+SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+Single Family Residential | RS H/S PAV,exact,Single Family,true,Single family residential
+SINGLE FAMILY RESIDENTIAL | 1-1.0 Story,exact,Single Family,true,Single family residential
+RESIDENTIAL 1 FAMILY | R1,exact,Single Family,true,One-family residence
+RES/TWNH W/ LAND,exact,Single Family,true,Townhouse with land (single-family attached)
+Residential 1 Family | CONVENTIONAL (MODERN),exact,Single Family,true,One-family residence
+TOWNHOUSE | 041-TOWNHOME,exact,Single Family,true,Townhouse (single-family attached)
+SINGLE FAMILY RESIDENTIAL RURAL ACREAGE,exact,Single Family,true,Single family residential on acreage
+OCCUPIED RURAL | SINGLE FAMILY UNIT,exact,Single Family,true,Single family unit
+SINGLE FAMILY RESIDENTIAL - ACREAGE | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+SINGLE FAMILY RESIDENTIAL RURAL ACREAGE | 1-1.0 Story,exact,Single Family,true,Single family residential
+TOWN HOUSE  SFR,exact,Single Family,true,Townhouse (single-family attached)
+SINGLE FAMILY RESIDENTIAL | 3-2.0 Story,exact,Single Family,true,Single family residential
+Residential 1 Family | CONVENTIONAL,exact,Single Family,true,One-family residence
+Residential | Single Family Attached Townhome,exact,Single Family,true,Single-family attached townhome
+R9S 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+SINGLE FAMILY RESIDENTIAL - ACREAGE,exact,Single Family,true,Single family residential
+SINGLE FAMILY RESIDENTIAL | 3-2.0 Stories,exact,Single Family,true,Single family residential
+SINGLE FAMILY | COLONIAL,exact,Single Family,true,Single family (colonial)
+Residential 1 Family | BUNGALOW,exact,Single Family,true,One-family residence (bungalow)
+SFR BEACH | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residence
+SFR GOLF | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residence
+SINGLE FAMILY | CONTEMPORARY,exact,Single Family,true,Single family
+RR 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+SGL FAM,exact,Single Family,true,Single family
+Residential 1 Family | CUSTOM HOME,exact,Single Family,true,One-family residence
+OCCUPIED RESIDENTIAL | SINGLE FAMILY UNIT,exact,Single Family,true,Single family unit
+1.09-TownHomes,exact,Single Family,true,Townhomes (single-family attached)
+TOWNHOME | TOWNHOME,exact,Single Family,true,Townhome (single-family attached)
+RES RU ACR | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+RA20 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+SFR WTR FR | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residence
+RESIDENTIAL IMPROVED | SINGLE FAMILY DWELLING,exact,Single Family,true,Single family dwelling
+Townhome,exact,Single Family,true,Townhome (single-family attached)
+TOWNHOME | Improved,exact,Single Family,true,Townhome (single-family attached)
+Townhouse Single Family,exact,Single Family,true,Townhouse single family
+RURAL IMPROVED | SINGLE FAMILY DWELLING,exact,Single Family,true,Single family dwelling
+SINGLE FAMILY RESIDENTIAL - GOLF | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+SFR CA,exact,,true,"Single family residence, CA not expanded by the label: no group"
+SINGLE FAMILY RESIDENTIAL - WATERFRONT | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+SINGLE FAMILY | CAPE COD,exact,Single Family,true,Single family (cape cod)
+R6S 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+Townhouse | TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+SINGLE FAMILY RESIDENTIAL | 2-1.5 Stories,exact,Single Family,true,Single family residential
+SINGLE FAMILY | CONVENTIONAL,exact,Single Family,true,Single family
+SINGLE FAMILY RESIDENTIAL | 2-1.5 Story,exact,Single Family,true,Single family residential
+R10 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+Single Family Residential | R H/S S/PV,exact,Single Family,true,Single family residential
+Residential 1 Family | CONVENTIONAL MODERN,exact,Single Family,true,One-family residence
+SFR BEACH | SINGLE FAMILY BEACH,exact,Single Family,true,Single family residence
+Residential 1 Family | CAPE COD,exact,Single Family,true,One-family residence (cape cod)
+RA 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+RESIDENTIAL 1 FAMILY | AG,exact,Single Family,true,One-family residence
+Townhouse | IMPROVED,exact,Single Family,true,Townhouse (single-family attached)
+TOWNHOUSE | TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+R131-RES | R5-TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+R6 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+Residential 1 Family | COTTAGE,exact,Single Family,true,One-family residence (cottage)
+RES-TOWNHOUSE | TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+R15S 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+SFR OCEAN | SINGLE FAMILY BEACH,exact,Single Family,true,Single family residence
+SINGLE FAMILY RESIDENTIAL RURAL ACREAGE | 5-Ranch w/ basement,exact,Single Family,true,Single family residential
+PATIO HOME | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Patio home; single family residential
+SINGLE FAMILY RESIDENTIAL | 5-Ranch w/ basement,exact,Single Family,true,Single family residential
+Residential 1 Family | Conventional (Modern),exact,Single Family,true,One-family residence
+RESIDENTIAL | 041-TOWNHOME,exact,Single Family,true,Townhome (single-family attached)
+RA 01-SFR-CONST(50-RURALHMST),exact,Single Family,true,Single family residence (rural homestead)
+RESIDENTIAL TOWNHOUSE,exact,Single Family,true,Townhouse (single-family attached)
+SFR CANAL | SINGLE FAMILY BEACH,exact,Single Family,true,Single family residence
+R8 01-SFR-CONST(01-SFR),exact,Single Family,true,Single family residence
+AGRI/HORT | 01-SFR,exact,Single Family,true,Single family residence on farm-use land
+SFR 2NDROW | SINGLE FAMILY BEACH,exact,Single Family,true,Single family residence
+FARM DEFERRED | SINGLE FAMILY RESIDENCE,exact,Single Family,true,Single family residence on farm-deferred land
+RES-SINGLE FAMILY,exact,Single Family,true,Single family
+MH SUBDIV | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential
+SFR GOLF,exact,Single Family,true,Single family residence
+SFR,exact,Single Family,true,Single family residence
+SFR WAT VW | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residence
+Residential 1 Family | SPLIT-LEVEL,exact,Single Family,true,One-family residence
+SINGLE FAMILY RESIDENTIAL RURAL ACREAGE | 2-1.5 Stories,exact,Single Family,true,Single family residential
+SFR NATURE | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residence
+SINGLE FAMILY,exact,Single Family,true,Single family
+B | SINGLFAM,exact,Single Family,true,Single family
+TOWNHOUSE SINGLE FAMILY -  SINGE FAMILY RESIDENTIAL,exact,Single Family,true,Townhouse single family
+SINGLE FAMILY RESIDENTIAL WATER FRONTAGE | 1-1.0 Story,exact,Single Family,true,Single family residential
+Residential 1 Family | Ranch,exact,Single Family,true,One-family residence (ranch)
+A-Agricultural | Single Family,exact,Single Family,true,Single family on agricultural land
+TOWN HOUSE SFR | 3-2.0 Stories,exact,Single Family,true,Townhouse (single-family attached)
+COMMERCIAL | SINGLE FAMILY RESIDENTIAL,exact,Single Family,true,Single family residential on a commercial class
+SINGLE FAMILY RESIDENTIAL WATER ACCESS | 3-2.0 Stories,exact,Single Family,true,Single family residential
+SINGLE FAMILY | OTHER,exact,Single Family,true,Single family
+SINGLE FAMILY RESIDENCE | MANUFACTURED HOME REAL ESTATE,exact,Manufactured Home,true,Manufactured home as real estate
+SINGLE FAMILY RES | MFGD HOME MUL-SECT,exact,Manufactured Home,true,Multi-section manufactured home
+SINGLE FAMILY RES | MFGD HOME SNG-SECT,exact,Manufactured Home,true,Single-section manufactured home
+02 - MOBILE HOME | Vacant,exact,,true,"Mobile home class, second part Vacant: no building stated"
+MFG HOME SITE | Improved,exact,Manufactured Home,true,Improved manufactured home site
+MANUFACTURED HOME (DW) -  MANUFACTURED HOMES,exact,Manufactured Home,true,Double-wide manufactured home
+MH SUBDIV | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Double-wide manufactured home
+Multi-Section MH,exact,Manufactured Home,true,Multi-section manufactured home
+manufactured home (multi-sectional),exact,Manufactured Home,true,Multi-section manufactured home
+D-Dwelling | Mobile Home,exact,Manufactured Home,true,Dwelling; mobile home
+R | MOBILE,exact,Manufactured Home,true,Residential; mobile home
+MANU/HOME/DW,exact,Manufactured Home,true,Double-wide manufactured home
+MOBILE HOME PERSONAL PROPERTY,exact,Manufactured Home,true,Mobile home listed as personal property
+OCCUPIED RURAL | MOBILE HOME/REAL PROP,exact,Manufactured Home,true,Mobile home as real property
+mobile home,exact,Manufactured Home,true,Mobile home
+Manufactured Home (Double Wide) | RS H/S PAV,exact,Manufactured Home,true,Double-wide manufactured home
+REAL PROP MANF HOME | REAL PROPERTY MH,exact,Manufactured Home,true,Manufactured home as real property
+RESIDENTIAL - REAL PROPERTY MANUFACTURED HOME,exact,Manufactured Home,true,Manufactured home as real property
+DOUBLEWIDE MOBILE HOME,exact,Manufactured Home,true,Double-wide mobile home
+DOUBLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Double-wide manufactured home
+MANUFACTURED HOME | MANUFACTURED HOME,exact,Manufactured Home,true,Manufactured home
+RESIDENTIAL | Manufactured Home,exact,Manufactured Home,true,Manufactured home
+R106-RES | R3-MANUF-DOUBLEWIDE,exact,Manufactured Home,true,Double-wide manufactured home
+Mult-Sect Manufactured | MANUFACTURED,exact,Manufactured Home,true,Multi-section manufactured home
+MANU/HOME/SW,exact,Manufactured Home,true,Single-wide manufactured home
+1.05-Manuf Homes,exact,Manufactured Home,true,Manufactured homes
+RES RU ACR | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Double-wide manufactured home
+DWELLING MOBILE HOME,exact,Manufactured Home,true,Dwelling; mobile home
+RESIDENTIAL | 02-MANUFHM,exact,Manufactured Home,true,Manufactured home
+MANUFACTURED HOME DW,exact,Manufactured Home,true,Double-wide manufactured home
+RESIDENTIAL - PERSONAL PROPERTY MANUFACTURED HOME,exact,Manufactured Home,true,Manufactured home listed as personal property
+F106-RURAL | R3-MANUF-DOUBLEWIDE,exact,Manufactured Home,true,Double-wide manufactured home
+RA 02-MOBILE-HOME-CONST(54-MANUFHM),exact,Manufactured Home,true,Mobile home construction; manufactured home
+PERSONAL PROPERTY MH,exact,Manufactured Home,true,Manufactured home listed as personal property
+Residential Double Wide | Mobile Home,exact,Manufactured Home,true,Double-wide mobile home
+RR 02-MOBILE-HOME-CONST(54-MANUFHM),exact,Manufactured Home,true,Mobile home construction; manufactured home
+SFR | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Double-wide manufactured home
+Single Wide MH,exact,Manufactured Home,true,Single-wide manufactured home
+MAN-HOU | Residential and Agricultu,exact,Manufactured Home,true,Manufactured housing
+MANUFACTURED HOME | R1,exact,Manufactured Home,true,Manufactured home
+SINGLE WIDE MH | MH - DOUBLE WIDE - REAL,exact,Manufactured Home,true,Manufactured home (single and double wide)
+Manufactured Home (Double Wide) | R H/S S/PV,exact,Manufactured Home,true,Double-wide manufactured home
+P/P Manufactured Home,exact,Manufactured Home,true,Manufactured home listed as personal property
+MH SUBDIV | SINGLE WIDE AS REAL PROPERTY,exact,Manufactured Home,true,Single-wide manufactured home as real property
+CONDO | 04-CONDO,exact,Multi Family,true,Condominium
+1.08-Condominiums,exact,Multi Family,true,Condominiums
+MULTI FAMILY,exact,Multi Family,true,Multi-family
+Duplex,exact,Multi Family,true,Duplex
+duplex/triplex,exact,Multi Family,true,Duplex or triplex
+Residential | Duplex/Triplex/Quadraplex,exact,Multi Family,true,Two- to four-unit dwelling
+R | TWOFAM,exact,Multi Family,true,Two-family
+RES/ 2-FAMILY,exact,Multi Family,true,Two-family residence
+SINGLE FAMILY RESIDENTIAL | DUPLEX-TRIPLEX,exact,Multi Family,true,Structure is a duplex or triplex
+COMMERCIAL | Multi Family Dwelling,exact,Multi Family,true,Multi-family dwelling
+A101-APART,exact,Multi Family,true,Apartments
+FARM,exact,Agricultural,true,Farm
+FARM DEFERRED,exact,Agricultural,true,Farm use-value deferment
+CROPLAND,exact,Agricultural,true,Cropland
+CROPLAND|WOODLAND,exact,Agricultural,true,Cropland and woodland
+CROPLAND|WOODLAND|WASTELND,exact,Agricultural,true,Cropland and woodland
+Agricultural Land Use-Valued,exact,Agricultural,true,Agricultural use value
+Agricultural Market-Valued,exact,Agricultural,true,Agricultural land
+A-Agricultural | 0,exact,Agricultural,true,Agricultural
+AGRI/HORT,exact,Agricultural,true,Agricultural or horticultural use
+Farm improved | IMPROVED,exact,Agricultural,true,Improved farm
+GENERAL FARM - PRESENT US,exact,Agricultural,true,General farm
+USE VALUE - USE AS QUALIFIED  AGRICULTURE,exact,Agricultural,true,Qualified agricultural use value
+Farm with No Housing,exact,Agricultural,true,Farm without a dwelling
+OFFICE,exact,Professional Technical Services,true,Office
+OFFICE | 15-344-Office Buildi,exact,Professional Technical Services,true,Office building
+C | OFC GROSS,exact,Professional Technical Services,true,Commercial; office
+RETAIL,exact,Retail,true,Retail
+COMMERCIAL | RETAIL FREESTANDING,exact,Retail,true,Freestanding retail
+INDUSTRIAL | WAREHOUSE,exact,Wholesale,true,Warehouse
+IND | 14-406-Storage Wareh,exact,Wholesale,true,Storage warehouse
+Residential,exact,,true,Residential: no building type
+RESIDENTIAL,exact,,true,Residential: no building type
+RES,exact,,true,Residential: no building type
+R,exact,,true,Residential code: no building type
+RESIDENTIAL | Improved,exact,,true,Improved residential: no building type
+RESIDENTIAL | RESIDENTIAL,exact,,true,Residential: no building type
+Residential improved | IMPROVED,exact,,true,Improved residential: no building type
+Residential Improved,exact,,true,Improved residential: no building type
+Residential | Improved,exact,,true,Improved residential: no building type
+Improved,exact,,true,Improved: no building type
+DWELLING,exact,,true,Dwelling: no building type
+Dwelling,exact,,true,Dwelling: no building type
+DWELLING CONVENTIONAL,exact,,true,Conventional dwelling: no building type
+DWELLING RANCH,exact,,true,Dwelling (ranch): no building type
+RESIDENTIAL PRIMARY,exact,,true,Primary residence: no building type
+Homesite Primary,exact,,true,Homesite: no building type
+rural homesite,exact,,true,Homesite: no building type
+BASE RESIDENCES,exact,,true,Residences: no building type
+MULTIPLE RESIDENCES | Improved,exact,,true,Several residences on one lot: no single type
+AG LAND WITH RES,exact,,true,Farm land with a residence: no building type
+50 - RURAL SINGLE FAMILY RESIDENCE | Vacant,exact,,true,"Single family class, second part Vacant: no building stated"
+01 - SINGLE FAMILY RESIDENTIAL | Vacant,exact,,true,"Single family class, second part Vacant: no building stated"
+RURAL HOME SITE -  SINGE FAMILY RESIDENTIAL,exact,,true,Rural homesite: building type not stated by the class
+R6 03-MFR-CONST(04-COND/TWN/DUP-SFR),exact,,true,"Condominium, townhouse or duplex: no single type"
+OR 03-MFR-CONST(04-COND/TWN/DUP-SFR),exact,,true,"Condominium, townhouse or duplex: no single type"
+R6A 03-MFR-CONST(04-COND/TWN/DUP-SFR),exact,,true,"Condominium, townhouse or duplex: no single type"
+modular homes,exact,,true,Modular: not a manufactured home by definition
+SINGLE FAMILY | MODULAR,exact,,true,Modular: not a manufactured home by definition
+RES-MODULAR | MODULAR,exact,,true,Modular: not a manufactured home by definition
+MH SUBDIV,exact,,true,Lot in a manufactured home subdivision: no building stated
+MOBILE HOME SUBDIVISION,exact,,true,Lot in a mobile home subdivision: no building stated
+MOBILE HOME SUBDIVISION | 1-1.0 Story,exact,,true,Lot in a mobile home subdivision: no building stated
+MOBILE HOME LOT,exact,,true,Mobile home lot: no building stated
+COMMERCIAL,exact,,true,Commercial: no building type
+Commercial,exact,,true,Commercial: no building type
+COM,exact,,true,Commercial: no building type
+COMM,exact,,true,Commercial: no building type
+INDUSTRIAL,exact,,true,Industrial: no building type
+Industrial,exact,,true,Industrial: no building type
+IND,exact,,true,Industrial: no building type
+Exempt,exact,,true,Exempt: a tax status
+EXEMPT,exact,,true,Exempt: a tax status
+EXEMPT VALUE,exact,,true,Exempt: a tax status
+Government,exact,,true,Government: an owner
+GOV OWNED,exact,,true,Government owned: an owner
+WOODLAND,exact,,true,Woodland: forest land
+VACANT,exact,,true,Vacant
+Vacant,exact,,true,Vacant
+vacant,exact,,true,Vacant
+VACANT LAND,exact,,true,Vacant
+COMMON AREA,exact,,true,Common area
+SINGLE FAMILY RESIDENTIAL - COMMON,exact,,true,Common area
+SINGLE FAMILY RESIDENTIAL COMMON AREA,exact,,true,Common area
+TOWN HOUSE COMMON AREA,exact,,true,Common area
+Homeowners Association | Owners Association Common Area,exact,,true,Common area
