@@ -1,0 +1,38 @@
+# Patch: Wake County land class codes.
+#
+# Where no use description reached the spine, a Wake parcel's
+# tax_class_label is the county's one-letter land class code, which
+# the state table does not read (the letters mean other things in
+# other counties). This patch runs a second translate_descriptions
+# after the state's, reading the county's own code list
+# (US_parcel-openplaces-2026_occupancy-group-tax-nc-wak.csv), only for
+# cells the state table left empty.
+#
+# Source: Wake County, "Code Descriptions" (Land Class),
+# https://s3.us-west-1.amazonaws.com/wakegov.com.if-us-west-1/s3fs-public/documents/2020-10/CodeDescriptions.pdf
+# read 2026-12-04. Terms: https://www.wake.gov/disclaimers, read
+# 2026-12-04: "All information contained within the Wake County website
+# is public record (N.C.G.S. Chapter 132). Use of information on
+# wake.gov is at the user's discretion and risk."
+#
+# Design limits checked: L25 (no fill from a co-occurring value), L22
+# (tax_class_label is read and never overwritten).
+
+admin_id: US-NC-WAK
+stage: curate
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_parcel-openplaces-2026
+pipeline_patch:
+  - insert_after: translate_descriptions
+    step:
+      step: translate_descriptions
+      output: occupancy_group_tax
+      columns: [tax_class_label]
+      keywords: occupancy-group-tax-nc-wak
+      fill_only: true

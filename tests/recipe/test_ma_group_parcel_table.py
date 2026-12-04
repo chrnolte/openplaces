@@ -1,5 +1,6 @@
 """The MA and NC occupancy-group tables replace the cohort fill there."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -83,3 +84,24 @@ def test_nc_labels_name_a_group_only_where_they_state_one():
     # A second part naming the structure decides.
     assert _group(table, 'COMMERCIAL | SINGLE FAMILY RESIDENTIAL') == 'Single Family'
     assert first_match('a label no row reads', table) is None
+
+
+def test_nc_table_reads_text_and_never_a_bare_code():
+    # A whole label that is a letter or a number means different things
+    # in different counties: it belongs in a county table.
+    table = _table('occupancy-group-tax-nc')
+    code = re.compile(r'[A-Za-z]|[\d.\-]+|[A-Za-z]-?\d+(\s*\|\s*[\d.\-]+)?')
+    assert [r.pattern for r in table if code.fullmatch(r.pattern)] == []
+    assert first_match('R', table) is None
+
+
+def test_nc_text_labels_name_a_group_or_stop():
+    table = _table('occupancy-group-tax-nc')
+    assert _group(table, 'SINGLEWIDE MANUFACTURED HOME') == 'Manufactured Home'
+    assert _group(table, 'Church/Religious') == 'Church'
+    assert _group(table, 'MANUFACTURING BLDG') == 'Light Industrial'
+    assert _group(table, 'VACANT | SINGLE FAMILY RES') == 'Single Family'
+    # Read, and no building type named: a stop row, not a missing row.
+    for label in ('VACANT RESIDENTIAL', 'Auxiliary Improvements', 'HOMESITE'):
+        rule = first_match(label, table)
+        assert rule is not None and rule.target is None

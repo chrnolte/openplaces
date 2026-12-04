@@ -31,6 +31,10 @@ from openplaces.io.curator.indicators import as_matchable_text
 #: beside the source ids: which kind of table decided the value.
 KEYWORDS_TOKEN = 'keywords'
 OVERRIDE_TOKEN = 'override'
+#: Written in place of a table kind where a reviewed stop row read the
+#: value and the output stays empty: the value was read and names no
+#: class. An empty output with no sidecar was not read by any row.
+STOP_TOKEN = 'names no class'
 
 _TRUE = frozenset({'true', '1', 'yes'})
 
@@ -273,13 +277,16 @@ def _decide(
     Override rows of each of the row's sources come first, in label
     order, then the shared table. The first matching row decides:
     a stop row, or an unreviewed row under *reviewed_only*, yields no
-    class, and no later row is consulted.
+    class, and no later row is consulted. A reviewed stop row returns
+    `STOP_TOKEN` as its kind.
     """
     for rules, kind in [*((o, OVERRIDE_TOKEN) for o in overrides), (shared, None)]:
         rule = first_match(value, rules, column)
         if rule is None:
             continue
-        if rule.target is None or (reviewed_only and not rule.reviewed):
+        if rule.target is None:
+            return None, STOP_TOKEN if rule.reviewed else None
+        if reviewed_only and not rule.reviewed:
             return None, None
         return rule.target, kind or KEYWORDS_TOKEN
     return None, None
@@ -287,7 +294,8 @@ def _decide(
 
 # Writes only the rows a reviewed table row translates and keeps the
 # others (with fill_only, also every value already there), so it
-# writes its output and decides nothing. Where a state patch puts it
+# writes its output and decides nothing; a stop row writes only the
+# sidecar of a cell it leaves empty. Where a state patch puts it
 # in place of the cohort statistic (occupancy_group_tax in MA, WI
 # and NC), that column has no declared decider in the patched recipe.
 @_register(
@@ -320,7 +328,12 @@ def translate_descriptions(
     that decided (`galvestoncad+override`, `fldor+keywords`). The ids
     are what lets a delivery withhold a restricted source's translated
     values; the value is never marked imputed, since it restates the
-    source's own word.
+    source's own word. Where a reviewed stop row read a value and no
+    input column gave a class, the output stays empty and the sidecar
+    reads `names no class` after the source ids (`nconemap+names no
+    class`), so an empty cell whose words were read and name no class
+    can be counted apart from one whose words no row reads (empty
+    sidecar).
 
     Parameters
     ----------
@@ -384,6 +397,7 @@ def translate_descriptions(
 
     result = pd.Series(pd.NA, index=curated.index, dtype=object)
     kinds = pd.Series(pd.NA, index=curated.index, dtype=object)
+    stopped = pd.Series(False, index=curated.index)
     for column in present:
         open_rows = result.isna()
         text = as_matchable_text(curated[column])
@@ -406,6 +420,8 @@ def translate_descriptions(
         written = values.notna()
         result.loc[values.index[written]] = values[written]
         kinds.loc[values.index[written]] = decided[written].map(lambda d: d[1])
+        stops = decided.map(lambda d: d[1] == STOP_TOKEN)
+        stopped.loc[stops.index[stops]] = True
 
     translated = result.notna()
     if fill_only and output in curated.columns:
@@ -416,24 +432,28 @@ def translate_descriptions(
             curated[output] = existing.where(~translated, result)
         else:
             curated[output] = result.where(translated)
+    elif output not in curated.columns:
+        curated[output] = pd.Series(pd.NA, index=curated.index, dtype=object)
+    # A stop row marks only a cell that ends empty: a later input
+    # column's class, or a value already there, says more than it.
+    marked = stopped & ~translated & curated[output].isna()
+    kinds.loc[marked] = STOP_TOKEN
+    if translated.any() or marked.any():
 
         def token(label, kind) -> str:
             ids = [part.split(':', 1)[0] for part in split_source_label(label)]
             return '+'.join([*dict.fromkeys(ids), kind])
 
+        recorded = translated | marked
         tokens = pd.Series(
             [
                 token(label, kind)
-                for label, kind in zip(
-                    labels[translated], kinds[translated], strict=True
-                )
+                for label, kind in zip(labels[recorded], kinds[recorded], strict=True)
             ],
-            index=curated.index[translated],
+            index=curated.index[recorded],
             dtype=object,
         )
         record_sources(curated, output, tokens.reindex(curated.index))
-    elif output not in curated.columns:
-        curated[output] = pd.Series(pd.NA, index=curated.index, dtype=object)
 
     state.curated = curated
     if state.verbose:

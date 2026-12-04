@@ -55,7 +55,14 @@ names the columns). So the building class is decided once, by
 height bands) are writers of it.
 Where a state patch puts a translation table in place of the cohort
 statistic (`occupancy_group_tax` in MA, WI and NC), that column has no
-declared decider in the patched recipe. The steps that build a column of their
+declared decider in the patched recipe. A translation table's stop row
+(a row with an empty class) leaves the cell empty and writes
+`<source ids>+names no class` in its `_source`, so an empty cell whose
+label was read and names no class is told apart from one whose label
+no row reads (empty `_source`). The NC table matches whole labels in
+every county, so it holds text only; a county's codes go in a county
+table that its own patch runs after the state's, and only where the
+county publishes what its codes mean. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
 `derive_group_rank`, `flag_unconfirmed_height`,

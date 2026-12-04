@@ -31,6 +31,25 @@
 #   Woodland alone stays empty (forest land; WI class 6 likewise).
 # - Office, retail and warehouse labels take the group MA's table gives
 #   the same use (Professional Technical Services, Retail, Wholesale).
+#   So do other non-residential uses: churches Church, schools Average
+#   School, parking Garage, manufacturing Light Industrial, laboratories
+#   High Technology, golf, clubs and eating places
+#   Entertainment/Recreation.
+# - Where a label has two parts and the second names the structure, the
+#   structure decides also when the first part reads vacant.
+# - Building lists (land kinds, then buildings, joined by "|"): one
+#   dwelling type with outbuildings gives that type; farm buildings on
+#   cropland or pasture give Agricultural; a dwelling beside farm
+#   production buildings names several kinds: empty. A homesite with no
+#   named dwelling is empty; "MOBILE HOME SITE,HKU" names a site, not a
+#   home.
+# - A stop row (empty group) writes "names no class" into the source
+#   column of the cell it leaves empty, so a label that names no
+#   building type counts apart from a label no row reads.
+# - Codes are never read here: a whole label that is a code (a letter,
+#   a number, a zoning code) means different things in different
+#   counties. A county's codes go in a county table that the county's
+#   own patch reads, and only where the county publishes what they mean.
 # Vocabulary: NSI occupancy groups, as occupancy_group_building_nsi
 # writes them.
 pattern,match_type,occupancy_group_tax,reviewed,reading
@@ -228,7 +247,6 @@ IND | 14-406-Storage Wareh,exact,Wholesale,true,Storage warehouse
 Residential,exact,,true,Residential: no building type
 RESIDENTIAL,exact,,true,Residential: no building type
 RES,exact,,true,Residential: no building type
-R,exact,,true,Residential code: no building type
 RESIDENTIAL | Improved,exact,,true,Improved residential: no building type
 RESIDENTIAL | RESIDENTIAL,exact,,true,Residential: no building type
 Residential improved | IMPROVED,exact,,true,Improved residential: no building type
@@ -280,3 +298,1055 @@ SINGLE FAMILY RESIDENTIAL - COMMON,exact,,true,Common area
 SINGLE FAMILY RESIDENTIAL COMMON AREA,exact,,true,Common area
 TOWN HOUSE COMMON AREA,exact,,true,Common area
 Homeowners Association | Owners Association Common Area,exact,,true,Common area
+# Rows added 2026-12-04 (M44): labels no row read, by buildings.
+VACANT RURAL | NONE,exact,,true,Vacant
+RURAL HOME SITE -  VACANT,exact,,true,Vacant
+RURAL VACANT | R-A,exact,,true,Vacant
+Auxiliary Improvement,exact,,true,Outbuildings
+Other,exact,,true,No building type
+MOBILE HOME PARK,exact,,true,"Park, subdivision or site"
+V-Vacant | 0,exact,,true,Vacant
+F100-RURAL,exact,,true,No building type
+Other | Building Site,exact,,true,No building type
+RES RU ACR,exact,,true,No building type
+AUXILIARY IMPROVEMENT | R1,exact,,true,Outbuildings
+VACANT RESIDENTIAL,exact,,true,Vacant
+01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL VACANT | R-A,exact,,true,Vacant
+VACANT - RESIDENTIAL TRACT,exact,,true,Vacant
+VACANT LAND 0-9 ACRES,exact,,true,Vacant
+VACANT | SINGLE FAMILY RES,exact,Single Family,true,Names a single-family dwelling
+Residential Vacant,exact,,true,Vacant
+NON-DWELLING IMPROVE | Not improved,exact,,true,Vacant
+O-Other | 0,exact,,true,No building type
+Auxiliary Improvements | RS H/S PAV,exact,,true,Outbuildings
+91.00-Vacant SF Res,exact,,true,Vacant
+RESIDENTAL IMPROVED | R-A,exact,,true,No building type
+AG LAND VAC,exact,,true,Vacant
+VACANT RESIDENTIAL | NONE,exact,,true,Vacant
+RURAL IMPROVED | R-A,exact,,true,No building type
+R100-RES,exact,,true,No building type
+Residential vacant | VACANT,exact,,true,Vacant
+Vacant | Building Site,exact,,true,Vacant
+RESIDENTIAL VACANT | R1,exact,,true,Vacant
+CLASS: RESIDENTIAL - VAC | 0,exact,,true,Vacant
+VACANT LAND (PRIVATE),exact,,true,Vacant
+CLASS: RURAL - VAC | 0,exact,,true,Vacant
+COMMERCIAL -  VACANT,exact,,true,Vacant
+RESIDENTIAL UNDER CONSTRUCTION | R1,exact,,true,No building type
+Auxiliary Improvements | R H/S S/PV,exact,,true,Outbuildings
+RES BUILDING LOT | Not improved,exact,,true,Vacant
+Farm vacant | VACANT,exact,,true,Vacant
+Auxiliary Improvements | OPNLND PAV,exact,,true,Outbuildings
+Auxiliary Improvements | C PRM SITE,exact,,true,Outbuildings
+SINGLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+Dwelling | Building Site,exact,,true,No building type
+M101-MH PARK,exact,,true,"Park, subdivision or site"
+MANUFACTURED HOME (DW) -  VACANT,exact,,true,Vacant
+"Homesite Primary,Homesite Residual",exact,,true,Homesite: type not stated
+VACANT COMMERCIAL LAND,exact,,true,Vacant
+AG/VAC/W/BUILDINGS,exact,Agricultural,true,Names farm use
+Vacant | OPNLND PAV,exact,,true,Vacant
+VACANT COMMERCIAL,exact,,true,Vacant
+Vacant with Misc Imp,exact,,true,Vacant
+Parking Lot,exact,Garage,true,Names parking
+E-Exempt | 0,exact,,true,Tax status or owner
+VAC RES/ LOT-SML TRA,exact,,true,Vacant
+AUXILIARY IMPROVEMENT | AG,exact,,true,Outbuildings
+Residential | Unused Land,exact,,true,Vacant
+VACANT | MFGD HOME MUL-SECT,exact,Manufactured Home,true,Names a manufactured or mobile home
+RURAL IMPROVED + RURAL IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+10 - COMMERCIAL | Vacant,exact,,true,Vacant
+MISC,exact,,true,No building type
+RES LAND LESS THAN 10 AC,exact,,true,No building type
+Vacant 10 Acres & Up,exact,,true,Vacant
+Auxiliary Improvements,exact,,true,Outbuildings
+SECONDARY IMPROVEMENT,exact,,true,Outbuildings
+SINGLE FAMILY RESIDENTIAL -  VACANT,exact,,true,Vacant
+C100-COMMERC,exact,,true,No building type
+VACANT RESIDENTIAL + VACANT RESIDENTIAL | +,exact,,true,Vacant
+Residential + Residential | +,exact,,true,No building type
+Residential auxiliary,exact,,true,Outbuildings
+VACANT COMMERCIAL | NONE,exact,,true,Vacant
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | +,exact,,true,No building type
+Residential Lot with OBY Only,exact,,true,Outbuildings
+Vacant | RS H/S PAV,exact,,true,Vacant
+UTILITY -  VACANT,exact,,true,Vacant
+MOBILE HOME (SINGLE WIDE) -  VACANT,exact,,true,Vacant
+F109-RURAL,exact,,true,No building type
+UNDEVELOPED FARMLAND | Not improved,exact,,true,Vacant
+RES | Residential and Agricultu,exact,,true,No building type
+VACANT LAND 10-19 ACRES,exact,,true,Vacant
++ DOUBLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+MANUFACTURED HOME SW,exact,Manufactured Home,true,Names a manufactured or mobile home
+Residential Single Family,exact,Single Family,true,Names a single-family dwelling
+F108-RURAL,exact,,true,No building type
+LEASED | 02-MANUFHM,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL LAND VACANT | CO,exact,,true,Vacant
+CLASS: RESIDENTIAL - IMP | 0,exact,,true,No building type
+R12 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+VAC AG/ 10 ACRES OR,exact,,true,Vacant
+Church/Religious,exact,Church,true,Names a church or religious use
+RESIDENTIAL | Outbuildings,exact,,true,Outbuildings
+SINGLE FAMILY | RESIDENTAL SINGLE FAMILY,exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+VACANT INDUSTRIAL,exact,,true,Vacant
+93.00-Vacant Com,exact,,true,Vacant
+GOVERNMENT | EX,exact,,true,Tax status or owner
+Mobile Home | Front Foot Commercial,exact,Manufactured Home,true,Names a manufactured or mobile home
+Residential | Other Residential,exact,,true,No building type
+COMMERCIAL VACANT | Not improved,exact,,true,Vacant
+CLASS: EXEMPT - VAC | 0,exact,,true,Vacant
+RES LAND BY FF,exact,,true,No building type
+MH PARK,exact,,true,"Park, subdivision or site"
+DOUBLEWIDE MANUFACTURED HOME +,exact,Manufactured Home,true,Names a manufactured or mobile home
+Commercial improved | IMPROVED,exact,,true,No building type
+RELIGIOUS EXEMPT/278.3,exact,Church,true,Names a church or religious use
+MOBILE HOME (PERSONAL PROPERTY) | R1,exact,Manufactured Home,true,Names a manufactured or mobile home
+VACANT EXEMPT,exact,,true,Vacant
+MARSH,exact,,true,No building type
+Residential Single Wide | Mobile Home,exact,Manufactured Home,true,Names a manufactured or mobile home
+Exempt (Government),exact,,true,Tax status or owner
+RESIDENTIAL VACANT | AG,exact,,true,Vacant
+E100-EXEMPT,exact,,true,Tax status or owner
+RESIDENTIAL + RESIDENTIAL | Residential Single Family + Residential Single Family,exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL + RESIDENTIAL | Outbuildings + Outbuildings,exact,,true,Outbuildings
+03-MFR-CONST(04-COND/TWN/DUP-SFR),exact,,true,Parts disagree or not expanded
+VACANT INDUSTRIAL LAND,exact,,true,Vacant
+VACANT LAND | Not improved,exact,,true,Vacant
+AUX IMPROVEMEN,exact,,true,Outbuildings
+Vacant | OPNLND NRD,exact,,true,Vacant
+VACANT MISC,exact,,true,Vacant
+VACANT LAND 20-29 ACRES,exact,,true,Vacant
+GOVERNMENT PROPERTY/278.1,exact,,true,Tax status or owner
+HOMESITE,exact,,true,Homesite: type not stated
+BUSINESS,exact,,true,No building type
+Vacant | USE VALUE,exact,,true,Vacant
+CLASS: COMMERCIAL - VAC | 0,exact,,true,Vacant
+Exempt Governmental (Municipal),exact,,true,Tax status or owner
+RES/ RURAL RESIDENTI,exact,,true,No building type
+F101-RURAL | R1-SINGLE-FAMILY-RES,exact,Single Family,true,Names a single-family dwelling
+COMMERCIAL | COMMERCIAL,exact,,true,No building type
+CLASS: RURAL - IMP | 0,exact,,true,No building type
+COMM VACANT LAND,exact,,true,Vacant
+RESIDENTIAL UNDER CONSTRUCTION | AG,exact,,true,No building type
+VAC RES/ RURAL < 10,exact,,true,Vacant
+R-6 SF 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+Industrial | Front Foot Industrial,exact,,true,No building type
+AR 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+01-SFR-CONST(52-1/2-DUP),exact,,true,Parts disagree or not expanded
+VACANT COMMUNITY SER,exact,,true,Vacant
+Commercial Land,exact,,true,No building type
+VAC RES/ HOMEOWNERS,exact,,true,Vacant
+VACANT GOVERNMENT | NONE,exact,,true,Vacant
+PRESENT-USE/AGRICULT,exact,Agricultural,true,Names farm use
+RURAL IMPROVED,exact,,true,No building type
+EXEMPT VACANT | R-A,exact,,true,Vacant
+RES LD WITH IMPROVEMENT,exact,,true,No building type
+VACANT - RESIDENTIAL LOT,exact,,true,Vacant
+RELIGIOUS,exact,Church,true,Names a church or religious use
+RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+95.00-Vacant Indus,exact,,true,Vacant
+Farm auxiliary,exact,Agricultural,true,Names farm use
+Commercial auxiliary,exact,,true,Outbuildings
+EXCLUSIONS (COMMONE AREAS) | EC,exact,,true,Common area or association
+RESIDENT,exact,,true,No building type
+WATER PROXIMITY PRIMARY,exact,,true,No building type
+CANALFRONT,exact,,true,No building type
+VACANT - TRACT SUITABLE FOR COMMERCIAL DEVELOPMENT,exact,,true,Vacant
+RELIGIOUS | EX,exact,Church,true,Names a church or religious use
+RESIDUAL ACRES,exact,,true,No building type
+INDUSTRIAL -  VACANT,exact,,true,Vacant
+Commercial Vacant Land,exact,,true,Vacant
+VACANT | 01-SFR,exact,Single Family,true,Names a single-family dwelling
+Vacant | R H/S N-RD,exact,,true,Vacant
+Vacant | R UNDEV PV,exact,,true,Vacant
+Vacant | R H/S S/PV,exact,,true,Vacant
+SFR BEACH,exact,Single Family,true,Names a single-family dwelling
+FULLY EXEMPT | Outbuildings,exact,,true,Outbuildings
+VACANT | MFGD HOME SNG-SECT,exact,Manufactured Home,true,Names a manufactured or mobile home
+MOBILE HOMES/TRAILER PKS | MULITI-SECTION MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+Auxiliary Improvements | R UNDEV PV,exact,,true,Outbuildings
+PRESENT-USE/FORESTRY,exact,,true,Woodland or water
+NON-DWELLING IMPROVE | Improved,exact,,true,Outbuildings
+PASTURE,exact,Agricultural,true,Names farm use
+Auxiliary Improvements | I PRM SITE,exact,,true,Outbuildings
+MOBILE HOME L/I,exact,Manufactured Home,true,Names a manufactured or mobile home
+WATER FRONT VACANT,exact,,true,Vacant
+VAC RES/ W/ SML IMPR,exact,,true,Vacant
+vacant rural homesite,exact,,true,Vacant
+CHURCH -  VACANT,exact,,true,Vacant
+EXEMPT IMPROVED | R-A,exact,,true,Tax status or owner
+Dwelling + Dwelling | +,exact,,true,No building type
+AGRICULTURAL - MARKET ACRES WITH PRINCIPLE ROW CROP USE,exact,Agricultural,true,Names farm use
+Auxiliary Improvements | OPNLND SPV,exact,,true,Outbuildings
+Exempt | Front Foot Industrial,exact,,true,Tax status or owner
+Industrial Land,exact,,true,No building type
+"Openland,Woodland",exact,,true,Woodland or water
+"Homesite Primary,Woodland",exact,,true,Homesite: type not stated
+Vacant + Dwelling | +,exact,,true,No building type
+Default,exact,,true,No building type
+F107-RURAL,exact,,true,No building type
+Multi-Family,exact,Multi Family,true,Names a multi-family building
+R10CUD 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL | +  +,exact,,true,Vacant
+"AGRICULTURAL - MARKET ACRES, FOREST - NO ROW CROPS",exact,,true,Woodland or water
+PUBLIC UTILITY,exact,,true,No building type
+UNK-LEASEHOLD/CONDO,exact,,true,Parts disagree or not expanded
+COMMERCIAL + COMMERCIAL | Com/Ind Building + Com/Ind Building,exact,,true,No building type
+Exempt | Front Foot Commercial,exact,,true,Tax status or owner
+71 - CHURCHES | Vacant,exact,,true,Vacant
+WATERFRONT PRIMARY,exact,,true,No building type
+TOWNHOUSE | R1,exact,Single Family,true,Names a single-family dwelling
+SINGLE FAMILY RESIDENCE | +,exact,Single Family,true,Names a single-family dwelling
+BUILDERS LOT,exact,,true,Vacant
+OTHER MUNICIPAL,exact,,true,Tax status or owner
+Vacant | WDLAND PAV,exact,,true,Vacant
+Improved | USE VALUE,exact,,true,No building type
+VACANT LAND 40+ ACRES,exact,,true,Vacant
+vacant single family lot,exact,,true,Vacant
+RESIDENTIAL + RESIDENTIAL + RESIDENTIAL | Outbuildings + Outbuildings + Outbuildings,exact,,true,Outbuildings
+Other | Front Foot Commercial,exact,,true,No building type
+BHI CROFTR | SFR-BALD HEAD,exact,Single Family,true,Names a single-family dwelling
+Public Utilities,exact,,true,No building type
+Private Utility,exact,,true,No building type
+DOUBLE WIDE MH | MH - DOUBLE WIDE - REAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+"SUBMERGED LAND, RIVERS AND LAKES",exact,,true,No building type
+Dwelling + Vacant | +,exact,,true,No building type
+WOODLAND|WASTELND,exact,,true,Woodland or water
+Other + Vacant | +,exact,,true,No building type
+RES | R-6,exact,,true,No building type
+Exempt Governmental (Flood Buyout),exact,,true,Tax status or owner
+LOT,exact,,true,No building type
+MOBILE HOME (SINGLE WIDE) -  MANUFACTURED HOMES,exact,Manufactured Home,true,Names a manufactured or mobile home
+Homesite Residual,exact,,true,Homesite: type not stated
+VACANT - MAPPED / PLATTED / DEVELOPMENT LAND,exact,,true,Vacant
+APART | 12-352-Multiple Res,exact,Multi Family,true,Names a multi-family building
+COMMERCIAL AUXILIARY IMPROVEMENT | CO,exact,,true,Outbuildings
+DEVELOPMT RESTRICTED,exact,,true,No building type
+OCCUPIED RESIDENTIAL | MOBILE HOME/REAL PROP,exact,Manufactured Home,true,Names a manufactured or mobile home
+Vacant | C PRM SITE,exact,,true,Vacant
+Vacant Rural Residential | NO BUILDING,exact,,true,Vacant
+GOVERNMENT/EXMT/VAC | Not improved,exact,,true,Vacant
+SPLITS/MERGES,exact,,true,No building type
+RES/ 1-MH OR MH SITE,exact,Manufactured Home,true,Names a manufactured or mobile home
+R40 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+USE VALUE - USE AS QUALIFIED AGRICULTURE / FOREST,exact,Agricultural,true,Names farm use
+RESIDENTIAL + RESIDENTIAL + RESIDENTIAL | Residential Single Family + Residential Single Family + Residential Single Family,exact,Single Family,true,Names a single-family dwelling
+RES/ RESIDENTIAL (UN,exact,,true,No building type
+COMMERCIAL  - PARKING LOT,exact,Garage,true,Names parking
+R9 03-MFR-CONST(04-COND/TWN/DUP-SFR),exact,,true,Parts disagree or not expanded
+CLASS: INDUSTRIAL - VAC | 0,exact,,true,Vacant
+MOBILE HOME PARK | C-92,exact,,true,"Park, subdivision or site"
+Auxiliary Improvements | OPNLND NRD,exact,,true,Outbuildings
+single family high value,exact,Single Family,true,Names a single-family dwelling
+SOUNDFRONT,exact,,true,No building type
+OTHER COUNTY PROPERTY,exact,,true,Tax status or owner
+vacant church lot,exact,,true,Vacant
+VACANT - VACANT TRACTS CURRENTLY EXEMPT,exact,,true,Vacant
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | +  +,exact,,true,No building type
+51 - MODULAR HOMES | Vacant,exact,,true,Vacant
+48 - WAREHOUSE | Vacant,exact,,true,Vacant
+C-Commercial | 0,exact,,true,No building type
+RES | R-10,exact,,true,No building type
+Vacant + Other | +,exact,,true,No building type
+77 - CLUBS / LOGES / HALLS | Vacant,exact,,true,Vacant
+Auxiliary Improvements | OF PRM STE,exact,,true,Outbuildings
+Open Space,exact,,true,No building type
+Vacant + Vacant | +,exact,,true,Vacant
+Vacant | OPNLND SPV,exact,,true,Vacant
+Mobile Home Park | RS H/S PAV,exact,,true,"Park, subdivision or site"
+VACANT RURAL,exact,,true,Vacant
+VACANT LAND | SINGLE FAMILY,exact,Single Family,true,Names a single-family dwelling
+INSTITUTIONAL -  VACANT,exact,,true,Vacant
+Manufactured,exact,Manufactured Home,true,Names a manufactured or mobile home
+VACANT EXEMPT | NONE,exact,,true,Vacant
+INDUSTRIAL | INDUSTRIAL,exact,,true,No building type
+WOODLAND|HOMESITE | DOUBLE WIDE MOHO|POULTRY BROODER HOUS|STORAGE,exact,,true,Several kinds: no single type
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+Well Lot,exact,,true,No building type
+CHURCHES,exact,Church,true,Names a church or religious use
+COMMERCIAL - GENERAL COMMERCIAL USE,exact,,true,No building type
+SERVICE - GOVERNMENT OWNED - EXEMPT,exact,,true,Tax status or owner
+"WASTELAND, SLIVERS, GULLIES, ROCK OUTCROP",exact,,true,No building type
+Commercial vacant | VACANT,exact,,true,Vacant
+"Openland,Woodland,Openland,Woodland",exact,,true,No building type
+PUBLC AREA,exact,,true,No building type
+RESIDENTIAL W/MOBILE HOME (PERSONAL),exact,Manufactured Home,true,Names a manufactured or mobile home
+Mobile Home (Single Wide) | R H/S S/PV,exact,Manufactured Home,true,Names a manufactured or mobile home
+mobile home (vacant),exact,,true,Vacant
+Auxiliary Improvements | R UNDV NRD,exact,,true,Outbuildings
+Commercial | Unused Land,exact,,true,No building type
+RURAL IMPROVED + RURAL IMPROVED | MOBILE HOME (REAL) + MOBILE HOME (REAL),exact,Manufactured Home,true,Names a manufactured or mobile home
+VACANT INDUSTRIAL | NONE,exact,,true,Vacant
+Homeowner Association,exact,,true,Common area or association
+AGRICULTURAL - COMMERCIAL PRODUCTION,exact,Agricultural,true,Names farm use
+Single-Sect Manufactured | Single Sect Manufactured,exact,Manufactured Home,true,Names a manufactured or mobile home
+VAC RES/ DEVELOPER,exact,,true,Vacant
+SUBSTANDARD LOT | Not improved,exact,,true,Vacant
+Vacant | WDLAND NRD,exact,,true,Vacant
+"Homesite Primary,Openland,Woodland",exact,,true,Homesite: type not stated
+RES | R-9,exact,,true,No building type
+vacant municipal lot,exact,,true,Vacant
+RESIDENTIAL VACANT | R-2,exact,,true,Vacant
+SFR WAT VW,exact,Single Family,true,Names a single-family dwelling
+Exempt Other,exact,,true,Tax status or owner
+RES RU ACR | SINGLE WIDE AS REAL PROPERTY,exact,Manufactured Home,true,Names a manufactured or mobile home
+Mobile Home DW,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL | Outbuildings,exact,,true,Outbuildings
+HOA,exact,,true,Common area or association
+Mult-Sect Manufactured | Multi Sect Manufactured,exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|WASTELND|WOODLAND,exact,Agricultural,true,Names farm use
+S-PVT GOLF,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+Other Religious Exempt,exact,,true,No building type
+92.00-Vacant MF Res,exact,,true,Vacant
+C453-STORAGE,exact,,true,No building type
+Other | Residual,exact,,true,No building type
+RURAL IMPROVED + RURAL IMPROVED | +,exact,,true,No building type
+CLASS: COMMERCIAL - IMP | 0,exact,,true,No building type
+RESIDENTIAL AGRICULTURE FRONTAGE,exact,,true,No building type
+RA 02-MOBILE-HOME-CONST(35-MANFHMS/W),exact,Manufactured Home,true,Names a manufactured or mobile home
+RES/ MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLE FAMILY RESIDENTIAL - WATERFRONT,exact,Single Family,true,Names a single-family dwelling
+MOBILE HOME PARK | MFGD HOME MUL-SECT,exact,Manufactured Home,true,Names a manufactured or mobile home
+Vacant | R UNDV NRD,exact,,true,Vacant
+Mobile Home (Single Wide) | RS H/S PAV,exact,Manufactured Home,true,Names a manufactured or mobile home
+MOBILE HOME PP,exact,Manufactured Home,true,Names a manufactured or mobile home
+VACANT - RESIDENTIAL SMALL TRACTS,exact,,true,Vacant
+RES | R-20,exact,,true,No building type
+Auxiliary Improvements | WDLAND PAV,exact,,true,Outbuildings
+VAC RES/ < 10 ACRES,exact,,true,Vacant
+GOVERNMENT OWNED,exact,,true,Tax status or owner
+MANUFACTURING BLDG,exact,Light Industrial,true,Names manufacturing
+VACANT LAND (UNDIFF),exact,,true,Vacant
+RESIDENTIAL + RESIDENTIAL + RESIDENTIAL | +  +,exact,,true,No building type
+Exempt | Building Site,exact,,true,No building type
+R12.5CUD 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+Single-Sect Manufactured | MANUFACTURED HOME/SW,exact,Manufactured Home,true,Names a manufactured or mobile home
+Residential Lot with OBY Only + Residential Lot with OBY Only | +,exact,,true,Outbuildings
+FOREST - COMMERCIAL PRODUCTION,exact,,true,Woodland or water
+RESIDENTIAL | 12-352-Multiple Res,exact,Multi Family,true,Names a multi-family building
+FARM DEFERRED | MANUFACTURED HOME REAL ESTATE,exact,Manufactured Home,true,Names a manufactured or mobile home
+RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED | +  +,exact,,true,No building type
+"COM ACRE | METAL BUILDING|MOBILE HOME SITE,HKU|METAL BUILDING|METAL BUILDING|OFFICE|STORAGE|STORAGE|STORAGE|STORAGE|STORAGE|STORAGE|STOR",exact,,true,Several kinds: no single type
+Vacant | OP SPACE,exact,,true,Vacant
+WASTELAND,exact,,true,No building type
+Auxiliary Improvements | OP SPACE,exact,,true,Outbuildings
+UTILITY,exact,,true,No building type
+Commercial Undeveloped,exact,,true,Vacant
+INDUSTRIAL VAC LAND,exact,,true,Vacant
+R119-RES,exact,,true,No building type
+PARENT OF IN/OUT,exact,,true,No building type
+Charitable-Low/Moderate Income Housing,exact,,true,No building type
+WOODLAND|CROPLAND,exact,Agricultural,true,Names farm use
+SFR WTR FR,exact,Single Family,true,Names a single-family dwelling
+PVT Owned RR with Rail ROW,exact,,true,No building type
+100 YEAR FLOOD PLAIN - AC,exact,,true,No building type
+CROPLAND|WOODLAND|WASTELND|PASTURE,exact,Agricultural,true,Names farm use
+PASTURE|WOODLAND,exact,Agricultural,true,Names farm use
+patio home,exact,Single Family,true,Names a single-family dwelling
+Schools/Colleges,exact,,true,Several kinds: no single type
+Vacant | Residual,exact,,true,Vacant
+REC AREA,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+"CROPLAND|WOODLAND|WASTELND | MOBILE HOME SITE,HKU|TURKEY FINISHING HOU|TURKEY FINISHING HOU|TURKEY FINISHING HOU|TURKEY FINISHING HOU",exact,Agricultural,true,Names farm use
+COUNTY OF DARE,exact,,true,Tax status or owner
+RES | R-15,exact,,true,No building type
+AGRICULTURAL - MARKET ACRES WITH RESIDENTIAL USE ON SITE,exact,,true,Homesite: type not stated
+VACANT +,exact,,true,Vacant
+Residential 1 Family,exact,Single Family,true,Names a single-family dwelling
+Commercial | Mobile Home Park,exact,,true,"Park, subdivision or site"
+CG 03-MFR-CONST(03-GARDENAPT),exact,Multi Family,true,Names a multi-family building
+AG/ 1-FAMILY,exact,Single Family,true,Names a single-family dwelling
+UTIL,exact,,true,No building type
+RES | I-L,exact,,true,No building type
+GOLF COURSE,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+SINGLE FAMILY RESIDENTIAL BOAT SLIPS,exact,,true,No building type
+CHURCH,exact,Church,true,Names a church or religious use
+COM | Residential and Agricultu,exact,,true,No building type
+OTHER HOUSING | Not improved,exact,,true,Vacant
+Other | 652,exact,,true,No building type
+MANUFACTURED HOME | AG,exact,Manufactured Home,true,Names a manufactured or mobile home
+WOODLAND|WASTELND|CROPLAND,exact,Agricultural,true,Names farm use
+WOODLAND|PASTURE,exact,Agricultural,true,Names farm use
+CROPLAND|WOODLAND|WASTELND | PACK HOUSE,exact,Agricultural,true,Names farm use
+WASHED OUT LOT,exact,,true,Vacant
+NON PERK LAND,exact,,true,Vacant
+HOMESITE | DOUBLE WIDE MOHO,exact,Manufactured Home,true,Names a manufactured or mobile home
+EDUCATION | EX,exact,Average School,true,Names a school
+Private Cemetery,exact,,true,No building type
+Mobile Home (Single Wide) | OPNLND PAV,exact,Manufactured Home,true,Names a manufactured or mobile home
+Dwelling | 4060,exact,,true,No building type
+SINGLE WIDE MH | MH - SINGLE WIDE - REAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+NO PERKRES,exact,,true,Vacant
+RESIDENTIAL STRUCTURE ON COMMERCIAL LAND | CO,exact,,true,No building type
+RURAL IMPROVED | MOBILE HOME (REAL),exact,Manufactured Home,true,Names a manufactured or mobile home
+SFR | SINGLE WIDE AS REAL PROPERTY,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMM VAC LAND,exact,,true,Vacant
+Residential Vacant + Residential Vacant | +,exact,,true,Vacant
+Auxiliary Improvements | C SEC SITE,exact,,true,Outbuildings
+Exempt Governmental | Unused Land,exact,,true,Tax status or owner
+BASE RESIDENCES + VACANT,exact,,true,Vacant
+GOLF COURSE CLASS 1 - CHAMPIONSHIP,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+Residential + Residential + Residential + Residential + Residential | +  +  +  +,exact,,true,No building type
+NO BUILDING,exact,,true,Vacant
+VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL | +  +  +,exact,,true,Vacant
+RECREATIONAL,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+2.02-Com Services,exact,,true,No building type
+RES | B-1,exact,,true,No building type
+F | SINGLFAM,exact,Single Family,true,Names a single-family dwelling
+VACANT LAND (NAGS HEAD),exact,,true,Vacant
+EXEMPT IMPROVED + EXEMPT IMPROVED | CHURCH + CHURCH,exact,Church,true,Names a church or religious use
+DOUBLE WIDE MH | MULITI-SECTION MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+Dwelling + Other | +,exact,,true,No building type
+DOUBLE WIDE MH | DOUBLE WIDE MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+AIRPORT,exact,,true,No building type
+SINGLE FAMILY RESIDENTIAL WATER FRONTAGE,exact,Single Family,true,Names a single-family dwelling
+94.00-Vacant Inst,exact,,true,Vacant
+APARTMENTS,exact,Multi Family,true,Names a multi-family building
+COMMERCIAL IMPROVED | R-A,exact,,true,No building type
+SINGLE FAMILY | CAPECOD,exact,Single Family,true,Names a single-family dwelling
+Single-Sect Manufactured | SINGLE MANFUFACTURED,exact,Manufactured Home,true,Names a manufactured or mobile home
+"UTILITY (GAS, ELECTRIC, TELEPHONE, TELEGRAPH, RAIL",exact,,true,No building type
+DOT PROPERTY | Not improved,exact,,true,Tax status or owner
+EXEMPTIONS (CEMETERY) | EX,exact,,true,No building type
+E110-EXEMPT,exact,,true,Tax status or owner
+UTILITY - GOVERNMENT OWNED - EXEMPT,exact,,true,Tax status or owner
+V | SINGLFAM,exact,Single Family,true,Names a single-family dwelling
+VACANT LAND - FEDERAL,exact,,true,Vacant
+VACANT LW WATER FRONT | NONE,exact,,true,Vacant
+Vacant | I PRM SITE,exact,,true,Vacant
+GOVERNMENTAL,exact,,true,Tax status or owner
+HOMESITE|CROPLAND,exact,,true,Homesite: type not stated
+WILD/PARKS/FDRL PROJ,exact,,true,Tax status or owner
+WOODLAND|CROPLAND | POULTRY BROODER HOUS|POULTRY BROODER HOUS|POULTRY BROODER HOUS|POULTRY BROODER HOUS|POULTRY BROODER HOUS|POULTRY BROODER HOUS,exact,Agricultural,true,Names farm use
+COMMERCIAL + COMMERCIAL + COMMERCIAL + COMMERCIAL | Com/Ind Building + Com/Ind Building + Com/Ind Building + Com/Ind Building,exact,,true,No building type
+Exempt Governmental (Utility) water and sewer,exact,,true,Tax status or owner
+FULLY EXEMPT + FULLY EXEMPT | Com/Ind Building + Com/Ind Building,exact,,true,Tax status or owner
+CEMETERY,exact,,true,No building type
+Exempt + Exempt | +,exact,,true,Tax status or owner
+GOLF COURSE LOT,exact,,true,"Park, subdivision or site"
+Charitable,exact,,true,Tax status or owner
+APARTMENT,exact,Multi Family,true,Names a multi-family building
+Auxiliary Improvements | R H/S N-RD,exact,,true,Outbuildings
+CLASS: GOVERNMENT | 0,exact,,true,Tax status or owner
+COMMERCIAL | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+House on Commercial Site | CONVENTIONAL MODERN,exact,,true,No building type
+CROPLAND|PASTURE|WOODLAND,exact,Agricultural,true,Names farm use
+Industrial | Unused Land,exact,,true,Vacant
+3.03-Relig-Inst,exact,Church,true,Names a church or religious use
+MARSH ACRE,exact,,true,No building type
+MOBILE HOME (PERSONAL PROPERTY) | AG,exact,Manufactured Home,true,Names a manufactured or mobile home
+CLASS: EXEMPT - IMP | 0,exact,,true,Tax status or owner
+MOBILE HOME (SINGLE WIDE) -  SINGE FAMILY RESIDENTIAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+CONDOMINIUM | RESIDENTIAL CONDOMINIUM < 7 STORIES,exact,Multi Family,true,Names a multi-family building
+COM | O-I,exact,,true,No building type
+CROPLAND|PASTURE|WOODLAND|WASTELND,exact,Agricultural,true,Names farm use
+CROPLAND|WOODLAND|HOMESITE|WASTELND,exact,,true,Homesite: type not stated
+Other | Cleared,exact,,true,Vacant
+PERSONAL + RESIDENTIAL,exact,,true,No building type
+RES | AGRICULTURAL,exact,,true,No building type
+DOUBLEWIDE MANUFACTURED HOME +  +  + DOUBLEWIDE MANUFACTURED HOME + DOUBLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+03-MFR-CONST(08-DUPLEX/TRIPLEX),exact,Multi Family,true,Names a multi-family building
+RESIDENTIAL + RESIDENTIAL | Manufactured Home + Manufactured Home,exact,Manufactured Home,true,Names a manufactured or mobile home
+COM | R-6,exact,,true,No building type
+HOMESITE|CROPLAND|WOODLAND|WASTELND,exact,,true,Homesite: type not stated
+89 - MUNICIPAL BUILDING | Vacant,exact,,true,Vacant
+Residential 1 Family | CONVENTIONAL(MODERN),exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | MOBILE HOME (REAL) + MOBILE HOME (REAL),exact,Manufactured Home,true,Names a manufactured or mobile home
+RESIDENTIAL VACANT | R4,exact,,true,Vacant
+SFR RIVER,exact,Single Family,true,Names a single-family dwelling
+I100-INDUSTR,exact,,true,No building type
+MODULAR DWELLING,exact,,true,Modular: not a manufactured home
+"IND | 14-494-Industrials,",exact,,true,No building type
+Auxiliary Improvements | COM RESID,exact,,true,Outbuildings
+"CROPLAND|HOMESITE | MOBILE HOME SITE,HKU",exact,,true,Homesite: type not stated
+COM/APT-HIGH RI,exact,Multi Family,true,Names a multi-family building
+MOBILE HOME PERSONAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+"HOMESITE|CROPLAND|WOODLAND | CONVENTIONAL|GRAIN BIN|WOOD DECK|STORAGE|SWINE HOUSE MISC.|STORAGE|PACK HOUSE|MOBILE HOME SITE,HKU|RESIDENTIAL GREENHOUSE|MIS",exact,,true,Several kinds: no single type
+Beach House,exact,,true,No building type
+"LOT | MOBILE HOME SITE,HKU|PAVING ASPHALT",exact,,true,Outbuildings
+COMMERCIAL IMPROVED | R-2,exact,,true,No building type
+CROPLAND|WOODLAND|PASTURE,exact,Agricultural,true,Names farm use
+Other + Other | +,exact,,true,No building type
+78 - COUNTRY CLUB HOUSE | Vacant,exact,,true,Vacant
+IND | 14-386-Mini-Warehous,exact,Wholesale,true,Names a warehouse or storage building
+CROPLAND|WOODLAND|WASTELND | TOBACCO BARN,exact,Agricultural,true,Names farm use
+Mobile Home | Building Site,exact,Manufactured Home,true,Names a manufactured or mobile home
+Other Commercial Structure,exact,,true,No building type
+CAMPER OR RV PARK,exact,,true,No building type
+91 - UTILITIES | Vacant,exact,,true,Vacant
+MOBILE HOME PARK | SINGLE FAMILY RES,exact,Single Family,true,Names a single-family dwelling
+AGRI/HORT | 02-MANUFHM,exact,Manufactured Home,true,Names a manufactured or mobile home
+MIX,exact,,true,No building type
+CROPLAND|PASTURE|WOODLAND|WASTELND | TURKEY BROODER|TURKEY FINISHING HOU|TURKEY FINISHING HOU|STORAGE|LEAN TO OR ATTACHED SHED|OFFICE|OPEN SHELTER|OPEN SHELTER,exact,Agricultural,true,Names farm use
+COM | B-2,exact,,true,No building type
+Exempt Owned by County,exact,,true,Tax status or owner
+08 - MULTIPLE RESIDENCE | Vacant,exact,,true,Vacant
+HOMESITE|WOODLAND,exact,,true,Homesite: type not stated
+Manufactured Home (Double Wide),exact,Manufactured Home,true,Names a manufactured or mobile home
+17 - OFFICE | Vacant,exact,,true,Vacant
+Manufactured Home (Double Wide) | OPNLND PAV,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL VACANT | R-A,exact,,true,Vacant
+CROPLAND|WASTELND|WOODLAND | IMPLEMENT SHED|OFFICE|OPEN PORCH|SWINE NURSERY|SWINE NURSERY|SWINE NURSERY|SWINE NURSERY|PUMP HOUSE,exact,Agricultural,true,Names farm use
+Other | Wooded,exact,,true,No building type
+Dwelling | 4026,exact,,true,No building type
+MISC | SINGLE WIDE MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+PARKING (MISCELLANEOUS) | CO,exact,Garage,true,Names parking
+NO PERK MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+F | MOBILE,exact,Manufactured Home,true,Names a manufactured or mobile home
+prefab warehouse,exact,Wholesale,true,Names a warehouse or storage building
+PROPERTY OWNERS ASSOCIATION (IMPROVED),exact,,true,Common area or association
+R108-RES,exact,,true,No building type
+R109-RES,exact,,true,No building type
+B | MOBILE,exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|PASTURE | SHOP|SWINE NURSERY|SWINE NURSERY|SWINE NURSERY|SWINE NURSERY|BARN|MISCELLANEOUS BUILDN|GRAIN BIN,exact,Agricultural,true,Names farm use
+Auxiliary Improvements | SEPTIC LOT,exact,,true,Outbuildings
+RES | RESIDENTIAL,exact,,true,No building type
+RES/COMM USE MIXED,exact,,true,No building type
+RESIDENTAL IMPROVED | R-2,exact,,true,No building type
+RESIDENTIAL + PERSONAL,exact,,true,No building type
+Residential + Residential + Residential + Residential + Residential + Residential | +  +  +  +  +,exact,,true,No building type
+RESIDENTIAL + RESIDENTIAL + RESIDENTIAL + RESIDENTIAL | +  +  +,exact,,true,No building type
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | +  +  +,exact,,true,No building type
+Homesite Primary | Single-Family,exact,Single Family,true,Names a single-family dwelling
+FARM DEFERRED | SINGLE FAMILY RES,exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL VACANT | R-B,exact,,true,Vacant
+RETAIL SERVICES,exact,Retail,true,Names a retail use
+RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED | +  +  +  +  +,exact,,true,No building type
+Exempt Governmental | Governmental,exact,,true,Tax status or owner
+SERVICE - RELIGIOUS USE - EXEMPT,exact,Church,true,Names a church or religious use
+SFR WATERW,exact,Single Family,true,Names a single-family dwelling
+"Homesite Primary,Woodland,Homesite Primary,Woodland",exact,,true,Homesite: type not stated
+SINGLE FAMILY ON COMM LD,exact,Single Family,true,Names a single-family dwelling
+SINGLE FAMILY RESIDENTIAL RURAL ACREAGE | 2-1.5 Story,exact,Single Family,true,Names a single-family dwelling
+SINGLE FAMILY RESIDENTIAL WATER ACCESS,exact,Single Family,true,Names a single-family dwelling
+LABORATORY / RESEARCH,exact,High Technology,true,Names a laboratory or research use
+SRFA MARSH,exact,,true,Woodland or water
+UNDEVELOPED,exact,,true,Vacant
+Use Value | Forestry & Related,exact,,true,Woodland or water
+UTILITY - PRIVATE CELL / RADIO /WATER TOWER,exact,,true,No building type
+UTILITY - WATER SUPPLY,exact,,true,No building type
+Exempt Governmental (County),exact,,true,Tax status or owner
+VAC/CONSERVATION EAS,exact,,true,Vacant
+"VACANT - GOVERNMENT OWNED, EXEMPT",exact,,true,Vacant
+vacant commercial lot,exact,,true,Vacant
+VACANT LAND (DARE COUNTY),exact,,true,Vacant
+VACANT LAND (STATE OF NC),exact,,true,Vacant
+VACANT LAND 30-39 ACRES,exact,,true,Vacant
+LEASED | 01-SFR,exact,Single Family,true,Names a single-family dwelling
+vacant utility lot,exact,,true,Vacant
+Vacant | Front Foot Commercial,exact,,true,Vacant
+WATERFRONT UNDEVELOPED,exact,,true,Vacant
+WOODLAND|CROPLAND|WASTELND,exact,Agricultural,true,Names farm use
+WOODLAND|HOMESITE,exact,,true,Homesite: type not stated
+WOODLAND|WASTELND|PASTURE,exact,Agricultural,true,Names farm use
+LEASED | 15-341-Medical Offic,exact,Medical Office,true,Names a medical office
+"Homesite Secondary,Homesite Residual",exact,,true,Homesite: type not stated
+"HOMESITE|CROPLAND|WOODLAND | CONVENTIONAL|PACK HOUSE|UNFINISHED CARPORT|BARN|LEAN TO OR ATTACHED SHED|MOBILE HOME SITE,HKU",exact,,true,Several kinds: no single type
+CMNTY SVC/ CULTURAL-,exact,,true,No building type
+"Homesite Primary,Homesite Residual | Single-Family",exact,Single Family,true,Names a single-family dwelling
+"INDUSTRIAL - MINING SITE, MINERAL, ROCK OR SAND",exact,Metals/Minerals processing,true,"Names mining, rock or sand"
+MODULAR HOME,exact,,true,Modular: not a manufactured home
+Boat House | 4084,exact,,true,No building type
+Fraternal/Veteran Org,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+Boat House | 4125,exact,,true,No building type
+NO LAND,exact,,true,No building type
+CROPLAND|COMM | DOUBLE WIDE MOHO|OFFICE|METAL BUILDING|METAL BUILDING|UNFINISHED CARPORT,exact,,true,Several kinds: no single type
+Other Charitable,exact,,true,Tax status or owner
+C999-COMMERC,exact,,true,No building type
+GOLF COURSE CLASS 2 - PRIVATE CLUB,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+Boat House | 4180,exact,,true,No building type
+INDUSTRIAL + INDUSTRIAL | Com/Ind Building + Com/Ind Building,exact,,true,No building type
+DOUBLE WIDE MH | MODULAR,exact,,true,Parts disagree or not expanded
+Boat House | 8182,exact,,true,No building type
+Dwelling + Vacant + Other | +  +,exact,,true,No building type
+2.01-Com Retail-WS,exact,,true,Several kinds: no single type
+Outbuildings,exact,,true,Outbuildings
+OWNED BY MUNICIPALITY,exact,,true,Tax status or owner
+BAND -  VACANT,exact,,true,Vacant
+MISC | MH - DOUBLE WIDE - REAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+PASTURE|WOODLAND|CROPLAND|WASTELND | LEAN TO OR ATTACHED SHED|TURKEY FINISHING HOU|TURKEY FINISHING HOU|STORAGE,exact,Agricultural,true,Names farm use
+PASTURE|WOODLAND|CROPLAND|WASTELND | SWINE FINISHING HOUS|SWINE FINISHING HOUS|SWINE FINISHING HOUS,exact,Agricultural,true,Names farm use
+IND | 12-352-Multiple Res,exact,Multi Family,true,Names a multi-family building
+PUBL SVC/ ELEC TRANS,exact,,true,No building type
+Apartment | 3 or more Family Residential,exact,Multi Family,true,Names a multi-family building
+MIXED RESIDENTIAL/COMMERCIAL | RC,exact,,true,No building type
+Occupied Rural Residential | MOBILE HOME (REAL PROPERTY),exact,Manufactured Home,true,Names a manufactured or mobile home
+Commercial | Front Foot Commercial,exact,,true,No building type
+DOUBLEWIDE MANUFACTURED HOME +  + DOUBLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+"HOMESITE|CROPLAND|PASTURE|WOODLAND|WASTELND | CONVENTIONAL|BARN|TOBACCO BARN|UNFINISHED FRAME GARAGE|MOBILE HOME SITE,HKU",exact,,true,Several kinds: no single type
+EXEMPTIONS (ALL OTHERS) | EX,exact,,true,Tax status or owner
+Auxiliary Improvements | WDLAND SPV,exact,,true,Outbuildings
+EXCLUSIONS (COMMONE AREAS) | EX,exact,,true,Common area or association
+CROPLAND|WOODLAND|HOMESITE,exact,,true,Homesite: type not stated
+RA 02-MOBILE-HOME-CONST(02-MANUFHMD/W),exact,Manufactured Home,true,Names a manufactured or mobile home
+RA20 02-MOBILE-HOME-CONST(54-MANUFHM),exact,Manufactured Home,true,Names a manufactured or mobile home
+REC/ COUNTRY CLUB,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+REC/PARK | 01-SFR,exact,Single Family,true,Names a single-family dwelling
+Auxiliary Improvements | COM UNDEV,exact,,true,Outbuildings
+RELIGIOUS PT/EXEMPT 278.3,exact,Church,true,Names a church or religious use
+E | SINGLFAM,exact,Single Family,true,Names a single-family dwelling
+RES | C-1,exact,,true,No building type
+RES | O-I,exact,,true,No building type
+MH WATER,exact,Manufactured Home,true,Names a manufactured or mobile home
+RES | Riverside Residential and,exact,,true,No building type
+RES/ LSHLD IMPROV + VAC COMM SVC/ W/ LSH,exact,,true,No building type
+"HOMESITE|WOODLAND | SHOP|SHOP|LEAN TO OR ATTACHED SHED|IMPLEMENT SHED|WOOD DECK|MOBILE HOME SITE,HKU",exact,,true,Homesite: type not stated
+MOBILE HOME REAL | MULITI-SECTION MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+new parcel,exact,,true,No building type
+RESIDENTIAL + MANUFACTURED HOME | RESIDENTIAL + MANUFACTURED HOME,exact,,true,Parts disagree or not expanded
+F101-RURAL,exact,,true,No building type
+CLASS: EXEMPT - VAC | 10,exact,,true,Vacant
+COM | AGRICULTURAL,exact,,true,No building type
+RESIDENTIAL - GENERAL USE,exact,,true,No building type
++  +  +  +  +  +  +  + DOUBLEWIDE MANUFACTURED HOME +  +,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL - MOBILE HOME PARK GREATER THAN OR EQUAL TO 4 SPACES,exact,,true,"Park, subdivision or site"
+Residential Single Wide | Mobile Home Park,exact,Manufactured Home,true,Names a manufactured or mobile home
+Residential vacant + Farm improved | VACANT + IMPROVED,exact,,true,Vacant
+E-Exempt | Church,exact,Church,true,Names a church or religious use
+RESIDENTIAL VACANT | CO,exact,,true,Vacant
+HOMESITE | DOUBLE WIDE MOHO|METAL BUILDING,exact,Manufactured Home,true,Names a manufactured or mobile home
+Commercial Secondary,exact,,true,No building type
+CH 04-OFF-CONST(89-OTHERMUNICP),exact,,true,No building type
+Residential | Mobile Home,exact,Manufactured Home,true,Names a manufactured or mobile home
+Residential | Mobile Home Park,exact,,true,"Park, subdivision or site"
+CROPLAND|HOMESITE | DOUBLE WIDE MOHO|UNFINISHED FRAME GARAGE|STORAGE|LEAN TO OR ATTACHED SHED,exact,Manufactured Home,true,Names a manufactured or mobile home
+CONDO (UNDEVELOPED PORTION),exact,,true,Vacant
+RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED | +  +  +  +  +  +,exact,,true,No building type
+CROPLAND|HOMESITE,exact,,true,Homesite: type not stated
+RURAL VACANT | R-2,exact,,true,Vacant
+RURAL VACANT | R-B,exact,,true,Vacant
+G | ELEV APT,exact,Multi Family,true,Names a multi-family building
+SCHOOL - PUBLIC,exact,Average School,true,Names a school
+SECONDARY IMPROVEMENT(PROP OWNERS ASSOC),exact,,true,Common area or association
+HOMESITE|CROPLAND|WOODLAND,exact,,true,Homesite: type not stated
+LOT | POLE SHED,exact,,true,Outbuildings
+SFR ESTATE,exact,Single Family,true,Names a single-family dwelling
+SFR MARSH,exact,Single Family,true,Names a single-family dwelling
+SFR NATURE,exact,Single Family,true,Names a single-family dwelling
+SFR OCEAN,exact,Single Family,true,Names a single-family dwelling
+HOMESITE|CROPLAND|PASTURE|WOODLAND | DOUBLE WIDE MOHO|IMPLEMENT SHED|BARN|BARN|SWINE HOUSE MISC.|STORAGE|METAL BUILDING|CANOPY,exact,,true,Several kinds: no single type
+CLUBS/LODGES/HALLS,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+MULTI FAMILY | MID RISE APARTMENT 4-6 STORIES,exact,Multi Family,true,Names a multi-family building
+SINGLE FAMILY RESIDENTIAL - RIVER,exact,Single Family,true,Names a single-family dwelling
+MFGHOME PARK =>3 UN | Improved,exact,,true,"Park, subdivision or site"
+Other | 4072,exact,,true,No building type
+DOUBLEWIDE MOBILE HOME | +,exact,Manufactured Home,true,Names a manufactured or mobile home
+Single Family Residential | R H/S N-RD,exact,Single Family,true,Names a single-family dwelling
+Single Family Resort | RS H/S PAV,exact,Single Family,true,Names a single-family dwelling
+SINGLE FAMILY | DOUBLE WIDE MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLE WIDE MH | 01-SFR,exact,,true,Parts disagree or not expanded
+SINGLE WIDE MH | SINGLEWIDE MH-REAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLEWIDE MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL + COMMERCIAL | Outbuildings + Outbuildings,exact,,true,Outbuildings
+SUBMERGED OR WASTELAND,exact,,true,Vacant
+TH GOLF | TOWNHOME,exact,Single Family,true,Names a single-family dwelling
+TOWN OF MANTEO,exact,,true,Tax status or owner
+CEMETERIES/BURIAL | Not improved,exact,,true,Vacant
+TRUCKING TERMINAL,exact,Wholesale,true,Names a warehouse or storage building
+U104-COMMUNI,exact,,true,No building type
+HOMESITE | DOUBLE WIDE MOHO|STORAGE GARAGE|STORAGE|UNFINISHED CARPORT|UNFINISHED CARPORT,exact,Manufactured Home,true,Names a manufactured or mobile home
+USE VALUE - USE AS QUALIFIED  FOREST,exact,,true,Woodland or water
+DOUBLE WIDE MH | DOUBLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL + COMMERCIAL + COMMERCIAL | Com/Ind Building + Com/Ind Building + Com/Ind Building,exact,,true,No building type
+utilities,exact,,true,No building type
+UTILITY (GAS/ELECTRIC/TELEPHONE/TELEGRAPH/RAILROAD/WATER TOWER),exact,,true,No building type
+INDUSTRIAL WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+EXEMPT VALUE | SINGLE FAMILY RES,exact,Single Family,true,Names a single-family dwelling
+E105-EXEMPT,exact,,true,Tax status or owner
+SFR CANAL,exact,Single Family,true,Names a single-family dwelling
+CROPLAND|WOODLAND|HOMESITE | RANCH|IMPLEMENT SHED|POLE SHED|SHOP|HORSE STABLE|LEAN TO OR ATTACHED SHED|FINISHED CARPORT|UNFINISHED CARPORT|MOBILE HOME SIT,exact,,true,Homesite: type not stated
+M100-MH PARK,exact,,true,"Park, subdivision or site"
+Vacant + Other + Vacant + Vacant + Vacant + Vacant | +  +  +  +  +,exact,,true,Vacant
+GOV OWNED | 01-SFR,exact,Single Family,true,Names a single-family dwelling
+CROPLAND|WOODLAND|PASTURE|WASTELND,exact,Agricultural,true,Names farm use
+E112-EXEMPT,exact,,true,Tax status or owner
+VACANT EXEMPT + VACANT EXEMPT | +,exact,,true,Vacant
+DOUBLE WIDE MH | DOUBLEWIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+VACANT LAND | REAL PROPERTY MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+Other | 7055,exact,,true,No building type
+VACANT MISC | DOUBLE WIDE MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL | +  +  +  +  +,exact,,true,Vacant
+COUNTRY CLUBS,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+Dwelling | Front Foot Commercial,exact,,true,No building type
+27 - SHOP / GARAGE / AUTO REPAIR | Vacant,exact,,true,Vacant
+VACANT | 13-349-Fast Food Res,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+VACANT | DUPLEX,exact,Multi Family,true,Names a multi-family building
+C458-STORAGE,exact,,true,No building type
+CROPLAND|WOODLAND | POLE SHED,exact,Agricultural,true,Names farm use
+LOT | UNFINISHED CARPORT,exact,,true,Outbuildings
+"HOMESITE|CROPLAND|PASTURE|WOODLAND | CONVENTIONAL|STORAGE|MOBILE HOME SITE,HKU|OPEN PORCH|TOBACCO BARN|MISCELLANEOUS BUILDN|OPEN SHELTER",exact,,true,Homesite: type not stated
+VACRES/LT-SMLTR/SIDE,exact,,true,Vacant
+Warehouse | I PRM SITE,exact,Wholesale,true,Names a warehouse or storage building
+WATERFRONT RESIDUAL,exact,,true,No building type
+LOT | UNFINISHED FRAME GARAGE,exact,,true,Outbuildings
+Exempt Other + Exempt Other | +,exact,,true,Tax status or owner
+MINI WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+LEASED | 14-406-Storage Wareh,exact,Wholesale,true,Names a warehouse or storage building
+"LEASED | 14-494-Industrials,",exact,,true,No building type
+VAC AG/ W/ NON-LVG I,exact,Agricultural,true,Names farm use
+Manufactured Home (Double Wide) | OPNLND SPV,exact,Manufactured Home,true,Names a manufactured or mobile home
+Mobile Home Park | R H/S S/PV,exact,,true,"Park, subdivision or site"
+IND | I-L,exact,,true,No building type
+INDUSTRIAL WAREHOUSE | INDUSTRIAL WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+Commercial Residual,exact,,true,No building type
+HOMESITE | DOUBLE WIDE MOHO|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|WOODLAND|PASTURE | MISCELLANEOUS BUILDN,exact,Agricultural,true,Names farm use
+COMM | 15-344-Office Buildi,exact,Professional Technical Services,true,Names an office
+Other | Front Foot Industrial,exact,,true,No building type
+CROPLAND|WOODLAND|WASTELND | PACK HOUSE|TOBACCO BARN,exact,Agricultural,true,Names farm use
+P/P Manufactured Home | RANCH,exact,Manufactured Home,true,Names a manufactured or mobile home
+"COMM | CHURCH|COMMUNITY CENTER|STORAGE|MOBILE HOME SITE,HKU|STORAGE|UNFINISHED CARPORT",exact,,true,Several kinds: no single type
+AGRICULTURAL - MARKET ACRES WITH COMMERCIAL USE ON SITE,exact,,true,No building type
+PASTURE|HOMESITE | DOUBLE WIDE MOHO,exact,Manufactured Home,true,Names a manufactured or mobile home
+PASTURE|HOMESITE | DOUBLE WIDE MOHO|STORAGE|LEAN TO OR ATTACHED SHED,exact,Manufactured Home,true,Names a manufactured or mobile home
+DOUBLE WIDE MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|WOODLAND|WASTELND|PASTURE | RESIDENTIAL GREENHOUSE,exact,Agricultural,true,Names farm use
+PASTURE|WOODLAND|HOMESITE,exact,,true,Homesite: type not stated
+PASTURE|WOODLAND|WASTELND,exact,Agricultural,true,Names farm use
+PASTURE|WOODLAND|WASTELND|CROPLAND,exact,Agricultural,true,Names farm use
+ELECTRIC UTILITY | EC,exact,,true,No building type
+Industrial | Other Residential,exact,,true,No building type
+INDUSTRIAL | Outbuildings,exact,,true,Outbuildings
+PRESENT-USE/VAD,exact,,true,No building type
+PROP OWNER'S ASSOC,exact,,true,Common area or association
+"HOMESITE|CROPLAND|WOODLAND|WASTELND | MISCELLANEOUS BUILDN|MISCELLANEOUS BUILDN|MOBILE HOME SITE,HKU",exact,,true,Homesite: type not stated
+PROTECTED NAT. AREA | Not improved,exact,,true,Vacant
+Other + Vacant + Dwelling + Other | +  +  +,exact,,true,No building type
+CROPLAND|WOODLAND|WASTELND | OLD DWELLING|MISCELLANEOUS BUILDN,exact,,true,Homesite: type not stated
+"CROPLAND|HOMESITE | MOBILE HOME SITE,HKU|WOOD DECK|STORAGE|OPEN PORCH",exact,,true,Homesite: type not stated
+MFG HOM | 02-MANUFHM,exact,Manufactured Home,true,Names a manufactured or mobile home
+Commercial Vacant Land | WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+COMMERCIAL VACANT | Improved,exact,,true,No building type
+R120-RES,exact,,true,No building type
+EXEMPT IMPROVED | I-D,exact,,true,Tax status or owner
+CROPLAND|WOODLAND | OLD DWELLING,exact,,true,Homesite: type not stated
+High Rise Apartment | C PRM SITE,exact,Multi Family,true,Names a multi-family building
+FAST FOOD -  VACANT,exact,,true,Vacant
+R5 01-SFR-CONST(01-SFR),exact,Single Family,true,Names a single-family dwelling
+BASE RES NOT LIVABLE,exact,,true,No building type
+CML WTR FT,exact,,true,No building type
+INDUSTRIAL | MANUFACTURED HOME-DOUBLEWIDE + WAREHOUSE + WAREHOUSE + SERVICE GARAGE,exact,,true,Several kinds: no single type
+COMMERCIAL IMPROVED,exact,,true,No building type
+R750-RES,exact,,true,No building type
++ DOUBLEWIDE MANUFACTURED HOME + DOUBLEWIDE MANUFACTURED HOME + DOUBLEWIDE MANUFACTURED HOME + DOUBLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+Auxiliary Improvements | WDLAND NRD,exact,,true,Outbuildings
+FULLY EXEMPT,exact,,true,Tax status or owner
+RA 01-SFR-CONST(95-SFR/MOD),exact,,true,Modular: not a manufactured home
+Auxiliary Improvements | R UNDV SPV,exact,,true,Outbuildings
+MOBILE HOME | SINGLE FAMILY RES,exact,Single Family,true,Names a single-family dwelling
+REC/ GOLF COURSE,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+"CROPLAND|PASTURE|WOODLAND | POLE SHED|GRAIN BIN|GRAIN BIN|SHOP|MOBILE HOME SITE,HKU|SHOP|HORSE STABLE|BULK BARN|OPEN SHELTER|METAL BUILDING|OPEN PORCH",exact,Agricultural,true,Names farm use
+"RECREATION - EXEMPT USE, OWNED BY POA OR HOA",exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+RECREATIONAL VEHICLE PARKV PARK,exact,,true,"Park, subdivision or site"
+RECREATIONAL VEHICLE PARKV PARK | FLEX WAREHOUSE/OFFICE,exact,,true,"Park, subdivision or site"
+Auxiliary Improvements | I SEC SITE,exact,,true,Outbuildings
+CROPLAND | UNFINISHED CARPORT,exact,Agricultural,true,Names farm use
+COMMERCIAL IMPROVED + COMMERCIAL IMPROVED + COMMERCIAL IMPROVED | SHOPPING CENTER + SHOPPING CENTER + SHOPPING CENTER,exact,Retail,true,Names a retail use
+IND | I-H,exact,,true,No building type
+RES AUX BUILDING (NO HOUS,exact,,true,Outbuildings
+COMMERCIAL IMPROVED + COMMERCIAL IMPROVED + COMMERCIAL IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+COMMERCIAL IMPROVED + COMMERCIAL IMPROVED + COMMERCIAL IMPROVED | WAREHOUSE + WAREHOUSE + WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+RES | Commercial Highway,exact,,true,No building type
+AUXILIARY IMPROVEMENT | RC,exact,,true,Outbuildings
+RES | NONE,exact,,true,No building type
+MH ACREAGE | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+RES | OFFICE/INSTITUTIONAL,exact,,true,No building type
+RES | R-C,exact,,true,No building type
+COMMERCIAL IMPROVED + COMMERCIAL IMPROVED | +,exact,,true,No building type
+CONSER EAS,exact,,true,Woodland or water
+CROPLAND|PASTURE,exact,Agricultural,true,Names farm use
+RES/ 2-MH OR MH SITE,exact,Manufactured Home,true,Names a manufactured or mobile home
++ Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant + Vacant | +  +  +  +  +  +  +  +  +  +  +  +  +,exact,,true,Vacant
+RES/ MULTIPLE DWG'S,exact,,true,Several kinds: no single type
+MOBILE HOMES/TRAILER PKS,exact,,true,"Park, subdivision or site"
+COMMERCIAL IMPROVED + COMMERCIAL IMPROVED | OFFICE + OFFICE,exact,Professional Technical Services,true,Names an office
+COMMERCIAL IMPROVED + COMMERCIAL IMPROVED | RETAIL STORE + RETAIL STORE,exact,Retail,true,Names a retail use
+CROPLAND | UNFINISHED FRAME GARAGE,exact,Agricultural,true,Names farm use
+MH WATER | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL - RETAIL SHOPS,exact,Retail,true,Names a retail use
+FULLY EXEMPT + FULLY EXEMPT | Residential Single Family + Residential Single Family,exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL + RESIDENTIAL + RESIDENTIAL + RESIDENTIAL | Outbuildings + Outbuildings + Outbuildings + Outbuildings,exact,,true,Outbuildings
+OFFICE -  VACANT,exact,,true,Vacant
+Residential 1 Family | CONTEMPORARY,exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL 2 FAMILY | R1,exact,Multi Family,true,Names a multi-family building
+Residential and Agriculture | Residential and Agricultu,exact,,true,No building type
+EXEMPT IMPROVED + EXEMPT IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+CONDO CA,exact,,true,Parts disagree or not expanded
+RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED + RESIDENTIAL IMPROVED | LODGE + LODGE + LODGE,exact,,true,No building type
+EXEMPT IMPROVED,exact,,true,No building type
+LOT | DOUBLE WIDE MOHO,exact,Manufactured Home,true,Names a manufactured or mobile home
+Boat House | 4148,exact,,true,No building type
+"HOMESITE|CROPLAND | CONVENTIONAL|SHOP|MOBILE HOME SITE,HKU|UNFINISHED FRAME GARAGE",exact,,true,Homesite: type not stated
+02-MOBILE-HOME-CONST(02-MANUFHMD/W),exact,Manufactured Home,true,Names a manufactured or mobile home
+Boat House | 4160,exact,,true,No building type
+02-MOBILE-HOME-CONST(54-MANUFHM),exact,Manufactured Home,true,Names a manufactured or mobile home
+RESIDENTIAL VACANT | C2,exact,,true,Vacant
+MISC | MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+RESIDENTIAL VACANT | MHP,exact,,true,Vacant
+CONDO | 06-HIGHRSCND >4-FLRS,exact,Multi Family,true,Names a multi-family building
+C | WAREHSE,exact,Wholesale,true,Names a warehouse or storage building
+RESIDENTIAL VACANT | R2,exact,,true,Vacant
+"HOMESITE|WOODLAND|CROPLAND | RANCH|UNFINISHED FRAME GARAGE|MOBILE HOME SITE,HKU|MISCELLANEOUS BUILDN|POLE SHED",exact,,true,Homesite: type not stated
+RESIDENTIAL W/MOBILE HOME (REAL ESTATE),exact,Manufactured Home,true,Names a manufactured or mobile home
+RESIDENTIAL | +,exact,,true,No building type
+Residential | 2 Family Residential,exact,Multi Family,true,Names a multi-family building
+MISCELLANEOUS INDUSTRIAL,exact,,true,No building type
+Exempt Owned by County + Exempt Owned by County + Exempt Owned by County | RESIDENTIAL 1 FAMILY + RESIDENTIAL 1 FAMILY + RESIDENTIAL 1 FAMILY,exact,Single Family,true,Names a single-family dwelling
+RESIDENTIAL | Not improved,exact,,true,No building type
+RESTAURANT,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+RETAIL - SINGLE OCCUPANCY | CO,exact,Retail,true,Names a retail use
+MIXED RESIDENTIAL/COMMERCIAL | AG,exact,,true,No building type
+RIGHT OFWY,exact,,true,No building type
+HOMEOWNERS ASSOC,exact,,true,Common area or association
+RR 01-SFR-CONST(95-SFR/MOD),exact,,true,Modular: not a manufactured home
+RR 02-MOBILE-HOME-CONST(02-MANUFHMD/W),exact,Manufactured Home,true,Names a manufactured or mobile home
+RR 02-MOBILE-HOME-CONST(35-MANFHMS/W),exact,Manufactured Home,true,Names a manufactured or mobile home
+72 - PRIVATE SCHOOL / COLLEGE | Vacant,exact,,true,Vacant
+RURAL IMPROVED + RURAL IMPROVED + RURAL IMPROVED | MOBILE HOME (REAL) + MOBILE HOME (REAL) + MOBILE HOME (REAL),exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL | Com/Ind Building,exact,,true,No building type
+Exempt Governmental | Parks,exact,,true,Tax status or owner
+"CROPLAND|HOMESITE|WOODLAND | RANCH|MISCELLANEOUS BUILDN|STORAGE|LEAN TO OR ATTACHED SHED|LEAN TO OR ATTACHED SHED|MOBILE HOME SITE,HKU",exact,,true,Homesite: type not stated
+G | GRDN APT,exact,Multi Family,true,Names a multi-family building
+CROPLAND|HOMESITE | DOUBLE WIDE MOHO|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home
+Mixed Use Commercial,exact,,true,No building type
+Mixed Use Commercial | RETAIL GENERAL,exact,Retail,true,Names a retail use
+83 - PUBLIC SCHOOLS | Vacant,exact,,true,Vacant
+SEPTIC/WELL LOT,exact,,true,No building type
+SERVICE - CEMETERIES - EXEMPT,exact,,true,Tax status or owner
+SERVICE - GENERAL,exact,,true,No building type
+CROPLAND|WASTELND,exact,Agricultural,true,Names farm use
+Other + Dwelling + Dwelling + Other + Other + Other | +  +  +  +  +,exact,,true,No building type
+86 - COUNTY BUILDING | Vacant,exact,,true,Vacant
+Church/Religious | MISC STRUCTURES,exact,Church,true,Names a church or religious use
+1.12-Other Res,exact,,true,No building type
+AUTO SALES AND SERVICE -  VACANT,exact,,true,Vacant
+SFR WTR FR | MANUFACTURED HOME-DOUBLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+Mult-Sect Manufactured | MANUFACTURED/HOME DW,exact,Manufactured Home,true,Names a manufactured or mobile home
+COM | I-L,exact,,true,No building type
+LOT | STORAGE GARAGE,exact,,true,Outbuildings
+COM | R-10,exact,,true,No building type
+INDUSTRIAL | RESIDENTIAL,exact,,true,No building type
+Single Family Residential | OPNLND PAV,exact,Single Family,true,Names a single-family dwelling
+IND | 14-584-Mega Warehous,exact,Wholesale,true,Names a warehouse or storage building
+Single Family Resort | R H/S S/PV,exact,Single Family,true,Names a single-family dwelling
+Church/Religious | PARKING LOT,exact,Church,true,Names a church or religious use
+LAKE/POND,exact,,true,Woodland or water
+COM | R-20,exact,,true,No building type
+12 - CAR WASH | Vacant,exact,,true,Vacant
+SINGLE WIDE MH | DBL WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+AUTO SALES & SERVICE,exact,,true,Several kinds: no single type
+SINGLE WIDE MH | SINGLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLE WIDE MH | SINGLE WIDE MH,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLE WIDE MH | SINGLE WIDE MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|HOMESITE | DOUBLE WIDE MOHO|STORAGE|POLE SHED|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home
+Single-Sect Manufactured | MANUFACTURED,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLEWIDE MANUFACTURED HOME +,exact,Manufactured Home,true,Names a manufactured or mobile home
+SINGLEWIDE MANUFACTURED HOME + DOUBLEWIDE MANUFACTURED HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMERCIAL | SINGLE WIDE AS REAL PROPERTY,exact,Manufactured Home,true,Names a manufactured or mobile home
+Commercial | Building Site,exact,,true,No building type
+OFFICE | +  +,exact,Professional Technical Services,true,Names an office
+State Appraised | Utilities,exact,,true,Tax status or owner
+STRIP SHOPPING CENTER | CO,exact,Retail,true,Names a retail use
+Commercial + Commercial | +,exact,,true,No building type
+HOMESITE|CROPLAND|PASTURE|WOODLAND | LEAN TO OR ATTACHED SHED|HORSE STABLE|IMPLEMENT SHED|STORAGE|OPEN SHELTER|HORSE STABLE|POLE SHED,exact,,true,Homesite: type not stated
+Commercial | Other Residential,exact,,true,No building type
+TILLABLE,exact,Agricultural,true,Names farm use
+CONDOMINIUM COMMON AREA,exact,,true,Common area or association
+TOWN OF NAGS HEAD,exact,,true,Tax status or owner
+TOWNHOUSE | 042-DETACHEDTOWNHOME,exact,Single Family,true,Names a single-family dwelling
+HOMESITE | DOUBLE WIDE MOHO|MISCELLANEOUS BUILDN,exact,Manufactured Home,true,Names a manufactured or mobile home
+MULTI FAMILY + MULTI FAMILY + COMMERCIAL + COMMERCIAL | APARTMENT-HIRISE >=7 STORIES + PARKING GARAGE + RETAIL FREESTANDING + PARKING GARAGE,exact,,true,Several kinds: no single type
+COMMERCIAL IMPROVED | R-B,exact,,true,No building type
+U112-COMMUNI,exact,,true,No building type
+Industrial | Retail Auto,exact,Retail,true,Names a retail use
+COMM | 14-410-Automotive Ce,exact,,true,No building type
+>10 ACRES VACANT,exact,,true,Vacant
+Hotel/Motel High Rise>3 | C PRM SITE,exact,Hotel,true,Names a hotel or motel
+COM/ COMMERCIAL (UND,exact,,true,No building type
+22 - FAST FOOD RESTAURANT | Vacant,exact,,true,Vacant
+COM/ CONVERTED RESID,exact,,true,No building type
+COMMON AREA | Not improved,exact,,true,Common area or association
+VAC AG/ OTHER RURAL,exact,,true,Vacant
+NURSING HOME,exact,Nursing Home,true,Names a nursing home
+Exempt Governmental (Federal),exact,,true,Tax status or owner
+CLASS: STATE ASSESSED | 0,exact,,true,Tax status or owner
+C457-STORAGE,exact,,true,No building type
+Cell Tower Site,exact,,true,No building type
+"CHURCHES, PUBLIC WORSHIP | RELIGIOUS",exact,Church,true,Names a church or religious use
+CROPLAND|WOODLAND | SMOKE HOUSE|TOBACCO BARN,exact,Agricultural,true,Names farm use
+"SCHOOL,COLLEGE, PRIVATE",exact,,true,Several kinds: no single type
+Exempt Governmental (Community College or UNC System),exact,,true,Tax status or owner
+VACANT - WATER FRONT LOTS,exact,,true,Vacant
+F110-RURAL | RS-MANUF-SINGLEWIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+A-Agricultural | Mobile Home,exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|WOODLAND | SHED|STORAGE GARAGE|UNFINISHED CARPORT,exact,Agricultural,true,Names farm use
+CROPLAND|HOMESITE | DOUBLE WIDE MOHO|UNFINISHED CARPORT|FINISHED FRAME GARAGE|UNFINISHED CARPORT|STORAGE|STORAGE|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home
+3.04-Medical-HCFac,exact,,true,No building type
+VACANT LAND (PROP OWNERS ASSOCIATION),exact,,true,Common area or association
+VACANT LAND (RELIGIOUS),exact,,true,Vacant
+Dwelling + Dwelling + Dwelling | +  +,exact,,true,No building type
+VACANT LAND 0-9 ACRES | CONVENTIONAL,exact,,true,Vacant
+VACANT LAND 0-9 ACRES | MODULAR,exact,,true,Vacant
+Commercial | 763,exact,,true,No building type
+APARTMENT-GARDEN (1-3 STORIES) | CO,exact,Multi Family,true,Names a multi-family building
+F108-RURAL | R1-SINGLE-FAMILY-RES,exact,Single Family,true,Names a single-family dwelling
+FLUM/SWIM FLOODWAY (NO BUILD ZONE),exact,,true,No building type
+E117-EXEMPT,exact,,true,Tax status or owner
+MULTI-FAMILY5> | 12-352-Multiple Res,exact,Multi Family,true,Names a multi-family building
+DOUBLE WIDE MH | DBL WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+"HOMESITE | SCREEN PORCH|MOBILE HOME SITE,HKU|SHED|LEAN TO OR ATTACHED SHED",exact,,true,Homesite: type not stated
+VACANT RESIDENTIAL + VACANT RESIDENTIAL + VACANT RESIDENTIAL | OFFICE + OFFICE + OFFICE,exact,Professional Technical Services,true,Names an office
+Vacant Residential | NO BUILDING,exact,,true,Vacant
+Dwelling + Dwelling + Vacant + Dwelling | +  +  +,exact,,true,No building type
+CLASS: COMMERCIAL - IMP | 40,exact,,true,No building type
+"Homesite Primary,Openland,Woodland,Homesite Primary,Openland,Woodland",exact,,true,Homesite: type not stated
+"VACANT | 14-494-Industrials,",exact,,true,Vacant
+VACANT | 15-344-Office Buildi,exact,Professional Technical Services,true,Names an office
+Mobile Home Park | OPNLND SPV,exact,,true,"Park, subdivision or site"
+Exempt (School),exact,Average School,true,Names a school
+COMMERCIAL | 1-1.0 Story,exact,,true,No building type
+HOMESITE | CONVENTIONAL,exact,,true,No building type
+Vacant | R UNDV SPV,exact,,true,Vacant
+DOUBLE WIDE MH | DOUBLEWIDE-REAL,exact,Manufactured Home,true,Names a manufactured or mobile home
+Vacant | Wooded,exact,,true,Vacant
+VACRES/LT-SMLTR/REAR,exact,,true,Vacant
+HOMESITE|WOODLAND | DOUBLE WIDE MOHO|METAL BUILDING,exact,Manufactured Home,true,Names a manufactured or mobile home
+warehouse condo,exact,Wholesale,true,Names a warehouse or storage building
+WAREHOUSE STORAGE | +,exact,Wholesale,true,Names a warehouse or storage building
+WAREHOUSE | CO,exact,Wholesale,true,Names a warehouse or storage building
+Manufactured Home,exact,Manufactured Home,true,Names a manufactured or mobile home
+WAREHOUSE | WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+WATER FRONT IMPROVED + WATER FRONT IMPROVED | SINGLE FAMILY DWELLING + SINGLE FAMILY DWELLING,exact,Single Family,true,Names a single-family dwelling
+commercial/service,exact,,true,No building type
+WATER FRONT VACANT | 01,exact,,true,Vacant
+WATER STORAGE | Not improved,exact,,true,No building type
+HOMESITE | DOUBLE WIDE MOHO|STORAGE|UNFINISHED CARPORT,exact,Manufactured Home,true,Names a manufactured or mobile home
+Exempt Religious | Religious Activities (Churches),exact,Church,true,Names a church or religious use
+AG/ MOBILE HOME,exact,Manufactured Home,true,Names a manufactured or mobile home
+LEASED | 12-352-Multiple Res,exact,Multi Family,true,Names a multi-family building
+WILD/PARKS/STATE PRO,exact,,true,No building type
+WOODLAND | MISCELLANEOUS BUILDN,exact,,true,Woodland or water
+WOODLAND | STORAGE,exact,,true,Woodland or water
+CROPLAND|WOODLAND | PACK HOUSE,exact,Agricultural,true,Names farm use
+WOODLAND|CROPLAND | TOBACCO BARN,exact,Agricultural,true,Names farm use
+EDUCATION RELIGIOUS | EX,exact,,true,Several kinds: no single type
+COM/ PARKING LOTS-SU,exact,Garage,true,Names parking
+WOODLAND|HOMESITE | DOUBLE WIDE MOHO|METAL BUILDING,exact,Manufactured Home,true,Names a manufactured or mobile home
+WOODLAND|HOMESITE | DOUBLE WIDE MOHO|METAL BUILDING|LEAN TO OR ATTACHED SHED,exact,Manufactured Home,true,Names a manufactured or mobile home
+"HOMESITE | DOUBLE WIDE MOHO|MOBILE HOME SITE,HKU + DOUBLE WIDE MOHO|MOBILE HOME SITE,HKU",exact,Manufactured Home,true,Names a manufactured or mobile home
+Manufactured Home (Double Wide) | C PRM SITE,exact,Manufactured Home,true,Names a manufactured or mobile home
+COMMON AREA 277.8,exact,,true,Common area or association
+"Clubs,Ldgs | COM UNDEV",exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+Dwelling + Vacant + Vacant + Vacant | +  +  +,exact,,true,No building type
+CROPLAND|WASTELND|WOODLAND | TOBACCO BARN,exact,Agricultural,true,Names farm use
+GOV OWNED | 12-352-Multiple Res,exact,Multi Family,true,Names a multi-family building
+HOMESITE|CROPLAND | DOUBLE WIDE MOHO|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home
+AGRICULTURAL - COMMERCIAL LIVESTOCK,exact,Agricultural,true,Names farm use
+C121-AUTOMOT,exact,,true,No building type
+Homeowners Association | Street R.O.W.,exact,,true,Common area or association
+GOV OWNED | 14-406-Storage Wareh,exact,Wholesale,true,Names a warehouse or storage building
+"Commercial Residual,Billboard",exact,,true,No building type
+AGRICULTURAL-VACANT | AG,exact,,true,Vacant
+AGRICULTURAL-VACANT | R1,exact,,true,Vacant
+CML ICM | FOOD PROCESSING PLANT,exact,Food/Drug/Chemical,true,Names food processing
+CROPLAND|WOODLAND|WASTELND|PASTURE | SHOP|SWINE FINISHING HOUS,exact,Agricultural,true,Names farm use
+H100-HOTEL/M,exact,Hotel,true,Names a hotel or motel
+GENERAL FARM - PRESENT US | CONTEMPORARY,exact,,true,No building type
+Commercial | RS H/S PAV,exact,,true,No building type
+CML OC FNT | OFFICE,exact,Professional Technical Services,true,Names an office
+AIRPORT | 01-SFR,exact,Single Family,true,Names a single-family dwelling
+CROPLAND|WOODLAND|WASTELND|PASTURE | SWINE BREEDING & GES|OFFICE|PUMP HOUSE|PUMP HOUSE|SWINE FARROWING HOUS|SWINE FARROWING HOUS|IMPLEMENT SHED|METAL BUILDING,exact,Agricultural,true,Names farm use
+DWELLING SINGLE WIDE,exact,Manufactured Home,true,Names a manufactured or mobile home
+AIRPORT | 15-327-Governmental,exact,Government Services,true,Names a government office or building
+C182-MISCELL,exact,,true,No building type
+HOMESITE|CROPLAND|WOODLAND|WASTELND|PASTURE,exact,,true,Homesite: type not stated
+"HOMESITE | WOOD DECK|MOBILE HOME SITE,HKU",exact,,true,Homesite: type not stated
+HOMESITE|PASTURE|WOODLAND | DOUBLE WIDE MOHO|METAL BUILDING,exact,Manufactured Home,true,Names a manufactured or mobile home
+CML WTR FT | WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+GOV OWNED | 15-344-Office Buildi,exact,,true,Tax status or owner
+FULLY EXEMPT | Com/Ind Building,exact,,true,No building type
+Dwelling | 4009,exact,,true,No building type
+Dwelling | 4014,exact,,true,No building type
+CMNTY SVC/ CHURCH SC,exact,,true,No building type
+CMNTY SVC/ COLLEGE,exact,College/University,true,Names a college
+Dwelling | 4028,exact,,true,No building type
+HOMESITE | DOUBLE WIDE MOHO|STORAGE|STORAGE|UNFINISHED CARPORT|WOOD DECK,exact,Manufactured Home,true,Names a manufactured or mobile home
+"HOMESITE|CROPLAND | CONVENTIONAL|UNFINISHED FRAME GARAGE|STORAGE|MOBILE HOME SITE,HKU|UNFINISHED CARPORT",exact,,true,Homesite: type not stated
+AMUSEMENT PARK | CO,exact,Entertainment/Recreation,true,"Names a recreation, club or eating use"
+CROPLAND|WOODLAND|HOMESITE|WASTELND | STORAGE,exact,,true,Homesite: type not stated
+APART,exact,Multi Family,true,Names a multi-family building
+COMMERCIAL | SINGLE FAMILY,exact,Single Family,true,Names a single-family dwelling
+CONSERVED AREA/PARK | Improved,exact,,true,No building type
+Exempt-Homeowners Association,exact,,true,Common area or association
+Dwelling | 4052,exact,,true,No building type
+Dwelling | 4053,exact,,true,No building type
+CROPLAND|WOODLAND | BULK BARN|TOBACCO BARN|CHICKEN COOP|POLE SHED,exact,Agricultural,true,Names farm use
+CROPLAND|HOMESITE | RANCH|METAL BUILDING|CANOPY,exact,,true,Homesite: type not stated
+GOV OWNED | 18-377-College (Enti,exact,College/University,true,Names a college
+Conv Store/Gas Station | CONVENIENCE/RESTAURANT,exact,,true,Several kinds: no single type
+CMNTY SVC/ SCHOOL,exact,Average School,true,Names a school
+C358-SHOP/RE,exact,,true,No building type
+CROPLAND|WOODLAND|HOMESITE|WASTELND|PASTURE,exact,,true,Homesite: type not stated
+CMNTY SVC/ W/ LEASEH + RES/ LSHLD IMPROV,exact,,true,No building type
+CMNTY SVC/ WELFARE,exact,,true,No building type
+Dwelling | 4084,exact,,true,No building type
+CMNTY SVC/CEMTERY-TA,exact,,true,No building type
+GOV OWNED | 408-Service Station,exact,Personal & Repair Services,true,Names a service station or car wash
+Dwelling | 4106,exact,,true,No building type
+Dwelling | 4110,exact,,true,No building type
+Dwelling | 4125,exact,,true,No building type
+CONVENIENCE STORE,exact,Retail,true,Names a retail use
+C408-SPORT/H,exact,,true,No building type
+Dwelling | 4126,exact,,true,No building type
+APARTMENT HOUSE,exact,Multi Family,true,Names a multi-family building
+"FUNERAL (MORTUARY, CEMETERY, CREMATORIUM, MAUS)",exact,,true,No building type
+EXCLUSIONS (ALL OTHERS) | EC,exact,,true,Tax status or owner
+EXCLUSIONS (ALL OTHERS) | EX,exact,,true,Tax status or owner
+COMM | GENERAL|OPEN PORCH,exact,,true,No building type
+EXCLUSIONS (COMMONE AREAS) | AG,exact,,true,Common area or association
+Commercial | Storm Water Ponds,exact,,true,No building type
+Dwelling | 4152,exact,,true,No building type
+Apartment | Mixed Use,exact,,true,Several kinds: no single type
+CONVENIENCE STORE | CO,exact,Retail,true,Names a retail use
+CROPLAND|WOODLAND|WASTELND|PASTURE | TOBACCO BARN|TOBACCO BARN|TURKEY FINISHING HOU|TURKEY FINISHING HOU|TURKEY FINISHING HOU,exact,Agricultural,true,Names farm use
+CROPLAND|WOODLAND | IMPLEMENT SHED,exact,Agricultural,true,Names farm use
+CAMP,exact,,true,No building type
+APARTMENTS | C-65,exact,Multi Family,true,Names a multi-family building
+APARTMENTS | Improved,exact,Multi Family,true,Names a multi-family building
+CROPLAND|WOODLAND | IMPLEMENT SHED|METAL BUILDING,exact,Agricultural,true,Names farm use
+"Homesite Primary | ,",exact,,true,Homesite: type not stated
+CROPLAND|WOODLAND | METAL BUILDING,exact,Agricultural,true,Names farm use
+GOVERNMENT IMPROVED + GOVERNMENT IMPROVED + GOVERNMENT IMPROVED | OFFICE + OFFICE + OFFICE,exact,Government Services,true,Names a government office or building
+"HOMESITE|PASTURE|WOODLAND | MISCELLANEOUS BUILDN|TOBACCO BARN|SCREEN PORCH|MISCELLANEOUS BUILDN|STORAGE|WOOD DECK|MOBILE HOME SITE,HKU",exact,,true,Homesite: type not stated
+CROPLAND|WOODLAND | METAL BUILDING|OPEN SHELTER,exact,Agricultural,true,Names farm use
+CROPLAND|WOODLAND | MISCELLANEOUS BUILDN,exact,Agricultural,true,Names farm use
+F100-RURAL + F100-RURAL + F100-RURAL | +  +,exact,,true,No building type
+F100-RURAL + F100-RURAL | +,exact,,true,No building type
+CROPLAND|WOODLAND|PASTURE | LEAN TO OR ATTACHED SHED|TOBACCO BARN|MISCELLANEOUS BUILDN,exact,Agricultural,true,Names farm use
+COMMERCIAL UNDER CONSTRUCTION | CO,exact,,true,Vacant
+"HOMESITE | DOUBLE WIDE MOHO|MOBILE HOME SITE,HKU|WOOD DECK|METAL BUILDING",exact,Manufactured Home,true,Names a manufactured or mobile home
+CROPLAND|WOODLAND | MISCELLANEOUS BUILDN|TOBACCO BARN,exact,Agricultural,true,Names farm use
+Dwelling | 5143,exact,,true,No building type
+HOMESITE|WOODLAND | STORAGE,exact,,true,Homesite: type not stated
+HOMESITE|CROPLAND|WOODLAND | DOUBLE WIDE MOHO|STORAGE|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home
+HOMESITE|WOODLAND | BARN|TOBACCO BARN|TOBACCO BARN,exact,,true,Homesite: type not stated
+Commercial Vacant Land + Commercial Vacant Land | +,exact,,true,Vacant
+Commercial Vacant Land | RETAIL MULTI OCCUP,exact,Retail,true,Names a retail use
+COMMERCIAL VACANT | C2,exact,,true,Vacant
+"Homesite Primary | ,,Duplex,,,,,,,,,,,,,,,,,,",exact,,true,Parts disagree or not expanded
+Dwelling | 5446,exact,,true,No building type
+Commercial Warehouses + Commercial Warehouses | PREFAB WAREHOUSE + PREFAB WAREHOUSE,exact,Wholesale,true,Names a warehouse or storage building
+GOVERNMENT OWNED | Improved,exact,,true,Tax status or owner
+CROPLAND|WOODLAND|WOODLAND,exact,Agricultural,true,Names farm use
+CROPLAND|WOODLAND | OLD DWELLING|TOBACCO BARN|PACK HOUSE,exact,,true,Homesite: type not stated
+Commercial | Warehousing/Self Storage,exact,Wholesale,true,Names a warehouse or storage building
+LEASED | 13-419-Convenience M,exact,Retail,true,Names a retail use
+LEASED | 18-426-Day Care Cent,exact,,true,No building type
+INDUSTRIAL | FEDERAL OFFICE,exact,Government Services,true,Names a government office or building
+INDUSTRIAL | COMMERCIAL SERVICE SHOP,exact,,true,No building type
+LOT | BARN,exact,,true,Outbuildings
+LOT | BARN|POLE SHED,exact,,true,Outbuildings
+LOT | CAR WASH|UNFINISHED CARPORT|STORAGE|PAVING CONCRETE|METAL BUILDING|FINISHED CARPORT,exact,Personal & Repair Services,true,Names a service station or car wash
+LOT | CONVENTIONAL,exact,,true,No building type
+LOT | DOUBLE WIDE MOHO|STORAGE,exact,Manufactured Home,true,Names a manufactured or mobile home

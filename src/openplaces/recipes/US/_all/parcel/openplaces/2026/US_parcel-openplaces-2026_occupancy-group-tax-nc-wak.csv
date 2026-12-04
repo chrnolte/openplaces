@@ -1,0 +1,37 @@
+# Wake County, NC land class codes (tax_class_label, a single letter
+# where no use description reached the spine) -> occupancy group
+# (occupancy_group_tax).
+# Written from the county's own code list, "Code Descriptions" (Land
+# Class), https://s3.us-west-1.amazonaws.com/wakegov.com.if-us-west-1/
+# s3fs-public/documents/2020-10/CodeDescriptions.pdf, read 2026-12-04.
+# Read by translate_descriptions in the US-NC-WAK patch of
+# US_parcel-openplaces-2026, after the state table, for cells the state
+# table left empty. The same letters mean other things in other NC
+# counties, so these rows never go in the state table.
+# Readings follow the state table: a class naming a dwelling type or
+# farm use names a group; vacant, exempt, owner, utility, acreage and
+# unexpanded classes name none (empty group, a stop row). Golf course
+# takes Entertainment/Recreation, as the state table's golf rows do.
+# Vocabulary: NSI occupancy groups.
+pattern,match_type,occupancy_group_tax,reviewed,reading
+M,exact,Manufactured Home,true,MFG HOME: manufactured home
+F,exact,Agricultural,true,AGRI-FARM: farm use
+Z,exact,Agricultural,true,HOR-FARM: horticultural farm use
+G,exact,Multi Family,true,APARTMENT
+N,exact,Multi Family,true,CONDO: condominium
+U,exact,Entertainment/Recreation,true,GOLF COURSE
+V,exact,,true,VACANT
+E,exact,,true,EXEMPT: a tax status
+A,exact,,true,AC-W/IMP: acreage with improvements
+I,exact,,true,HOA: an owner
+W,exact,,true,WATER/SEWER: a utility
+Y,exact,,true,FOR-FARM: forest use
+C,exact,,true,COMMERCIAL: no building type
+P,exact,,true,PART EXEMPT: a tax status
+S,exact,,true,ST ASSESS: state assessed
+B,exact,,true,AC> 10-HS: acreage with homesite
+H,exact,,true,HISTORIC: no building type
+K,exact,,true,RET HOME: retirement home
+D,exact,,true,INDUSTRIAL: no building type
+O,exact,,true,MA+CONDO: abbreviation not expanded
+T,exact,,true,MOBILE HOME PK: a park
