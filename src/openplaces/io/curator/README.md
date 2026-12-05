@@ -62,7 +62,20 @@ label was read and names no class is told apart from one whose label
 no row reads (empty `_source`). The NC table matches whole labels in
 every county, so it holds text only; a county's codes go in a county
 table that its own patch runs after the state's, and only where the
-county publishes what its codes mean. The steps that build a column of their
+county publishes what its codes mean.
+A building no evidence classes keeps an empty `occupancy_type` (ruling
+M44, 2026-12-04), and `record_classless_reasons` writes why into its
+`occupancy_type_source`, read from the lot: `label not read` (a label
+no table row read, or whose statistic found no group in a state
+without a table), `label names no class` (the lot's group carries the
+stop row's marker) or `no label`. The phrases are
+`core.provenance.EMPTY_CLASS_PHRASES`, which the delivery's source
+counts skip. `report_classless_buildings` counts them on every unit,
+prints one line and writes `classless-buildings.csv` to the unit's
+building cache, as `report_lot_value_sharing` does; it flags a unit
+(`fails`) where `label not read` is above 1% of its buildings
+(`classless.MAX_LABEL_NOT_READ_SHARE`) and, like that check, never
+stops the run. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
 `derive_group_rank`, `flag_unconfirmed_height`,
@@ -689,4 +702,8 @@ new verb, and a verb already here is reused for the same effect.
 - **cast**: change a column's type, never its values.
 - **drop**: remove whole columns by a stated rule
   (`drop_personal_columns`, `drop_unregistered_columns`).
+- **record**: write only a cell's `_source` label, never its value
+  (`record_classless_reasons`).
+- **report**: count and write a unit's report, changing no column
+  (`report_lot_value_sharing`, `report_classless_buildings`).
 

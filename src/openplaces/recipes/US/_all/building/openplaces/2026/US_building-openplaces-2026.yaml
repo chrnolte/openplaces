@@ -267,6 +267,10 @@ pipeline:
       # fill of decide_stories below.
       n_stories: n_stories_parcel
       living_area_sqft: living_area_sqft_parcel
+      # The label of the lot's group, absent where no row wrote one: a
+      # stop row's "names no class" tells record_classless_reasons
+      # below that the lot's tax class label was read.
+      occupancy_group_tax_source: occupancy_group_tax_source
 
   # Apportion curated parcel values to footprints:
   # - improvement_value is split by overlap-area share, or by floor area
@@ -1979,6 +1983,22 @@ pipeline:
     min_value_per_sqft: 3500
     max_value_per_floor_sqft: 3000
 
+  # A building no evidence classes keeps an empty class, and its
+  # occupancy_type_source says why: "label not read", "label names no
+  # class" or "no label" (ruling M44, 2026-12-04,
+  # plans/buildings-without-a-class.md). After every step that writes
+  # occupancy_type.
+  - step: record_classless_reasons
+    column: occupancy_type
+    label_column: tax_class_label_parcel
+    label_source_column: occupancy_group_tax_source
+
+  # Standing check, every unit on every run: buildings without a class
+  # by reason, to the log and the cache; flags the unit where unread
+  # labels pass 1% of its buildings. No value changes.
+  - step: report_classless_buildings
+    column: occupancy_type
+
   # Standing check, every unit on every run: lots whose roll value sits
   # on a minority of their large buildings, and buildings left without
   # a roll value beside a valued one (which a fill counts twice). Counts
@@ -2080,6 +2100,7 @@ pipeline:
       - occupancy_class_tax_class_keywords
       - occupancy_class_style_keywords
       - occupancy_group_tax
+      - occupancy_group_tax_source
       - land_use_class_source_parcel
       # Evidence-only: postal_city fed into `address`/`city` at harmonize
       # time (impute_postal_city); not needed once it has.

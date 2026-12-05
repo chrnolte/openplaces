@@ -16,8 +16,11 @@
 # assesses manufacturing property (s. 70.995).
 # A parcel lists every class it holds, comma-separated ("1,4", "4,5M,7").
 # Patterns match one class within that list; the first row wins.
-# Classes 1, 2, 5, 6 and 7 name no building type and have no row: a
-# parcel holding none of 3, 4 and 5m keeps occupancy_group_tax empty.
+# Classes 1, 2, 5, 6 and 7 name no building type: a stop row, after the
+# rows above, so a parcel holding none of 3, 4 and 5m keeps
+# occupancy_group_tax empty and its source says the class was read
+# ("names no class").
 pattern,match_type,occupancy_group_tax,reviewed,definition
 "(^|,)\s*3\s*(,|$)",regex,Light Industrial,true,Manufacturing
 "(^|,)\s*(4|5m)\s*(,|$)",regex,Agricultural,true,Agricultural land or agricultural forest
+"(^|,)\s*(1|2|5|6|7)\s*(,|$)",regex,,true,"Residential, commercial, undeveloped, productive forest or other: no building type"

@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from openplaces.core.provenance import STOP_ROW_PHRASE
 from openplaces.io.curator import CurateState, _register
 from openplaces.io.curator.indicators import as_matchable_text
 
@@ -34,7 +35,7 @@ OVERRIDE_TOKEN = 'override'
 #: Written in place of a table kind where a reviewed stop row read the
 #: value and the output stays empty: the value was read and names no
 #: class. An empty output with no sidecar was not read by any row.
-STOP_TOKEN = 'names no class'
+STOP_TOKEN = STOP_ROW_PHRASE
 
 _TRUE = frozenset({'true', '1', 'yes'})
 
