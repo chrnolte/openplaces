@@ -344,9 +344,7 @@ share:
     - single_family_sales_disclosure_share
     # The property, as the current layer describes it: the assessor's
     # class in its own words, as a crosswalk translated its code, and
-    # the code (ruling M38, 2026-11-30). For one release the bundle
-    # also carries these under their former names
-    # (io.delivery.DEPRECATED_BUNDLE_COLUMNS).
+    # the code (ruling M38, 2026-11-30).
     - tax_class_description
     - tax_class_group
     - tax_class_code

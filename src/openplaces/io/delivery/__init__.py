@@ -43,10 +43,6 @@ from openplaces.io import (
     to_parquet,
 )
 from openplaces.io.delivery import versions
-from openplaces.io.delivery.deprecated import (
-    add_deprecated_columns,
-    add_deprecated_evidence_columns,
-)
 from openplaces.io.delivery.freshness import StaleOutputError as StaleOutputError
 from openplaces.io.delivery.freshness import refuse_stale
 from openplaces.io.delivery.redaction import (
@@ -2036,10 +2032,6 @@ def export_delivery(
         imputation = {**imputation, 'credit': impute.get('credit')}
         canonical_columns = _with_adjusted_columns(canonical_columns)
 
-    # Renamed columns ship under their former names too, for one
-    # release, copied after withholding (io.delivery.deprecated).
-    pooled, former = add_deprecated_columns(pooled, canonical_columns)
-    canonical_columns = [*canonical_columns, *former]
     source_columns = _source_columns(canonical_columns, pooled.columns)
     # Sources trail the values they explain, so the table opens on
     # the attributes and the provenance block stays out of the way.
@@ -2133,9 +2125,6 @@ def export_delivery(
     _refuse_restricted_cells(evidence, restricted, unit_column, **redaction)
     reach_second = _share_alike_reach(evidence, sources['share_alike'], unit_column)
     evidence = evidence.drop(columns=unit_column)
-    # Former names of renamed evidence columns, for one release, copied
-    # after withholding (io.delivery.deprecated).
-    evidence = add_deprecated_evidence_columns(evidence)
     # Counties disagree about a column's type more often than a single
     # county's file does, and pooling is where that surfaces: Florida's
     # `tax_neighborhood_code` is a string in some counties and a number
