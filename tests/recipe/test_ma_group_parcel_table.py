@@ -105,3 +105,15 @@ def test_nc_text_labels_name_a_group_or_stop():
     for label in ('VACANT RESIDENTIAL', 'Auxiliary Improvements', 'HOMESITE'):
         rule = first_match(label, table)
         assert rule is not None and rule.target is None
+
+
+def test_wi_classes_name_a_group_or_stop():
+    table = _table('occupancy-group-tax-wi')
+    assert _group(table, '3') == 'Light Industrial'
+    assert _group(table, '1,4') == 'Agricultural'
+    assert _group(table, '4,5M,7') == 'Agricultural'
+    # Classes that name no building type are read by a stop row, so
+    # an empty group says the class was read.
+    for value in ('1', '2', '5', '6', '7', '1,7'):
+        rule = first_match(value, table)
+        assert rule is not None and rule.target is None

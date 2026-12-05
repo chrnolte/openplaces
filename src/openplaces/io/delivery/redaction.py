@@ -88,7 +88,11 @@ source" and exonerated an estimate inside a restricted county.
 import pandas as pd
 
 from openplaces.core.attribute_registry import former_column_name, load_registry
-from openplaces.core.provenance import describe_imputation_methods, label_parts
+from openplaces.core.provenance import (
+    EMPTY_CLASS_PHRASES,
+    describe_imputation_methods,
+    label_parts,
+)
 from openplaces.core.schema import ENTITY_TYPES, admin_scope_covers
 from openplaces.geo.address import POSTAL_CITY_BACKENDS
 
@@ -123,7 +127,8 @@ _ENTITY_NAMES = frozenset(str(entity_type) for entity_type in ENTITY_TYPES)
 # `translate_descriptions` read (io.curator.translation, which sits
 # above this module and so cannot be imported here). The imputation
 # methods (`area_rate`, `place_lookup`) are listed so that intent is
-# explicit; none is a source id, which a test checks.
+# explicit; none is a source id, which a test checks. The phrases an
+# empty class's sidecar holds (`label not read`) say why it is empty.
 _UNSPECIFIC = (
     _ENTITY_NAMES
     | {
@@ -136,6 +141,7 @@ _UNSPECIFIC = (
         'override',
     }
     | frozenset(describe_imputation_methods())
+    | EMPTY_CLASS_PHRASES
 )
 
 

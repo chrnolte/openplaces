@@ -75,6 +75,19 @@ _VIA = 'via '
 # io/harmonizer/links/roll_values.py). Not a source and not a value:
 # readers that look for a source in a token find none here.
 NOT_ON_ROLL = 'not_on_roll'
+# Phrases a `_source` sidecar holds beside a class left empty, saying
+# why no class was written. A reviewed stop row of a translation table
+# writes the first on the cell it read (io.curator.translation); a
+# building whose class stays empty carries one of the other three
+# (io.curator.classless). Not sources: readers that look for a source
+# in a token find none here.
+STOP_ROW_PHRASE = 'names no class'
+LABEL_NOT_READ = 'label not read'
+LABEL_NAMES_NO_CLASS = 'label names no class'
+NO_LABEL = 'no label'
+EMPTY_CLASS_PHRASES = frozenset(
+    {STOP_ROW_PHRASE, LABEL_NOT_READ, LABEL_NAMES_NO_CLASS, NO_LABEL}
+)
 # A connector (a spoke package writing evidence back into the hub) names
 # itself and its model in one route token, joined by this separator:
 # `openplaces-valuation:et_v2`. It is a source in a label's bracket
