@@ -173,6 +173,42 @@ def test_a_stop_row_silences_its_column_but_not_the_next(tables):
     assert pd.isna(out['foundation_type'].iloc[2])
 
 
+def test_a_stop_row_marks_an_empty_cell_as_read(tables):
+    # Row 0: a shared stop row; row 1: an override stop row; row 2: a
+    # word no row reads; row 3: an unreviewed first match.
+    out = _run(
+        pd.DataFrame(
+            {
+                'foundation_description': ['NO BASEMENT', 'XX', 'Dirt', 'PIER'],
+                'source': ['srcc', 'srca', 'srcc', 'srcc'],
+            }
+        )
+    )
+    assert out['foundation_type'].isna().all()
+    side = out['foundation_type_source']
+    assert side.iloc[0] == f'srcc+{translation.STOP_TOKEN}'
+    assert side.iloc[1] == f'srca+{translation.STOP_TOKEN}'
+    assert side.iloc[2:].isna().all()
+
+
+def test_a_stop_row_does_not_mark_a_cell_another_column_fills(tables):
+    out = _run(
+        pd.DataFrame(
+            {
+                'foundation_description': ['NO BASEMENT', 'NO BASEMENT'],
+                'basement_note': ['SLAB', None],
+                'foundation_type': [None, 'B'],
+                'source': ['srcc', 'srcc'],
+            }
+        ),
+        columns=['foundation_description', 'basement_note'],
+    )
+    assert out['foundation_type'].tolist() == ['S', 'B']
+    assert out['foundation_type_source'].iloc[0] == 'srcc+keywords'
+    # A value already there is kept with its own sidecar, unmarked.
+    assert pd.isna(out['foundation_type_source'].iloc[1])
+
+
 def test_merged_rows_try_each_source_in_label_order(tables):
     out = _run(
         pd.DataFrame(
