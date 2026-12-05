@@ -1486,7 +1486,10 @@ def describe_recipe(recipe, admin_id=None, layer=None, partition_id=None):
                 'stage': None if entry is None else entry['stage'],
             }
         )
-    described = pd.DataFrame(rows).set_index('column').astype(object)
+    # A file saved empty with its reason can hold no column at all.
+    fields = ['column', 'arrow_type', 'attribute', 'data_type', 'unit']
+    fields += ['aggregation', 'stage']
+    described = pd.DataFrame(rows, columns=fields).set_index('column').astype(object)
     described = described.where(described.notna(), None)
     described.attrs.update(
         recipe_id=get_recipe_id(recipe),
