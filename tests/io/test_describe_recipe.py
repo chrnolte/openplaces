@@ -48,6 +48,15 @@ def test_columns_join_to_the_registry_without_reading_rows(output_file):
     assert described.attrs['admin_id'] == 'US-NC-WAK'
 
 
+def test_a_file_with_no_column_describes_as_empty(output_file):
+    # An empty layer saved with its reason can hold no column at all
+    # (Huntingdon PA's property spine on 2026-12-04).
+    pd.DataFrame().to_parquet(output_file, index=False)
+    described = readers.describe_recipe('US-NC_parcel-test-2026', 'US-NC-WAK')
+    assert described.empty
+    assert 'aggregation' in described.columns
+
+
 def test_a_missing_file_is_an_error(output_file):
     output_file.unlink()
     with pytest.raises(FileNotFoundError):
