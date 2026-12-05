@@ -33,36 +33,12 @@ compact delivery. Each canonical column's `{col}_source` sidecar is appended
 automatically and written into *both* the canonical and the evidence file, so
 either reads on its own.
 
-**A renamed shipped column ships under its former name too, for one
-release, and that name is deprecated.** Ruling M38 (2026-11-30) renamed
-the assessor's class columns. Where a bundle's canonical columns hold
-the new ones, `export_delivery` adds the former columns after
-withholding (`deprecated.DEPRECATED_BUNDLE_COLUMNS`), each holding its
-new parts coalesced per row, with a `_source` sidecar the same way:
-
-| Deprecated bundle column | Read from (first with a value) |
-|---|---|
-| `use_group` | `tax_class_description`, then `tax_class_group` |
-| `use_group_code` | `tax_class_code` |
-| `use_subgroup` | `tax_subclass_description`, then `tax_subclass_group` |
-
-The evidence file does the same for the renamed columns it shipped
-(the CHEER footprint bundles, 2026-10-16 to 2026-11-04): each former
-column is a copy of its new one, placed beside it, added after
-withholding (`deprecated.DEPRECATED_EVIDENCE_COLUMNS`):
-
-| Deprecated evidence column | Copy of |
-|---|---|
-| `use_group_combined_parcel` | `tax_class_label_parcel` |
-| `use_group_combined_parcel_all` | `tax_class_label_parcel_all` |
-| `use_group_combined_labeled_parcel` | `tax_class_text_parcel` |
-| `group_building_nsi` | `occupancy_group_building_nsi` |
-| `group_building_nsi_all` | `occupancy_group_building_nsi_all` |
-| `group_footprint_fema` | `occupancy_group_footprint_fema` |
-
-A reader moves to the new names within the release; the entry is then
-deleted. Stored curated files written before the rename read under the
-new names (`core.attribute_registry.rename_stored_columns`, applied by
+**A renamed column ships under its new name only** (maintainer's
+ruling M38b, 2026-12-04): a bundle carries no copy under a former name,
+in the canonical file or the evidence file. The former and new names
+are listed in `core/renamed_attributes.csv`. Stored curated files
+written before a rename read under the new names
+(`core.attribute_registry.rename_stored_columns`, applied by
 `io.tables.read_parquet`); they are not rewritten.
 
 **Four files, unless the entity is not a place.** The point file is built from

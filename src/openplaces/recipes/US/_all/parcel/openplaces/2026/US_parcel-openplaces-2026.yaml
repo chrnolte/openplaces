@@ -1041,9 +1041,7 @@ share:
     # the polygon's own area, this lets a reader reproduce it.
     - area_ha
     # The assessor's class in its own words and as a crosswalk
-    # translated its code (ruling M38, 2026-11-30). For one release the
-    # bundle also carries the two coalesced under their former name
-    # (io.delivery.DEPRECATED_BUNDLE_COLUMNS).
+    # translated its code (ruling M38, 2026-11-30).
     - tax_class_description
     - tax_class_group
     - land_use_class
