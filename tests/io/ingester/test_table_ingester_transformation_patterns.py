@@ -25,7 +25,7 @@ def _make_ingester(recipe):
 
 def _gdf():
     return gpd.GeoDataFrame(
-        {'improvement_value': ['0', '125000']},
+        {'improvement_value_market': ['0', '125000']},
         geometry=[box(i, i, i + 1, i + 1) for i in range(2)],
         crs='EPSG:4326',
     )
@@ -39,12 +39,12 @@ def test_patterns_only_recipe_is_applied():
                 'type': 'unary',
                 'operation': 'to_numeric',
                 'pattern': '{column}',
-                'apply_to_columns': ['improvement_value'],
+                'apply_to_columns': ['improvement_value_market'],
             }
         ],
     }
     df = _make_ingester(recipe)._preprocess_recipe_data(_gdf())
     import pandas as pd
 
-    assert pd.api.types.is_numeric_dtype(df['improvement_value'])
-    assert df['improvement_value'].tolist() == [0, 125000]
+    assert pd.api.types.is_numeric_dtype(df['improvement_value_market'])
+    assert df['improvement_value_market'].tolist() == [0, 125000]

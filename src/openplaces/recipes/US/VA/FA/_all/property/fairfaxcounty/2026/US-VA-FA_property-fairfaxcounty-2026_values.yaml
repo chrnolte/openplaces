@@ -84,12 +84,12 @@ csv_dtype:
 
 columns:
   parcel_id_assessor: Parcel Identifier
-  land_value: Final Appraised Value for Land
-  improvement_value: Final Appraised Value for Building
-  total_value: Final Appraised Value for Total
-  land_value_prior_year: Prior Year Appraised Value for Land
-  improvement_value_prior_year: Prior Year Appraised Value for Building
-  total_value_prior_year: Prior Year Appraised Value Total
+  land_value_market: Final Appraised Value for Land  # basis inferred
+  improvement_value_market: Final Appraised Value for Building  # basis inferred
+  total_value_market: Final Appraised Value for Total  # basis inferred
+  land_value_market_prior_year: Prior Year Appraised Value for Land  # basis inferred
+  improvement_value_market_prior_year: Prior Year Appraised Value for Building  # basis inferred
+  total_value_market_prior_year: Prior Year Appraised Value Total  # basis inferred
   tax_year: Tax Year
 
 drop_duplicates: [parcel_id_assessor]
@@ -107,3 +107,12 @@ parcel_id_local:
 save_to:
   data_dir: cache
   filename: values
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market
+  - land_value_market_prior_year
+  - improvement_value_market_prior_year
+  - total_value_market_prior_year

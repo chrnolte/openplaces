@@ -211,7 +211,7 @@ def evidence_source(column: str) -> str:
     if own and own.group(1).split('_')[-1] in EVIDENCE_GROUPS:
         return own.group(1).split('_')[-1]
     # The roll's ids, and its values for the whole lot
-    # (improvement_value_parcel_whole), are the roll's; a count per
+    # (improvement_value_market_parcel_whole), are the roll's; a count per
     # parcel (n_footprints_per_parcel) is openplaces' own.
     if column.startswith('parcel_id') or '_parcel_' in f'{column}_'.replace(
         '_per_parcel_', '_'

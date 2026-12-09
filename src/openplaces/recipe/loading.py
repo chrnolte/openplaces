@@ -26,6 +26,7 @@ from openplaces.core.schema import (
     Source,
     cast_dataset_or_entity,
 )
+from openplaces.core.value_basis import check_value_basis
 from openplaces.path import OpenPlacesReference, recipe_path
 
 # The bucket other people receive, which no recipe saves into.
@@ -155,6 +156,11 @@ def get_recipe_dict(filepath, *args, **kwargs):
                 f'{recipe_dict["recipe_id"]} declares both patches: and a '
                 'pipeline; a patch recipe has no pipeline of its own.'
             )
+
+    # A value column's name says its basis (ruling M40b): a recipe
+    # that maps a bare `land_value` or a retired `market_value` fails
+    # here, where the line that needs its basis is written.
+    check_value_basis(recipe_dict)
 
     # Ensure that 'admin_id' exists in recipe
     if 'admin_id' not in recipe_dict:

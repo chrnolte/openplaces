@@ -58,11 +58,11 @@ columns:
   tax_district: py_tax_code
   tax_class_code: py_use_code
   deed_reference: document_number
-  land_value_exempt: exeland
-  improvement_value_exempt: exebuild
-  land_value_taxable: taxland
-  improvement_value_taxable: taxbuild
-  land_value_preferential: prefland
+  land_value_exempt: exeland  # basis inferred
+  improvement_value_exempt: exebuild  # basis inferred
+  land_value_taxable: taxland  # basis inferred
+  improvement_value_taxable: taxbuild  # basis inferred
+  land_value_use: prefland  # basis inferred
   owner_city: city
   owner_admin2_id_admin1: state_code
   owner_postal_code: zip_code
@@ -126,7 +126,7 @@ transformation_patterns:
       - improvement_value_exempt
       - land_value_taxable
       - improvement_value_taxable
-      - land_value_preferential
+      - land_value_use
 
 # Standardized cross-comparable matching key, joining this evidence back
 # onto the parcel geometry spine (US-PA-DA_parcel-dauphinco-2026) during
@@ -138,3 +138,11 @@ parcel_id_local:
 save_to:
   data_dir: core
   filename: characteristics
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_exempt
+  - improvement_value_exempt
+  - land_value_taxable
+  - improvement_value_taxable
+  - land_value_use

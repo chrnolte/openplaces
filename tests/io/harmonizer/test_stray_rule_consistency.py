@@ -82,7 +82,7 @@ def _inference_state():
     geoms.append(box(STRAY_X, 0, STRAY_X + side, side))
     ids = [f'p{i}' for i in range(22)]
     ref = gpd.GeoDataFrame(
-        {'improvement_value_per_ha': [100_000.0] * 20 + [150_000.0, 150_000.0]},
+        {'improvement_value_market_per_ha': [100_000.0] * 20 + [150_000.0, 150_000.0]},
         geometry=geoms,
         index=pd.Index(ids, name='parcel_id'),
         crs='epsg:4326',

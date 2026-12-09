@@ -150,7 +150,7 @@ def test_only_registered_non_personal_columns_leave_the_build(monkeypatch):
     df = pd.DataFrame(
         {
             'price': [1.0],
-            'land_value_parcel': [2.0],
+            'land_value_market_parcel': [2.0],
             'address_source': ['fabricated'],
             'grantor': ['Fabricated Seller'],
             'grantee_address': ['1 Fabricated Way'],
@@ -162,7 +162,7 @@ def test_only_registered_non_personal_columns_leave_the_build(monkeypatch):
     )
     assert list(_drop_both(df).columns) == [
         'price',
-        'land_value_parcel',
+        'land_value_market_parcel',
         'address_source',
         '_join_id',
     ]
@@ -245,7 +245,7 @@ def test_a_delivery_never_carries_personal_columns():
         'grantor_source',
     ):
         assert delivery._is_personal_column(column), column
-    for column in ('price', 'land_value_parcel', 'address', 'address_source'):
+    for column in ('price', 'land_value_market_parcel', 'address', 'address_source'):
         assert not delivery._is_personal_column(column), column
     delivery._refuse_personal_columns(['price', 'address'])
     with pytest.raises(delivery.PersonalColumnError):

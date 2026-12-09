@@ -95,10 +95,10 @@ additional_layers:
       address: SITE_ADDR
       city: CITY
       zip: ZIP
-      improvement_value: BLDG_VAL
-      land_value: LAND_VAL
-      other_value: OTHER_VAL
-      total_value: TOTAL_VAL
+      improvement_value_market: BLDG_VAL  # basis inferred
+      land_value_assessed: LAND_VAL  # basis inferred
+      other_value_market: OTHER_VAL  # basis inferred
+      total_value_assessed: TOTAL_VAL  # basis inferred
       assessment_year: FY
       owner_name: OWNER1
       owner_address: OWN_ADDR
@@ -179,6 +179,33 @@ additional_layers:
       last_sale_page: LS_PAGE
       admin3_id_source: TOWN_ID
     transformations:
+      # M40b row condition: LAND_VAL and TOTAL_VAL hold the use value
+      # on land under Chapter 61, 61A or 61B (use codes 6xx, 7xx, 8xx,
+      # and 06xx, 07xx, 08xx where a town writes four digits) and the
+      # market value elsewhere. A multiple-use code with chapter land
+      # as a secondary use (0X6, 0X7, 0X8, such as 016) holds the use
+      # value on that part, so it is left out too. That prefix also
+      # leaves out a four-digit 0xxx code in 16x-18x, 26x-28x,
+      # 36x-38x, 46x-48x or 56x-58x: no market cell is safer than a
+      # mixed one. They are copied to the _market names on rows whose
+      # use code starts with none of those; a row with no use code
+      # gets no market cell.
+      - type: copy_where
+        input: land_value_assessed
+        where: {column: tax_class_code,
+                not_startswith: ["6", "7", "8", "06", "07", "08",
+                                 "016", "017", "018", "026", "027", "028",
+                                 "036", "037", "038", "046", "047", "048",
+                                 "056", "057", "058"]}
+        output: land_value_market
+      - type: copy_where
+        input: total_value_assessed
+        where: {column: tax_class_code,
+                not_startswith: ["6", "7", "8", "06", "07", "08",
+                                 "016", "017", "018", "026", "027", "028",
+                                 "036", "037", "038", "046", "047", "048",
+                                 "056", "057", "058"]}
+        output: total_value_market
       - type: unary
         operation: to_numeric
         input: n_stories
@@ -274,3 +301,10 @@ additional_layers:
       - zoning
     save_to:
       admin_level: 3
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - improvement_value_market
+  - land_value_assessed
+  - other_value_market
+  - total_value_assessed

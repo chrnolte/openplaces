@@ -45,8 +45,8 @@ def _parcels():
             'plat_id_local',
             'is_common_area',
             'tax_class_code',
-            'land_value',
-            'improvement_value',
+            'land_value_market',
+            'improvement_value_market',
         ],
     ).set_index('parcel_id')
     frame['geometry_source'] = 'exampleroll'

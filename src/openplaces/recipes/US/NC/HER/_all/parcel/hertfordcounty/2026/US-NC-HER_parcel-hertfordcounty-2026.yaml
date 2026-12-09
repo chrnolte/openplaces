@@ -70,10 +70,10 @@ columns:
   owner_name: PROPERTY_OWNER
   last_sale_date: PKG_SALE_DATE
   last_sale_price: PKG_SALE_PRICE
-  land_value: TOTAL_LAND_ASSESSED
-  improvement_value: TOTAL_BLDG_ASSESSED
-  total_value: COST_TOTAL_VALUE
-  current_use_value: LAND_USE_VALUE
+  land_value_market: TOTAL_LAND_ASSESSED
+  improvement_value_market: TOTAL_BLDG_ASSESSED
+  total_value_market: COST_TOTAL_VALUE
+  land_value_use: LAND_USE_VALUE
   living_area_sqft: HEATED_AREA
   # LAND_CLASS is the county land-use class (RES / FRM / MAN-HOU / COM /
   # FRST / WTRF), 97% populated. Without it this county reached curate
@@ -94,7 +94,7 @@ transformations:
   # cell missing on rows outside the present-use program.
   - type: binary
     operation: subtract
-    inputs: [current_use_value, land_value]
+    inputs: [land_value_use, land_value_market]
     output: _use_gap
   - type: unary
     operation: null_if_equal
@@ -103,8 +103,8 @@ transformations:
     output: _use_gap
   - type: binary
     operation: add
-    inputs: [_use_gap, land_value]
-    output: current_use_value
+    inputs: [_use_gap, land_value_market]
+    output: land_value_use
 
 drop_columns:
   - _use_gap

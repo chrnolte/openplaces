@@ -188,8 +188,8 @@ def _shared_land_spine():
     # and one valued lot far away (F).
     return gpd.GeoDataFrame(
         {
-            'land_value': [0.0, 10.0, 10.0, 10.0],
-            'improvement_value': [0.0, 50.0, 50.0, 50.0],
+            'land_value_market': [0.0, 10.0, 10.0, 10.0],
+            'improvement_value_market': [0.0, 50.0, 50.0, 50.0],
             'area_ha': [0.01, 0.01, 0.01, 0.01],
         },
         index=pd.Index(['L', 'U1', 'U2', 'F'], name='parcel_id'),

@@ -267,9 +267,9 @@ def test_no_value_ratio_or_index_changes_the_pairs():
     sales, parcels = _mixed_fixture()
     plain = _pairs(sales, parcels)
     valued = sales.copy()
-    valued['land_value'] = [1.0, 9e6, 5.0, 3.0]
-    valued['improvement_value'] = [2.0, 0.0, 8e5, 4.0]
-    valued['sale_price_to_assessed_ratio'] = [0.1, 9.0, 1.0, 0.5]
+    valued['land_value_market'] = [1.0, 9e6, 5.0, 3.0]
+    valued['improvement_value_market'] = [2.0, 0.0, 8e5, 4.0]
+    valued['sale_price_to_total_value_market_ratio'] = [0.1, 9.0, 1.0, 0.5]
     valued['price_index'] = [1.0, 2.0, 3.0, 4.0]
     pd.testing.assert_frame_equal(_pairs(valued, parcels), plain)
     summary = sr.duplicate_columns(valued.index, _pairs(valued, parcels))

@@ -88,9 +88,9 @@ columns:
   parcel_id_map: PARCELID
   address: t2_Situs
   tax_class_description: t2_StateCode
-  land_value: t2_ValueLand
-  improvement_value: t2_ValueImp
-  total_value: t2_ValueMrkt
+  land_value_market: t2_ValueLand
+  improvement_value_market: t2_ValueImp
+  total_value_market: t2_ValueMrkt
 
 columns_to_categorical:
   - tax_class_description

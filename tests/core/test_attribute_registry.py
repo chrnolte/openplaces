@@ -62,7 +62,7 @@ def test_get_attributes_parcel_includes_shared_excludes_other_entities():
     assert 'owner_name' in parcel.index
     assert 'last_sale_price' in parcel.index
     # shared (blank entity_type) are always included
-    assert 'land_value' in parcel.index
+    assert 'land_value_market' in parcel.index
     assert 'address' in parcel.index
     # transaction-only must not leak in
     assert 'grantor' not in parcel.index
@@ -72,25 +72,25 @@ def test_get_attributes_stage_filter():
     curate = get_attributes(stage='curate')
     assert 'occupancy_type' in curate.index
     # an ingest/general (blank stage) attribute is not returned for a stage query
-    assert 'land_value' not in curate.index
+    assert 'land_value_market' not in curate.index
 
 
 def test_fractional_sort_ranks_are_not_truncated():
     # The CSV orders the land-value variants with sub-ranks under one
-    # parent rank (20.1, 20.2, 20.3 under land_value's 20). Casting the
+    # parent rank (20.1, 20.2, 20.3 under land_value_market's 20). Casting the
     # rank to int collapsed all four onto 20, so the intended order fell
     # back to whatever order the columns arrived in.
-    assert get_attribute_order('land_value') == 20
+    assert get_attribute_order('land_value_market') == 20
     assert get_attribute_order('land_value_exempt') == 20.1
     assert get_attribute_order('land_value_taxable') == 20.2
-    assert get_attribute_order('land_value_preferential') == 20.3
+    assert get_attribute_order('land_value_use') == 20.3
     ranks = [
         get_attribute_order(name)
         for name in (
-            'land_value',
+            'land_value_market',
             'land_value_exempt',
             'land_value_taxable',
-            'land_value_preferential',
+            'land_value_use',
         )
     ]
     assert ranks == sorted(ranks)
@@ -178,7 +178,7 @@ def test_list_rows_without_need_returns_the_blank_need_rows():
     assert list(listed.index) == list(reg.index[reg['need'].isna()])
     assert listed['need'].isna().all()
     assert 'owner_name' in listed.index
-    assert 'land_value' not in listed.index
+    assert 'land_value_market' not in listed.index
 
 
 def _registry_with(**values):
@@ -241,8 +241,8 @@ SAME_COLUMN_STEPS_ROWS = {
     'at_sale_year_built': 'float',
     'at_sale_living_area_sqft': 'float',
     'at_sale_land_area_sqft': 'float',
-    'at_sale_market_value': 'float',
-    'at_sale_land_value': 'float',
+    'at_sale_total_value_market': 'float',
+    'at_sale_land_value_market': 'float',
     'at_sale_n_dwellings': 'float',
     'at_sale_n_buildings': 'float',
     'construction_class': 'categorical',

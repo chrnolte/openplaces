@@ -374,9 +374,9 @@ def test_a_curated_entity_on_the_finer_side_gathers_its_parcels(monkeypatch):
     parcels = pd.DataFrame(
         {
             'area_ha': [1.0, 3.0, 0.5],
-            'land_value': [100.0, 300.0, 50.0],
+            'land_value_market': [100.0, 300.0, 50.0],
             'tax_class_description': ['Residential', 'Commercial', 'Residential'],
-            'land_value_source': ['roll', 'roll', 'layer'],
+            'land_value_market_source': ['roll', 'roll', 'layer'],
         },
         index=pd.Index(['pa', 'pb', 'pc'], name='parcel_id'),
     )
@@ -423,22 +423,22 @@ def test_a_curated_entity_on_the_finer_side_gathers_its_parcels(monkeypatch):
         key=None,
         columns={
             'area_ha': 'sum',
-            'land_value': 'sum',
+            'land_value_market': 'sum',
             'tax_class_description': 'agree',
         },
     )
     out = state.curated
     # Sums over the deed's parcels, scaled by share: 0.25 + 2.25, 25 + 225.
     assert out.loc['t1', 'area_ha'] == 2.5
-    assert out.loc['t1', 'land_value'] == 250.0
+    assert out.loc['t1', 'land_value_market'] == 250.0
     assert pd.isna(out.loc['t1', 'tax_class_description'])
     assert out.loc['t2', 'area_ha'] == 0.5
     assert out.loc['t2', 'tax_class_description'] == 'Residential'
     # A shared-key link is left out of the gather.
-    assert pd.isna(out.loc['t3', 'land_value'])
+    assert pd.isna(out.loc['t3', 'land_value_market'])
     # Provenance follows the parcels' sidecars.
-    assert out.loc['t1', 'land_value_source'] == 'roll'
-    assert out.loc['t2', 'land_value_source'] == 'layer'
+    assert out.loc['t1', 'land_value_market_source'] == 'roll'
+    assert out.loc['t2', 'land_value_market_source'] == 'layer'
 
 
 def test_link_only_with_no_link_table_skips_with_a_warning(monkeypatch, properties):
@@ -472,7 +472,7 @@ def valued_units(monkeypatch):
     rows = pd.DataFrame(
         {
             'parcel_id_local': ['L1', 'L1', 'L2', 'L2', 'L3', 'L3', 'L4'],
-            'improvement_value': [150000.0, 0.0, 0.0, 0.0, None, None, 90000.0],
+            'improvement_value_market': [150000.0, 0.0, 0.0, 0.0, None, None, 90000.0],
         }
     )
     monkeypatch.setattr(
@@ -495,16 +495,16 @@ def test_recover_writes_a_recorded_positive_sum_onto_an_empty_or_zero_lot(
     curated = pd.DataFrame(
         {
             'parcel_id_local': ['L1', 'L2', 'L3', 'L4', 'L5'],
-            'improvement_value': [0.0, 0.0, None, 250000.0, 0.0],
+            'improvement_value_market': [0.0, 0.0, None, 250000.0, 0.0],
         }
     )
     state = aggregation.aggregate_from_entities(
         _state(curated),
         'r',
-        columns={'improvement_value': 'sum'},
-        recover=['improvement_value'],
+        columns={'improvement_value_market': 'sum'},
+        recover=['improvement_value_market'],
     )
-    out = state.curated['improvement_value']
+    out = state.curated['improvement_value_market']
     # L1: a unit records the figure, so the lot's zero is replaced.
     assert out[0] == 150000.0
     # L2 and L3: no unit records a positive value; the lot stays exactly
@@ -523,10 +523,10 @@ def test_recover_on_an_absent_column_writes_only_positive_sums(valued_units):
     state = aggregation.aggregate_from_entities(
         _state(curated),
         'r',
-        columns={'improvement_value': 'sum'},
-        recover=['improvement_value'],
+        columns={'improvement_value_market': 'sum'},
+        recover=['improvement_value_market'],
     )
-    out = state.curated['improvement_value']
+    out = state.curated['improvement_value_market']
     assert out[0] == 150000.0
     assert pd.isna(out[1]) and pd.isna(out[2])
 
@@ -534,11 +534,13 @@ def test_recover_on_an_absent_column_writes_only_positive_sums(valued_units):
 def test_fill_only_alone_would_have_left_the_zero(valued_units):
     # The contrast the recover rule exists for: fill_only fills blanks
     # only, so a present zero on L1 survives it.
-    curated = pd.DataFrame({'parcel_id_local': ['L1'], 'improvement_value': [0.0]})
-    state = aggregation.aggregate_from_entities(
-        _state(curated), 'r', columns={'improvement_value': 'sum'}
+    curated = pd.DataFrame(
+        {'parcel_id_local': ['L1'], 'improvement_value_market': [0.0]}
     )
-    assert state.curated['improvement_value'].tolist() == [0.0]
+    state = aggregation.aggregate_from_entities(
+        _state(curated), 'r', columns={'improvement_value_market': 'sum'}
+    )
+    assert state.curated['improvement_value_market'].tolist() == [0.0]
 
 
 @pytest.fixture
@@ -728,6 +730,165 @@ def test_a_lot_counts_the_stories_of_its_tallest_property(monkeypatch):
     # the filled value its one row; the kept values keep their own.
     sources = out['n_stories_source'].tolist()
     assert sources == ['rollb', 'layer', 'rolla', 'layer']
+
+
+def _transaction_parcel_pass():
+    """The transaction curate's parcel pass, as the recipe states it."""
+    from openplaces.recipe import get_recipe_by_id
+
+    recipe = get_recipe_by_id('US_transaction-openplaces-2026')
+    return next(
+        s
+        for s in recipe['pipeline']
+        if s['step'] == 'aggregate_from_entities'
+        and s['recipe_id'] == 'US_parcel-spine-2026'
+    )
+
+
+@pytest.fixture
+def valued_parcels(monkeypatch):
+    # Fabricated parcels, each stating land and improvement at market
+    # and at assessed.
+    rows = pd.DataFrame(
+        {
+            'parcel_id_local': ['P1', 'P2', 'P3', 'P4'],
+            'land_value_market': [100.0, 200.0, 300.0, 400.0],
+            'land_value_assessed': [10.0, 20.0, 30.0, 40.0],
+            'improvement_value_market': [1000.0, 2000.0, 3000.0, 4000.0],
+            'improvement_value_assessed': [1.0, 2.0, 3.0, 4.0],
+            'source': ['parcels'] * 4,
+        }
+    )
+    monkeypatch.setattr(
+        aggregation,
+        'get_entities',
+        lambda recipe_id, admin_id, columns=None, missing='raise': rows[
+            [c for c in columns if c in rows.columns]
+        ],
+    )
+    monkeypatch.setattr(
+        aggregation,
+        'describe_recipe',
+        lambda recipe_id, admin_id: pd.DataFrame(index=rows.columns),
+    )
+
+
+def _sales_after_the_property_pass():
+    # T1: the property stated assessed land only. T2: it stated
+    # nothing. T3: it stated land at market. T4: it stated assessed
+    # improvement only.
+    nan = float('nan')
+    return pd.DataFrame(
+        {
+            'parcel_id_local': ['P1', 'P2', 'P3', 'P4'],
+            'land_value_market': [nan, nan, 333.0, nan],
+            'land_value_assessed': [11.0, nan, nan, nan],
+            'improvement_value_market': [nan, nan, nan, nan],
+            'improvement_value_assessed': [nan, nan, nan, 5.0],
+        }
+    )
+
+
+def test_the_parcel_pass_fills_market_only_where_the_part_states_nothing(
+    valued_parcels,
+):
+    """Ruling M40b: a sale's land comes from one source on one basis.
+    Where the property pass stated land on another basis, the parcel's
+    market land is not written beside it."""
+    blocked_by = _transaction_parcel_pass()['blocked_by']
+    out = aggregation.aggregate_from_entities(
+        _state(_sales_after_the_property_pass()),
+        'US_parcel-spine-2026',
+        columns={
+            'land_value_market': 'sum',
+            'improvement_value_market': 'sum',
+            'land_value_assessed': 'sum',
+            'improvement_value_assessed': 'sum',
+        },
+        blocked_by=blocked_by,
+    ).curated
+    land_market = out['land_value_market'].tolist()
+    # T1: assessed land stated, so no market land from the parcel; the
+    # assessed figure is the property's own.
+    assert pd.isna(land_market[0])
+    assert out['land_value_assessed'][0] == 11.0
+    # T2: nothing stated, so both bases come from the parcel.
+    assert land_market[1] == 200.0
+    assert out['land_value_assessed'][1] == 20.0
+    # T3: market land stated, kept (fill only).
+    assert land_market[2] == 333.0
+    # T4: land stated nothing, filled; the improvement is blocked.
+    assert land_market[3] == 400.0
+    assert pd.isna(out['improvement_value_market'][3])
+    assert out['improvement_value_market'][:3].tolist() == [1000.0, 2000.0, 3000.0]
+    # The blocked cells carry no label from the parcel.
+    assert pd.isna(out['land_value_market_source'][0])
+    assert pd.isna(out['improvement_value_market_source'][3])
+
+
+def test_the_recipe_blocks_each_market_part_on_every_other_basis():
+    from openplaces.core.value_basis import BASIS_ENDINGS, USE_VALUE_COLUMN
+
+    blocked_by = _transaction_parcel_pass()['blocked_by']
+    for part in ('land', 'improvement'):
+        for basis in ('market', 'assessed'):
+            expected = {f'{part}_value_{b}' for b in BASIS_ENDINGS if b != basis}
+            if part == 'land':
+                expected.add(USE_VALUE_COLUMN)
+            assert set(blocked_by[f'{part}_value_{basis}']) == expected
+
+
+def test_the_parcel_pass_fills_assessed_only_where_the_part_states_nothing(
+    valued_parcels,
+):
+    """The mirror of the market block: where the property pass stated a
+    part at market only, the parcel's assessed figure is not written
+    beside it."""
+    out = aggregation.aggregate_from_entities(
+        _state(_sales_after_the_property_pass()),
+        'US_parcel-spine-2026',
+        columns={
+            'land_value_market': 'sum',
+            'improvement_value_market': 'sum',
+            'land_value_assessed': 'sum',
+            'improvement_value_assessed': 'sum',
+        },
+        blocked_by=_transaction_parcel_pass()['blocked_by'],
+    ).curated
+    # T3: the property stated market land only, so no assessed land.
+    assert out['land_value_market'][2] == 333.0
+    assert pd.isna(out['land_value_assessed'][2])
+    assert pd.isna(out['land_value_assessed_source'][2])
+    # T2 stated nothing: the parcel fills both bases, the one this pass
+    # writes first not blocking the other.
+    assert out['land_value_assessed'][1] == 20.0
+    assert out['land_value_market'][1] == 200.0
+    # T4 stated assessed improvement: kept, the market one blocked.
+    assert out['improvement_value_assessed'][3] == 5.0
+
+
+def test_a_block_holds_without_fill_only(valued_parcels):
+    # fill_only False replaces, but never on a blocked row.
+    out = aggregation.aggregate_from_entities(
+        _state(_sales_after_the_property_pass()),
+        'r',
+        columns={'land_value_market': 'sum'},
+        fill_only=False,
+        blocked_by={'land_value_market': ['land_value_assessed']},
+    ).curated['land_value_market']
+    assert pd.isna(out[0])
+    assert out[1:].tolist() == [200.0, 300.0, 400.0]
+
+
+def test_a_blocking_column_the_table_lacks_blocks_nothing(valued_parcels):
+    curated = pd.DataFrame({'parcel_id_local': ['P1', 'P2']})
+    out = aggregation.aggregate_from_entities(
+        _state(curated),
+        'r',
+        columns={'land_value_market': 'sum'},
+        blocked_by={'land_value_market': ['land_value_use']},
+    ).curated['land_value_market']
+    assert out.tolist() == [100.0, 200.0]
 
 
 def test_the_sidecar_names_the_rows_the_value_came_from(classed_properties):

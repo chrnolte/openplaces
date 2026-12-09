@@ -355,8 +355,12 @@ def test_labels_are_plain_phrases_every_reader_passes_through():
         assert 'imputed' not in label
         if read_label is not None:
             assert not read_label(label).imputed
-        # One part, naming no source, layer or marker.
-        assert _tokens(label) == {label}
+        # One part, naming no source, layer or marker. Since the M42
+        # grammar a bracket after an observed label is read for its
+        # items, so the quoted code column is a token too; it is no
+        # source id, so no redaction rule matches it.
+        assert _tokens(label) <= {label.partition(' (')[0], 'tax_class_code'}
+        assert label.partition(' (')[0] in _tokens(label)
     assert not is_imputed(pd.Series(labels)).any()
 
 

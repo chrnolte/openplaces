@@ -21,8 +21,8 @@ MANUFACTURED_HOME_DECISION = {
     'indicators': [
         {
             'type': 'value_share_below',
-            'value': 'improvement_value_parcel',
-            'total': ['improvement_value_parcel', 'land_value_parcel'],
+            'value': 'improvement_value_market_parcel',
+            'total': ['improvement_value_market_parcel', 'land_value_market_parcel'],
             'max_ratio': 0.025,
             'include_zero': True,
         },
@@ -67,8 +67,8 @@ def _frame(**overrides) -> pd.DataFrame:
             'occupancy_type': ['Single-Family'],
             'tax_class_label_parcel': ['RESIDENTIAL'],
             'occupancy_group_tax': ['Single Family'],
-            'improvement_value_parcel': [100000.0],
-            'land_value_parcel': [50000.0],
+            'improvement_value_market_parcel': [100000.0],
+            'land_value_market_parcel': [50000.0],
             'n_dwellings': [1.0],
         }
     )
@@ -88,7 +88,7 @@ def test_low_value_plus_keyword_beats_dwellings():
     # n_dwellings=3 is 1 vote for Multi-Family. Manufactured Home wins.
     out = _vote(
         _frame(
-            improvement_value_parcel=[0.0],
+            improvement_value_market_parcel=[0.0],
             tax_class_label_parcel=['MOBILE HOME PARK'],
             n_dwellings=[3.0],
         )
@@ -102,7 +102,7 @@ def test_low_value_plus_nsi_group_tendency_beats_dwellings():
     # manufactured-home keyword is absent. Still beats the lone n_dwellings vote.
     out = _vote(
         _frame(
-            improvement_value_parcel=[500.0],  # 500/50500 = 0.0099 < 0.025
+            improvement_value_market_parcel=[500.0],  # 500/50500 = 0.0099 < 0.025
             occupancy_group_tax=['Manufactured Home'],
             tax_class_label_parcel=['RESIDENTIAL'],
             n_dwellings=[4.0],
@@ -116,7 +116,7 @@ def test_genuine_multifamily_resolves_to_multifamily():
     # scores 1.
     out = _vote(
         _frame(
-            improvement_value_parcel=[300000.0],
+            improvement_value_market_parcel=[300000.0],
             tax_class_label_parcel=['APARTMENTS'],
             occupancy_group_tax=['Multi Family'],
             n_dwellings=[4.0],
@@ -133,7 +133,7 @@ def test_single_manufactured_home_indicator_does_not_reach_min_score():
     # decision is eligible: the base class is kept and no source is stamped.
     out = _vote(
         _frame(
-            improvement_value_parcel=[100000.0],
+            improvement_value_market_parcel=[100000.0],
             tax_class_label_parcel=['MOBILE HOME'],
             occupancy_group_tax=['Single Family'],
             n_dwellings=[1.0],
@@ -201,7 +201,7 @@ def test_require_blocks_decision_even_when_score_is_reached():
     ]
     df = _frame(
         occupancy_type=['Secondary'],
-        improvement_value_parcel=[0.0],
+        improvement_value_market_parcel=[0.0],
         tax_class_label_parcel=['MOBILE HOME PARK'],
         area_m2=[5.0],
     )
@@ -221,7 +221,7 @@ def test_require_allows_decision_once_size_threshold_is_met():
     ]
     df = _frame(
         occupancy_type=['Secondary'],
-        improvement_value_parcel=[0.0],
+        improvement_value_market_parcel=[0.0],
         tax_class_label_parcel=['MOBILE HOME PARK'],
         area_m2=[25.0],
     )
@@ -233,7 +233,7 @@ def test_require_allows_decision_once_size_threshold_is_met():
 
 def test_require_with_no_indicators_behaves_like_before():
     # A decision with no `require` key is unaffected (fully backward compatible).
-    out = _vote(_frame(improvement_value_parcel=[300000.0], n_dwellings=[4.0]))
+    out = _vote(_frame(improvement_value_market_parcel=[300000.0], n_dwellings=[4.0]))
     assert out['occupancy_type'].iloc[0] == 'Multi-Family'
 
 

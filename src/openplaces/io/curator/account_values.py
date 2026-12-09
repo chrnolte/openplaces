@@ -375,8 +375,12 @@ def identity_failures(
     lots: pd.DataFrame, parts: list[str], total: str, tolerance: float = 1.0
 ) -> tuple[int, int]:
     """Lots with every part and the total, and those whose parts do not
-    add up to the total (a reported check, never enforced)."""
-    needed = [c for c in parts if c != 'other_value'] + [total]
+    add up to the total (a reported check, never enforced).
+
+    The parts and the total are of one basis, as `divide_account_values`
+    names them (the market basis by default, ruling M40b); a unit
+    without them gets no result (0, 0)."""
+    needed = [c for c in parts if c != 'other_value_market'] + [total]
     if any(c not in lots.columns for c in needed):
         return 0, 0
     present = lots[needed].notna().all(axis=1)
@@ -522,7 +526,7 @@ def on_other_lots_flag(contributions: pd.DataFrame, column: str) -> pd.Series:
     contributions : pandas.DataFrame
         `divide`'s output (`account`, `lot` and the column).
     column : str
-        The divided column (`improvement_value`).
+        The divided column (`improvement_value_market`).
 
     Returns
     -------
@@ -603,9 +607,9 @@ def divide_account_values(
     state: CurateState,
     recipe_id: str,
     building_recipe_id: str | None = None,
-    by_area: list[str] = ('land_value', 'other_value'),
-    by_floor_area: list[str] = ('improvement_value', 'n_dwellings'),
-    total: str | None = 'total_value',
+    by_area: list[str] = ('land_value_market', 'other_value_market'),
+    by_floor_area: list[str] = ('improvement_value_market', 'n_dwellings'),
+    total: str | None = 'total_value_market',
     layer_columns: list[str] = (),
     min_piece_m2: float = 10.0,
     cluster_sources: list[str] = ('condo_cluster',),
@@ -664,6 +668,12 @@ def divide_account_values(
     per-lot identity land + improvement + other = total, reported and
     never enforced.
 
+    By default it reads the market basis only (the `_market` columns,
+    ruling M40b), and a unit without market values gets no result from
+    it. A call names the columns of one basis, never parts of one basis
+    against a total of another; the parcel recipe divides the assessed
+    columns in a second call of their own.
+
     Parameters
     ----------
     state : CurateState
@@ -679,7 +689,7 @@ def divide_account_values(
     by_area, by_floor_area : list of str
         Columns divided by lot area and by building floor area.
     total : str or None
-        The total column (default `total_value`).
+        The total column (default `total_value_market`).
     layer_columns : list of str
         Columns where the parcel layer's repeated value is taken once
         per account (default none).
@@ -705,7 +715,7 @@ def divide_account_values(
         lot whose 0 in that column is where its accounts put it, all of
         a stated positive value going to the account's other lots
         (`on_other_lots_flag`). The parcel curate names
-        `improvement_value: improvement_value_on_other_lots`, which
+        `improvement_value_market: improvement_value_market_on_other_lots`, which
         `impute_land_value` reads so that such a 0 stays a stated 0 on
         a total-only roll, where the lot's total (the roll's, by area)
         and its land (the layer's) are not one statement and so cannot

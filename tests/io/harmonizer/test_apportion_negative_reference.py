@@ -30,7 +30,7 @@ def _inputs(improvement):
         }
     )
     ref_values = pd.DataFrame(
-        {'improvement_value': improvement},
+        {'improvement_value_market': improvement},
         index=pd.Index(['p-a', 'p-b'], name='parcel_id'),
     )
     return pairs, ref_values
@@ -43,7 +43,7 @@ def test_a_negative_reference_value_is_refused_by_name():
         apportion_reference_values(pairs, ref_values, spine_id_col=SID)
 
     message = str(excinfo.value)
-    assert "'improvement_value'" in message
+    assert "'improvement_value_market'" in message
     assert '1 of 2' in message
     assert 'null_out_of_range' in message
 
@@ -53,9 +53,9 @@ def test_non_negative_references_apportion_and_conserve():
 
     result = apportion_reference_values(pairs, ref_values, spine_id_col=SID)
 
-    assert result['improvement_value'].sum() == pytest.approx(225_000.0)
-    assert result.loc['fp-1', 'improvement_value'] == pytest.approx(60_000.0)
-    assert result.loc['fp-2', 'improvement_value'] == pytest.approx(40_000.0)
+    assert result['improvement_value_market'].sum() == pytest.approx(225_000.0)
+    assert result.loc['fp-1', 'improvement_value_market'] == pytest.approx(60_000.0)
+    assert result.loc['fp-2', 'improvement_value_market'] == pytest.approx(40_000.0)
 
 
 def test_zero_is_a_value_not_a_violation():
@@ -64,4 +64,4 @@ def test_zero_is_a_value_not_a_violation():
 
     result = apportion_reference_values(pairs, ref_values, spine_id_col=SID)
 
-    assert result.loc['fp-1', 'improvement_value'] == 0.0
+    assert result.loc['fp-1', 'improvement_value_market'] == 0.0

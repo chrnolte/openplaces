@@ -42,8 +42,8 @@ def _roll(**overrides):
         'admin_id': RESTRICTED_UNIT,
         'attributes': [
             'structure_value',
-            'land_value',
-            'improvement_value_parcel',
+            'land_value_market',
+            'improvement_value_market_parcel',
             'year_built_parcel',
         ],
         'layer_source': False,
@@ -68,8 +68,8 @@ def _frame():
                 'parcel.city__is_residential+imputed',
             ],
             'structure_value_per_area': [1.0, 0.0, 0.3, 0.5, 0.1, 0.2],
-            'land_value': [5.0, 6.0, 7.0, None, 8.0, 9.0],
-            'land_value_source': [
+            'land_value_market': [5.0, 6.0, 7.0, None, 8.0, 9.0],
+            'land_value_market_source': [
                 'parcel.closedroll',
                 'parcel.closedroll',
                 'parcel.address_street_city+imputed',
@@ -99,7 +99,7 @@ def test_derived_cells_in_the_restricted_county_are_withheld():
     # Its own value, its apportioned zero and an estimate through the
     # parcels; NSI's value is not the roll's.
     assert _cells(found, 'structure_value') == [True, True, True, False, False, False]
-    assert _cells(found, 'land_value')[:3] == [True, True, True]
+    assert _cells(found, 'land_value_market')[:3] == [True, True, True]
     # The roll's year, copied onto the footprint under the layer's name.
     assert _cells(found, 'year_built') == [True, True, False, False, False, False]
     # Overture's count is not derived from the roll.
@@ -108,7 +108,7 @@ def test_derived_cells_in_the_restricted_county_are_withheld():
 
 def test_an_open_countys_estimates_are_kept():
     found = find_restricted(_frame(), [_roll()], 'admin3_id', KNOWN)
-    for column in ('structure_value', 'land_value', 'year_built'):
+    for column in ('structure_value', 'land_value_market', 'year_built'):
         assert _cells(found, column)[4:] == [False, False], column
 
 
@@ -122,13 +122,13 @@ def test_a_ratio_follows_a_value_the_other_pass_withheld():
     frame = pd.DataFrame(
         {
             'admin3_id': [RESTRICTED_UNIT, RESTRICTED_UNIT],
-            'improvement_value_parcel_source': [WITHHELD, 'nsi'],
-            'improvement_value_parcel_per_area': [2.0, 3.0],
+            'improvement_value_market_parcel_source': [WITHHELD, 'nsi'],
+            'improvement_value_market_parcel_per_area': [2.0, 3.0],
         },
         index=pd.Index(['a', 'b'], name='footprint_id'),
     )
     found = find_restricted(frame, [_roll()], 'admin3_id', KNOWN, supplied={})
-    assert found['cells']['improvement_value_parcel_per_area'].tolist() == [
+    assert found['cells']['improvement_value_market_parcel_per_area'].tolist() == [
         True,
         False,
     ]
@@ -171,14 +171,14 @@ def test_a_peer_group_name_no_longer_passes_for_a_source():
     layer = _roll(
         layer_source=True,
         entity_type='parcel',
-        attributes=['land_value'],
+        attributes=['land_value_market'],
         via_entities=[],
     )
     frame = pd.DataFrame(
         {
             'admin3_id': [RESTRICTED_UNIT, RESTRICTED_UNIT, OPEN_UNIT],
-            'land_value_imputed': [1.0, 2.0, 3.0],
-            'land_value_imputed_source': [
+            'land_value_market_imputed': [1.0, 2.0, 3.0],
+            'land_value_market_imputed_source': [
                 'city__is_residential+imputed',
                 'openroll',
                 'city__is_residential+imputed',
@@ -189,7 +189,7 @@ def test_a_peer_group_name_no_longer_passes_for_a_source():
     found = find_restricted(frame, [layer], 'admin3_id', KNOWN)
     # The estimate goes; a value another declared source supplied stays,
     # and so does the open county's estimate.
-    assert found['cells']['land_value_imputed'].tolist() == [True, False, False]
+    assert found['cells']['land_value_market_imputed'].tolist() == [True, False, False]
 
 
 def test_each_withheld_cell_is_counted_once_per_source():
@@ -600,8 +600,8 @@ def _write_counties():
                 'structure_value_building_nsi': (
                     [90.0, 80.0, 70.0] if closed else [60.0, 50.0]
                 ),
-                'land_value': [5.0, None, 7.0] if closed else [8.0, 9.0],
-                'land_value_source': (
+                'land_value_market': [5.0, None, 7.0] if closed else [8.0, 9.0],
+                'land_value_market_source': (
                     ['parcel.closedroll', None, 'parcel.city__is_residential+imputed']
                     if closed
                     else ['parcel.openroll', 'parcel.city__is_residential+imputed']
@@ -655,9 +655,9 @@ def test_public_bundles_withhold_the_restricted_countys_estimates(bundles):
     evidence = _read(bundles['public'], 'evidence')
     # The land estimate in the restricted county goes, the open
     # county's stays.
-    assert pd.isna(evidence.loc['c', 'land_value'])
-    assert evidence.loc['c', 'land_value_source'] == WITHHELD
-    assert evidence.loc['e', 'land_value'] == 9.0
+    assert pd.isna(evidence.loc['c', 'land_value_market'])
+    assert evidence.loc['c', 'land_value_market_source'] == WITHHELD
+    assert evidence.loc['e', 'land_value_market'] == 9.0
 
 
 def test_public_bundles_leave_withheld_structure_values_empty(bundles):
@@ -700,7 +700,7 @@ def test_a_canonical_derivation_follows_an_evidence_input(bundles):
 def test_team_bundles_keep_the_estimates_and_the_roll(bundles):
     canonical = _read(bundles['team'], 'canonical')
     evidence = _read(bundles['team'], 'evidence')
-    assert evidence.loc['c', 'land_value'] == 7.0
+    assert evidence.loc['c', 'land_value_market'] == 7.0
     assert canonical.loc['a', 'structure_value'] == 100.0
     assert canonical.loc['a', 'structure_value_source'] == 'parcel.closedroll'
     assert evidence['occupancy_type_parcel'].notna().all()

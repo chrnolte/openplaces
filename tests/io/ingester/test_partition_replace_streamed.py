@@ -48,7 +48,7 @@ def _year_frame(year, n, value=100):
         {
             'parcel_id_assessor': [f'P-{i:04d}' for i in range(n)],
             'tax_year': [year] * n,
-            'market_value': [value + i for i in range(n)],
+            'total_value_market': [value + i for i in range(n)],
             'roll_type': pd.Categorical(['R'] * n),
             'note': [None] * n if year == 2010 else ['x'] * n,
         }
@@ -130,7 +130,7 @@ def test_type_drift_across_vintages_still_streams(
             {
                 'tax_year': [2010, 2010],
                 'address': [float('nan'), float('nan')],
-                'land_value': [1, 2],
+                'land_value_market': [1, 2],
                 'note': [1.0, float('nan')],
             }
         ),
@@ -138,7 +138,7 @@ def test_type_drift_across_vintages_still_streams(
             {
                 'tax_year': [2011, 2011],
                 'address': ['1 Fabricated Way', None],
-                'land_value': [3.5, None],
+                'land_value_market': [3.5, None],
                 'note': ['x', 'y'],
             }
         ),
@@ -185,7 +185,10 @@ def test_partial_rerun_replaces_two_years_exactly(cache_to_tmp, recipe):
         2013: 3,
     }
     assert not after.duplicated(['parcel_id_assessor', 'tax_year']).any()
-    assert after.loc[after['tax_year'].isin([2011, 2012]), 'market_value'].min() == 900
+    assert (
+        after.loc[after['tax_year'].isin([2011, 2012]), 'total_value_market'].min()
+        == 900
+    )
     kept = after[after['tax_year'].isin([2010, 2013])].reset_index(drop=True)
     old = before[before['tax_year'].isin([2010, 2013])].reset_index(drop=True)
     pd.testing.assert_frame_equal(kept, old)

@@ -116,7 +116,7 @@ class TestApportionmentPropagation:
         return split_curated_values(
             _state(footprints),
             recipe_id='US_parcel-openplaces-2026',
-            columns={'improvement_value_imputed': 'structure_value'},
+            columns={'improvement_value_market_imputed': 'structure_value'},
         ).curated
 
     def test_dominant_reference_token_is_carried_onto_the_entity(
@@ -134,9 +134,9 @@ class TestApportionmentPropagation:
         ref = pd.DataFrame(
             {
                 'parcel_id': ['P1', 'P2'],
-                'improvement_value_imputed': [100000.0, 200000.0],
-                'improvement_value_imputed_source': [
-                    'improvement_value',
+                'improvement_value_market_imputed': [100000.0, 200000.0],
+                'improvement_value_market_imputed_source': [
+                    'improvement_value_market',
                     '_is_residential+imputed',
                 ],
             }
@@ -144,7 +144,9 @@ class TestApportionmentPropagation:
         out = self._apportion(monkeypatch, tmp_path, footprints, sidecar, ref)
 
         # The apportionment hop is recorded lane-first, like geometry_source
-        assert out.loc['F1', 'structure_value_source'] == 'parcel.improvement_value'
+        assert (
+            out.loc['F1', 'structure_value_source'] == 'parcel.improvement_value_market'
+        )
         assert (
             out.loc['F2', 'structure_value_source'] == 'parcel._is_residential+imputed'
         )
@@ -171,9 +173,9 @@ class TestApportionmentPropagation:
         ref = pd.DataFrame(
             {
                 'parcel_id': ['P1', 'P2'],
-                'improvement_value_imputed': [100000.0, 200000.0],
-                'improvement_value_imputed_source': [
-                    'improvement_value',
+                'improvement_value_market_imputed': [100000.0, 200000.0],
+                'improvement_value_market_imputed_source': [
+                    'improvement_value_market',
                     '_is_residential+imputed',
                 ],
             }
@@ -182,7 +184,7 @@ class TestApportionmentPropagation:
 
         assert (
             out.loc['F1', 'structure_value_source']
-            == 'parcel.improvement_value+imputed'
+            == 'parcel.improvement_value_market+imputed'
         )
         assert is_imputed(out['structure_value_source']).loc['F1']
 
@@ -205,8 +207,11 @@ class TestApportionmentPropagation:
             return pd.DataFrame(
                 {
                     'parcel_id': ['P1', 'P2'],
-                    'improvement_value_imputed': values,
-                    'improvement_value_imputed_source': ['improvement_value', second],
+                    'improvement_value_market_imputed': values,
+                    'improvement_value_market_imputed_source': [
+                        'improvement_value_market',
+                        second,
+                    ],
                 }
             )
 
@@ -225,10 +230,10 @@ class TestApportionmentPropagation:
             ref('_is_residential+imputed'),
         )
         assert new.loc['F1', 'structure_value_source'] == (
-            'imputed from area rate (improvement_value, via parcel)'
+            'imputed from area rate (improvement_value_market, via parcel)'
         )
         assert old.loc['F1', 'structure_value_source'] == (
-            'parcel.improvement_value+imputed'
+            'parcel.improvement_value_market+imputed'
         )
         assert new.loc['F1', 'structure_value'] == old.loc['F1', 'structure_value']
 
@@ -250,9 +255,9 @@ class TestApportionmentPropagation:
         ref = pd.DataFrame(
             {
                 'parcel_id': ['P1', 'P9'],
-                'improvement_value_imputed': [100000.0, 999999.0],
-                'improvement_value_imputed_source': [
-                    'improvement_value',
+                'improvement_value_market_imputed': [100000.0, 999999.0],
+                'improvement_value_market_imputed_source': [
+                    'improvement_value_market',
                     '_is_residential+imputed',
                 ],
             }
@@ -260,7 +265,9 @@ class TestApportionmentPropagation:
         out = self._apportion(monkeypatch, tmp_path, footprints, sidecar, ref)
 
         # The apportionment hop is recorded lane-first, like geometry_source
-        assert out.loc['F1', 'structure_value_source'] == 'parcel.improvement_value'
+        assert (
+            out.loc['F1', 'structure_value_source'] == 'parcel.improvement_value_market'
+        )
 
     def test_reference_without_a_sidecar_writes_no_sidecar(self, monkeypatch, tmp_path):
         footprints = self._footprints(['P1'], ['F1'])
@@ -273,7 +280,7 @@ class TestApportionmentPropagation:
             }
         )
         ref = pd.DataFrame(
-            {'parcel_id': ['P1'], 'improvement_value_imputed': [100000.0]}
+            {'parcel_id': ['P1'], 'improvement_value_market_imputed': [100000.0]}
         )
         out = self._apportion(monkeypatch, tmp_path, footprints, sidecar, ref)
 

@@ -60,7 +60,7 @@ def _parcels_gdf():
     return gpd.GeoDataFrame(
         {
             'geo_id': ['P1', 'P2'],
-            'improvement_value': [100.0, 200.0],
+            'improvement_value_market': [100.0, 200.0],
             'geometry': [box(0, 0, 10, 10), box(10, 0, 20, 10)],
         },
         crs='epsg:4326',
@@ -314,7 +314,7 @@ class TestLoadGeospine:
         # Overlay restored geometry-free; reference fully re-prepared.
         assert 'geometry' not in attr_state.overlays[PARCEL].columns
         ref = attr_state.references[PARCEL]
-        assert 'improvement_value_per_ha' in ref.columns
+        assert 'improvement_value_market_per_ha' in ref.columns
         assert ref.index.name == 'parcel_id'
         assert attr_state.reference_types[PARCEL] == 'parcel'
 

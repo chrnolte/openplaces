@@ -104,7 +104,7 @@ BASE_LAYERS: tuple[BaseLayer, ...] = (
             ),
             Variant(
                 'template_footprint_output__improvement_value',
-                'improvement_value - US-NC-AR_footprint-cheer-2026',
+                'improvement_value_market - US-NC-AR_footprint-cheer-2026',
                 'Improvement value (parcel, per area)',
             ),
         ),

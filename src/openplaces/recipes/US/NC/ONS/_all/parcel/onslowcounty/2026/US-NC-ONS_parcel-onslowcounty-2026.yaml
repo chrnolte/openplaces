@@ -170,10 +170,10 @@ columns:
   renovation_year: REMODELED
   last_sale_date: SALEDATE
   last_sale_price: SALEPRICE
-  land_value: MUNISLAND
-  improvement_value: FINALFULLB
-  total_value: TAXMARKETV
-  current_use_value: FINALFULLL
+  land_value_market: MUNISLAND
+  improvement_value_market: FINALFULLB
+  total_value_market: TAXMARKETV
+  land_value_use: FINALFULLL
 
 transformations:
   - type: string
@@ -215,7 +215,7 @@ transformations:
   # cell missing on rows outside the present-use program.
   - type: binary
     operation: subtract
-    inputs: [current_use_value, land_value]
+    inputs: [land_value_use, land_value_market]
     output: _use_gap
   - type: unary
     operation: null_if_equal
@@ -224,8 +224,8 @@ transformations:
     output: _use_gap
   - type: binary
     operation: add
-    inputs: [_use_gap, land_value]
-    output: current_use_value
+    inputs: [_use_gap, land_value_market]
+    output: land_value_use
 
 drop_columns:
   - half_bathroom_equivalent

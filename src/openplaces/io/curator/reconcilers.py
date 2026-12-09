@@ -19,7 +19,7 @@ def _source_token(col: str, default: str | None = None) -> str:
 
     A column with no provenance suffix at all (e.g. a bare canonical name
     like ``structure_value``) falls back to *default* when given, else to
-    *col* itself. An imputed-evidence column (``land_value_imputed_parcel``)
+    *col* itself. An imputed-evidence column (``land_value_market_imputed_parcel``)
     has no single token: :func:`pick_first_value` carries its own per-row
     sidecar instead (:func:`_imputed_column_tokens`).
     """
@@ -34,7 +34,7 @@ def _source_token(col: str, default: str | None = None) -> str:
 def _imputed_column_tokens(curated, col: str) -> pd.Series:
     """The per-row tokens of an imputed-evidence column *col*.
 
-    A column such as ``land_value_imputed`` is a passthrough of the
+    A column such as ``land_value_market_imputed`` is a passthrough of the
     source's real value on most rows and an estimate only on the rest
     (see :func:`~openplaces.io.curator.land_value.impute_land_value`), so
     only its own ``{col}_source`` sidecar says which rows were filled and
@@ -90,7 +90,7 @@ def pick_first_value(
             priority:
               n_dwellings: [n_dwellings_overture, n_dwellings_parcel]
               year_built: [year_built_parcel]
-              improvement_value: [improvement_value_parcel]
+              improvement_value_market: [improvement_value_market_parcel]
     valid_range : dict of {feature: [min, max]}, optional
         Inclusive plausibility bounds per feature. An out-of-range value
         in a candidate column is treated as missing, so selection falls
@@ -900,7 +900,10 @@ def resolve_by_vote(
     if base_output:
         curated[base_output] = pd.Categorical(base)
     winner, token, best_score, second_score, class_scores = score_decisions(
-        curated, decisions, set(score_columns) if score_columns else None
+        curated,
+        decisions,
+        set(score_columns) if score_columns else None,
+        default_source=default_source,
     )
     for cls, column in (score_columns or {}).items():
         if cls in class_scores:

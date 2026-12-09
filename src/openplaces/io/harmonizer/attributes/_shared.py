@@ -137,8 +137,8 @@ _POLYGON_REF_COLS = [
     'damage_category',
     'damage_subcategory',
     'damage_category_combined',
-    'improvement_value',
-    'land_value',
+    'improvement_value_market',
+    'land_value_market',
     'year_built',
     'address',
 ]

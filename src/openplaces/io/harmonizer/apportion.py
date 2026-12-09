@@ -20,7 +20,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from openplaces.io.harmonizer.dominant_parcel import dominant_overlaps
+from openplaces.io.harmonizer.dominant_parcel import dominant_overlaps, tie_breakers
 
 __all__ = [
     'APPORTIONED_VALUE_COLUMNS',
@@ -67,34 +67,51 @@ def secondary_pairs_from(column: pd.Series | None) -> set[tuple]:
 # Reference columns this module knows how to apportion; anything else is the
 # caller's business (e.g. the registry-driven generic aggregation in
 # add_source_evidence).
+#
+# The value columns come in two bases (ruling M40b): the market basis
+# and the basis as taxed (`_assessed`). Each column is split from its
+# own reference column only, so an assessed figure never reaches a
+# market column or the reverse. A roll that states assessed values
+# alone thus gives its entities assessed shares and no market ones.
 APPORTIONED_VALUE_COLUMNS = (
-    'improvement_value',
+    'improvement_value_market',
     'n_dwellings',
     'year_built',
-    'land_value',
-    'total_value',
+    'land_value_market',
+    'total_value_market',
     'address',
-    'land_value_imputed',
-    'improvement_value_imputed',
+    'land_value_market_imputed',
+    'improvement_value_market_imputed',
+    'improvement_value_assessed',
+    'land_value_assessed',
+    'total_value_assessed',
 )
 
-# Columns sharing improvement_value's overlap-fraction, secondary-masked,
-# dwelling-suppressed treatment (as opposed to land_value's whole-value-on-
+# Columns sharing improvement_value_market's overlap-fraction, secondary-masked,
+# dwelling-suppressed treatment (as opposed to land_value_market's whole-value-on-
 # principal-entity-only special case below). A shared tuple/loop means the
-# equal_area_ref_ids exemption and improvement_value_imputed both apply
-# uniformly, with no duplicated logic: improvement_value_imputed always
-# receives the exact same per-entity relative shares improvement_value itself
+# equal_area_ref_ids exemption and improvement_value_market_imputed both apply
+# uniformly, with no duplicated logic: improvement_value_market_imputed always
+# receives the exact same per-entity relative shares improvement_value_market itself
 # resolves to.
-PROPORTIONAL_SPLIT_COLUMNS = ('improvement_value', 'improvement_value_imputed')
+#
+# improvement_value_assessed is the same improvement value stated on
+# the basis as taxed, so it takes the same shares as its market
+# sibling, in a column of its own.
+PROPORTIONAL_SPLIT_COLUMNS = (
+    'improvement_value_market',
+    'improvement_value_market_imputed',
+    'improvement_value_assessed',
+)
 
-# Columns sharing land_value's whole-value-on-principal-entity-only treatment
-# (as opposed to PROPORTIONAL_SPLIT_COLUMNS above). land_value_imputed is
-# conceptually "land_value, gap-filled" -- the same whole-parcel-value concept,
+# Columns sharing land_value_market's whole-value-on-principal-entity-only treatment
+# (as opposed to PROPORTIONAL_SPLIT_COLUMNS above). land_value_market_imputed is
+# conceptually "land_value_market, gap-filled" -- the same whole-parcel-value concept,
 # just with the source's own value passed through where present and a learned
 # estimate substituted only where it was genuinely missing -- so it gets the
 # identical apportionment treatment, not the area-proportional one meant for
 # improvement/structure values.
-# total_value joins them rather than the proportional split: it is
+# total_value_market joins them rather than the proportional split: it is
 # land + structures, so spreading it across every footprint would divide the
 # land half by building geometry, and a parcel's total is in any case a
 # single figure the assessor wrote once.
@@ -105,7 +122,15 @@ PROPORTIONAL_SPLIT_COLUMNS = ('improvement_value', 'improvement_value_imputed')
 # the two shipped CHEER bundles, because multi-building parcels are
 # disproportionately the high-value commercial tail.
 # `_assert_not_over_allocated` enforces the distinction on every call.
-WHOLE_VALUE_COLUMNS = ('land_value', 'land_value_imputed', 'total_value')
+# land_value_assessed and total_value_assessed are whole per parcel for
+# the same reasons as their market siblings.
+WHOLE_VALUE_COLUMNS = (
+    'land_value_market',
+    'land_value_market_imputed',
+    'total_value_market',
+    'land_value_assessed',
+    'total_value_assessed',
+)
 
 
 def apportion_reference_values(
@@ -127,9 +152,18 @@ def apportion_reference_values(
 ) -> pd.DataFrame:
     """Apportion reference values to spine entities over an n:m link.
 
+    Each value column is split from the reference column of the same
+    name only, so the two bases (ruling M40b) stay apart: a market
+    column is filled from market values alone and an `_assessed` column
+    from assessed values alone. A reference stating assessed values only
+    gives its entities assessed shares and leaves their market columns
+    missing. The tie between equal overlaps is broken by the market
+    improvement value, which ranks the references and is not written.
+
     Column semantics (only columns present in *ref_values* are produced):
 
-    - ``improvement_value``, ``improvement_value_imputed``
+    - ``improvement_value_market``, ``improvement_value_market_imputed``,
+      ``improvement_value_assessed``
       (:data:`PROPORTIONAL_SPLIT_COLUMNS`): each multiplied by every pair's
       within-reference overlap fraction and summed per spine entity
       (missing, not 0, where every linked reference lacks the value);
@@ -146,7 +180,9 @@ def apportion_reference_values(
       *equal_area_ref_ids*.
     - ``year_built``: 0 treated as missing, mean over the entity's linked
       references (unweighted).
-    - ``land_value``, ``land_value_imputed``, ``total_value``
+    - ``land_value_market``, ``land_value_market_imputed``,
+      ``total_value_market``, ``land_value_assessed``,
+      ``total_value_assessed``
       (:data:`WHOLE_VALUE_COLUMNS`): the dominant (largest-overlap)
       reference's value, kept only on principal entities
       (``priority == 'primary'`` when *priority* is given, else entities
@@ -197,7 +233,7 @@ def apportion_reference_values(
         Spine ids with dwelling-point evidence. Within references where at
         least one linked entity has such evidence, entities without it get a
         zero share (fractions renormalize over the rest) and their
-        ``land_value`` is suppressed (Lochhead et al. 2026, Table 4,
+        ``land_value_market`` is suppressed (Lochhead et al. 2026, Table 4,
         Cases 1–2 vs. Case 3). An entity whose *priority* is
         ``'primary'`` is never suppressed: the priority step keeps a
         large building primary beside a dwelling-point footprint on
@@ -239,8 +275,9 @@ def apportion_reference_values(
         Improvement value and area per reference id, read only to break
         a tie between two equal overlaps when choosing the dominant
         reference (`dominant_parcel.rank_overlaps`). Without
-        *tie_improvement_value*, the `improvement_value` column of
-        *ref_values* is used where present.
+        *tie_improvement_value*, the improvement value of *ref_values* is
+        read as `dominant_parcel.tie_breakers` reads it (market where
+        stated, else assessed).
 
     Returns
     -------
@@ -302,7 +339,7 @@ def apportion_reference_values(
         if suppress.any():
             suppressed_ids = set(spine_ids[suppress])
 
-    # n_dwellings/land_value keep the plain dwelling-linked suppression,
+    # n_dwellings/land_value_market keep the plain dwelling-linked suppression,
     # unaffected by equal_area_ref_ids (see docstring).
     fraction_suppressed = _zero_and_renormalize(fraction, suppress)
 
@@ -418,14 +455,15 @@ def apportion_reference_values(
     whole_allocations: dict[str, pd.DataFrame] = {}
     whole_value_cols = [c for c in WHOLE_VALUE_COLUMNS if c in value_cols]
     if whole_value_cols or 'address' in value_cols:
-        if tie_improvement_value is None and 'improvement_value' in ref_values:
-            tie_improvement_value = ref_values['improvement_value']
+        if tie_improvement_value is None:
+            # Market where the reference states it, else assessed.
+            tie_improvement_value, _area = tie_breakers(ref_values)
         dominant = dominant_overlaps(
             attrs,
             spine_id_col=spine_id_col,
             ref_id_col=ref_id_col,
             area_col=area_col,
-            improvement_value=tie_improvement_value,
+            improvement_value_market=tie_improvement_value,
             ref_area=tie_ref_area,
         ).set_index(spine_id_col)
         if 'address' in value_cols:

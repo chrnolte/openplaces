@@ -141,9 +141,9 @@ columns:
   last_sale_date: SALEDATE
   last_sale_price: SALEPRICE
   last_sale_qualification_code: SALECODE
-  land_value: LANDVALUE
-  improvement_value: TOT_B_VAL
-  total_value: APR_VAL
+  land_value_market: LANDVALUE
+  improvement_value_market: TOT_B_VAL
+  total_value_market: APR_VAL
 
 transformations:
   - type: string

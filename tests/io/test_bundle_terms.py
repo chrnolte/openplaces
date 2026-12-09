@@ -492,8 +492,8 @@ def test_discovered_sales_withhold_the_sale_not_the_parcel(monkeypatch):
             'admin3_id': ['US-XX-AAA', 'US-XX-AAA'],
             'last_sale_price': [100000.0, 250000.0],
             'land_use_class_parcel': ['101', '104'],
-            'land_value_parcel': [50000.0, 80000.0],
-            'land_value_parcel_source': ['parcel', 'parcel'],
+            'land_value_market_parcel': [50000.0, 80000.0],
+            'land_value_market_parcel_source': ['parcel', 'parcel'],
         }
     )
 
@@ -501,7 +501,7 @@ def test_discovered_sales_withhold_the_sale_not_the_parcel(monkeypatch):
 
     assert out['last_sale_price'].isna().all()
     assert out['land_use_class_parcel'].tolist() == ['101', '104']
-    assert out['land_value_parcel'].tolist() == [50000.0, 80000.0]
+    assert out['land_value_market_parcel'].tolist() == [50000.0, 80000.0]
     assert counts == {'closedvendor': {'rows': 0, 'cells': 2}}
 
 
@@ -511,7 +511,7 @@ def test_a_source_read_as_a_layer_reaches_everything_it_maps(monkeypatch):
     roll = _restricted_recipe(
         'US-NC-XX_parcel-closedvendor-2026',
         'parcel',
-        {'year_built': 'YB', 'land_value': 'LV'},
+        {'year_built': 'YB', 'land_value_market': 'LV'},
     )
     geospine = {
         'id': 'US_parcel-geospine-2026',
@@ -527,4 +527,4 @@ def test_a_source_read_as_a_layer_reaches_everything_it_maps(monkeypatch):
     (entry,) = restricted_inputs(curate)
 
     assert entry['layer_source'] is True
-    assert entry['attributes'] == ['land_value', 'year_built']
+    assert entry['attributes'] == ['land_value_market', 'year_built']

@@ -68,18 +68,23 @@ def _attribute_polygon_reference(
     numeric value-distribution blocks are column-guarded, so they simply do not
     run when the requested columns do not include them.
 
+    The value blocks read the market basis only (the `_market` columns,
+    ruling M40b): a reference without market values gives the spine no
+    apportioned value and no improvement tie-breaker.
+
     Parameters
     ----------
     thresholds : dict, optional
-        ``use_volume_weight`` (bool, default False) — weight ``improvement_value``
-        and ``n_dwellings`` distribution by ``area × n_stories`` instead of
-        area alone (Lochhead et al. 2026).  Requires a ``n_stories*`` column in
+        ``use_volume_weight`` (bool, default False) — weight
+        ``improvement_value_market`` and ``n_dwellings`` distribution
+        by ``area × n_stories`` instead of area alone (Lochhead et al.
+        2026).  Requires a ``n_stories*`` column in
         the spine (populated by a prior NSI ``link_to_reference`` step).
     dwelling_linked_ids : set, optional
         Spine IDs linked to a dwelling point
         (:class:`~openplaces.core.schema.SourceGeometryType.single_dwelling_point`
-        source).  When provided, parcel values (``improvement_value``,
-        ``land_value``, ``n_dwellings``) are distributed only to
+        source).  When provided, parcel values (``improvement_value_market``,
+        ``land_value_market``, ``n_dwellings``) are distributed only to
         dwelling-linked footprints within parcels that have dwelling evidence
         (Lochhead et al. 2026, Table 4, Cases 1–2 vs. Case 3).
     remap_id : str, optional
@@ -155,8 +160,8 @@ def _attribute_polygon_reference(
     # chooses for land value and address are the same parcel.
     tie_value, tie_area = tie_breakers(ref_polys)
 
-    # Value apportionment (improvement_value, n_dwellings, year_built,
-    # land_value, address — overlap-fraction shares, dwelling-linked
+    # Value apportionment (improvement_value_market, n_dwellings, year_built,
+    # land_value_market, address — overlap-fraction shares, dwelling-linked
     # suppression, primary-only and secondary rules) is delegated to the
     # shared implementation the curate stage also uses on the persisted link
     # sidecar; joined back onto the spine, suffixed, below.
@@ -225,7 +230,7 @@ def _attribute_polygon_reference(
     primary_footprints = dominant_overlaps(
         footprint_parcel_areas,
         spine_id_col=spine_id_col,
-        improvement_value=tie_value,
+        improvement_value_market=tie_value,
         ref_area=tie_area,
     ).set_index(spine_id_col)
     spine[n_spine_per_ref_col] = (
@@ -293,7 +298,7 @@ def _attribute_polygon_reference(
         dominant_overlaps(
             footprint_ref_attrs.reset_index(),
             spine_id_col=spine_id_col,
-            improvement_value=tie_value,
+            improvement_value_market=tie_value,
             ref_area=tie_area,
         ).set_index(spine_id_col)
         if categorical_cols
@@ -404,9 +409,9 @@ def _attribute_polygon_reference(
                     ),
                     'tax_class_label': f'tax_class_label{suffix}',
                     'damage_category_combined': f'damage_category_combined{suffix}',
-                    'improvement_value': f'improvement_value{suffix}',
+                    'improvement_value_market': f'improvement_value_market{suffix}',
                     'n_dwellings': f'n_dwellings{suffix}',
-                    'land_value': f'land_value{suffix}',
+                    'land_value_market': f'land_value_market{suffix}',
                     'year_built': f'year_built{suffix}',
                     'address': f'address{suffix}',
                 }

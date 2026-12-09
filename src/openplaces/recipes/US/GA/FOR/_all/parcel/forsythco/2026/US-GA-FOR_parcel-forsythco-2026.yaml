@@ -77,8 +77,8 @@ columns:
   owner_city: PSTLCITY
   owner_admin2_id_admin1: PSTLSTATE
   owner_postal_code: PSTLZIP5
-  land_value: LNDVALUE
-  total_value: CNTASSDVAL
+  land_value_market: LNDVALUE
+  total_value_assessed: CNTASSDVAL
   year_built: RESYRBLT
   gross_floor_area_sqft: BLDGAREA
   tax_class_description: USEDSCRP

@@ -100,7 +100,7 @@ columns:
   address_number: SITUS STREET NUM
   address_street: SITUS STREET NAME
   city: SITUS CITY
-  total_value: MKT VAL
+  total_value_market: MKT VAL
   living_area_sqft: BLDG HEAT AREA
   year_built: YEAR_BUILT
   tax_neighborhood_code: NBHD CD

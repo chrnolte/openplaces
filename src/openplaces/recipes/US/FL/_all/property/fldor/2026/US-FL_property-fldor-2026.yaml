@@ -101,13 +101,13 @@ columns:
   tax_class_code: DOR_UC
   use_group_admin3: PA_UC
   tax_special_assessment: SPASS_CD
-  market_value: JV
+  total_value_market: JV
   market_value_change: JV_CHNG
   market_value_change_code: JV_CHNG_CD
   assessed_value_school_district: AV_SD
-  assessed_value_non_school_district: AV_NSD
+  total_value_assessed: AV_NSD
   tax_value_school_district: TV_SD
-  tax_value_non_school_district: TV_NSD
+  total_value_taxable: TV_NSD
   market_value_homestead: JV_HMSTD
   assessed_value_homestead: AV_HMSTD
   market_value_non_homestead_residential: JV_NON_HMSTD_RESD
@@ -115,7 +115,7 @@ columns:
   market_value_residential_and_non_residential: JV_RESD_NON_RESD
   assessed_value_residential_and_non_residential: AV_RESD_NON_RESD
   market_value_classified_use: JV_CLASS_USE
-  assessed_value_classified_use: AV_CLASS_USE
+  land_value_use: AV_CLASS_USE
   market_value_water_recharge: JV_H2O_RECHRGE
   assessed_value_water_recharge: AV_H2O_RECHRGE
   market_value_conservation_land: JV_CONSRV_LND
@@ -131,7 +131,7 @@ columns:
   parcel_split_code: PAR_SPLT
   disaster_code: DISTR_CD
   disaster_year: DISTR_YR
-  land_value: LND_VAL
+  land_value_assessed: LND_VAL
   land_unit_code: LND_UNTS_CD
   n_land_units: NO_LND_UNTS
   land_area_sqft: LND_SQFOOT
@@ -143,7 +143,7 @@ columns:
   living_area_sqft: TOT_LVG_AREA
   n_buildings: NO_BULDNG
   n_dwellings: NO_RES_UNTS
-  special_feature_value: SPEC_FEAT_VAL
+  special_feature_value_market: SPEC_FEAT_VAL
   last_sale_multi_parcel: MULTI_PAR_SAL1
   last_sale_qualification_code: QUAL_CD1
   last_sale_vacant: VI_CD1
@@ -193,28 +193,68 @@ columns:
   previous_homestead_county_code: CONO_PRV_HM
   previous_homestead_parcel_id: PARCEL_ID_PRV_HMSTD
   homestead_value_transfer_year: YR_VAL_TRNSF
-  exemption_value: EXEMPTIONS
+  total_value_exempt: EXEMPTIONS
   file_sequence_number: SEQ_NO
   submission_id: RS_ID
   parcel_id_admin2_2: MP_ID
   parcel_id_admin2: STATE_PAR_ID
 
 transformations:
-  # Florida's NAL states a just (market) value and a land value and no
-  # improvement value; the improvement is the difference, which is how
-  # the state's own documentation defines it. Arithmetic on two figures
-  # the assessor stated, not an estimate, so it is not marked imputed,
-  # on the same footing as apportioning a recorded total.
+  # M40b row condition: LND_VAL is the classified-use value on land
+  # in a use program (agricultural classification and the like) and
+  # the market value elsewhere. JV_CLASS_USE, the just value of
+  # classified land, is blank on a row with no classified land, so
+  # there LND_VAL states market and is copied to land_value_market.
+  # The NAL carries JV_CLASS_USE (and SPEC_FEAT_VAL) from the 2009
+  # roll on; in an earlier year's file the field is absent, its blank
+  # says nothing, and no row gets a market land value.
+  # Measured 2026-12-04 on US-FL-LA: the 2025 NAL leaves JV_CLASS_USE
+  # blank on 204,597 rows and states it on 5,460; no row writes 0.
+  - type: copy_where
+    input: land_value_assessed
+    where:
+      - {column: market_value_classified_use, missing: true}
+      - {column: tax_year, at_least: 2009}
+    output: land_value_market
+  # M40e derived part (derived_columns: classified_use; the
+  # maintainer's ruling "m40e FL classified rows", 2026-12-04). On a
+  # row with classified land, LND_VAL holds that land at its
+  # classified-use value AV_CLASS_USE; the roll's own just value of the
+  # classified land, JV_CLASS_USE, replaces it. Both fields are stated
+  # from the 2009 roll on, and no earlier year is filled.
+  # Measured 2026-12-04 on US-FL-LA: the 2009 to 2025 rolls state both on 95,568 rows, neither on the rest.
+  - type: expression
+    expression: >-
+      land_value_assessed - land_value_use + market_value_classified_use
+    inputs: [land_value_assessed, land_value_use, market_value_classified_use]
+    output: land_value_market_classified
+  - type: copy_where
+    input: land_value_market_classified
+    where:
+      - {column: tax_year, at_least: 2009}
+    output: land_value_market_classified
+  - type: aggregate
+    operation: coalesce
+    inputs: [land_value_market, land_value_market_classified]
+    output: land_value_market
+  - {type: unary, operation: to_numeric, input: land_value_market,
+     output: land_value_market}
+  # M40b derived part (derived_columns: total_minus_land). The NAL
+  # states a just (market) value and a land value and no improvement
+  # value; DOR's documentation defines the improvement as Just Value -
+  # Land Value - Special Features Value. Written only where land is
+  # at market (the rows above) and all three figures are stated.
   #
   # It matters most where a county's parcel layer omits condominium
   # units: Miami-Dade's sales reach their property row and carried a
   # land value on 96.6% of rows but an improvement value on none,
   # because the roll is the only source for those units and the roll
   # never named the column.
-  - type: binary
-    operation: subtract
-    inputs: [market_value, land_value]
-    output: improvement_value
+  - type: expression
+    expression: >-
+      total_value_market - land_value_market - special_feature_value_market
+    inputs: [total_value_market, land_value_market, special_feature_value_market]
+    output: improvement_value_market
   # The state writes both ZIP fields without leading zeros (owners'
   # ZIPs in the Northeast arrive with four or three digits) and a
   # lone 0 for "no ZIP". 0 becomes missing and the rest is padded to
@@ -228,6 +268,26 @@ transformations:
      args: {value: "0"}, output: owner_postal_code}
   - {type: string, operation: zfill, input: owner_postal_code,
      args: {width: 5}, output: owner_postal_code}
+
+# Columns the transformations derive rather than copy, each with the
+# method its _source label names. Market land is derived on the rows
+# with classified land only, which harmonize finds by their stated
+# AV_CLASS_USE (JV_CLASS_USE is dropped below; the 2009 to 2025 Lake
+# rolls state the two on the same rows).
+derived_columns:
+  improvement_value_market: total_minus_land
+  land_value_market:
+    method: classified_use
+    where:
+      - {column: land_value_use, at_least: 0}
+      - {column: tax_year, at_least: 2009}
+
+# Working columns the transformations read and nothing after them:
+# JV_CLASS_USE only decides which rows state market land and supplies
+# the classified land's market value.
+drop_columns:
+  - market_value_classified_use
+  - land_value_market_classified
 
 # Columns to be cast to categorical (saves space)
 columns_to_categorical:

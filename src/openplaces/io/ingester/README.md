@@ -235,15 +235,17 @@ that. The pair (unit key, lot key) the split records is read three times:
   split layer itself by `lot_id_local`. An account on several lots becomes
   one row per lot: its land is divided by lot area, every other additive
   value goes whole to the largest lot and stays empty on the rest, because
-  a building stands on one lot (`total_value` so overstates the largest
-  lot by the others' land).
+  a building stands on one lot (a total, `total_value_market` or
+  `total_value_assessed`, so overstates the largest lot by the others'
+  land). Each value basis is moved in its own column; none is combined
+  with another (ruling M40b).
 `aggregate_from_entities` sums over the link table when a valid one exists
 and falls back to the key column otherwise: on a lot any roll describes,
 rows whose `link_source` is only `:units` are left out, so a roll and the
 units split off the parcel layer are never summed together; shares scale
 summed columns; `*_shared_key` links are skipped.
 Measured 2026-09-21 on US-TX-GAL: rebuilt end to end, curated parcel
-`total_value` $151.4bn to $79.2bn against a roll of $75.9bn, roll rows on
+`total_value_market` $151.4bn to $79.2bn against a roll of $75.9bn, roll rows on
 a parcel unchanged at 173,697. A lot with a single record yields no
 property row, so where no roll exists the property spine holds stacked
 units only (all of Wisconsin:

@@ -135,9 +135,9 @@ columns:
   foundation_description: FondDes1
   last_sale_date: DDATE
   last_sale_price: SALE_PRICE
-  land_value: LAND_VALUE
-  improvement_value: STRUC_VAL
-  total_value: Total_EMV
+  land_value_market: LAND_VALUE
+  improvement_value_market: STRUC_VAL
+  total_value_market: Total_EMV
 
 transformations:
   - type: string

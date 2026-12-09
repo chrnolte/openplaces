@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from openplaces.core.provenance import NOT_ON_ROLL, TOKEN_SEPARATOR
+from openplaces.core.provenance import NOT_ON_ROLL, find_route_tokens
 from openplaces.core.schema import AdminId
 from openplaces.io.harmonizer import _PROVENANCE_SUFFIX, HarmonizeState, _record_source
 from openplaces.recipe import source_id_from_recipe_id
@@ -215,13 +215,17 @@ def _coarser_than(labels: pd.Series, scopes: dict[str, int], scope: int) -> pd.S
     """True where every source a label names is scoped coarser than *scope*.
 
     A label naming a source this unit does not know, or none at all,
-    is not shown to be coarser, so its value is kept.
+    is not shown to be coarser, so its value is kept. A label's bracket
+    of phrases (`nconemap (basis inferred)`) is not read as part of
+    its source, and a derived value's label (`imputed from assessment
+    ratio (nconemap)`) names the source in its bracket
+    (`provenance.find_route_tokens`).
     """
 
     def coarser(label) -> bool:
         if label is None or pd.isna(label):
             return False
-        parts = [p for p in str(label).split(TOKEN_SEPARATOR) if p]
+        parts = find_route_tokens(label)
         if not parts:
             return False
         return all(p in scopes and scopes[p] < scope for p in parts)

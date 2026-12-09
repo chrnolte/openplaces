@@ -47,6 +47,7 @@ from __future__ import annotations
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
+from openplaces.core.provenance import find_route_tokens, is_imputed
 from openplaces.io.harmonizer import _PROVENANCE_SUFFIX
 from openplaces.io.harmonizer.links.combine import RowRule
 from openplaces.recipe import source_id_from_recipe_id
@@ -211,6 +212,7 @@ def _settled(
     label: str,
     own: pd.Series,
     held: pd.DataFrame | None,
+    marked: str | None = None,
 ) -> tuple[pd.Series, pd.Series]:
     """A column's values as the lot keeps them, and whose they are.
 
@@ -218,7 +220,9 @@ def _settled(
     `withhold_property_values` takes the copy back (`note_write`). The
     `_source` names who wrote a cell; where it names no one, a value on
     a lot the reference draws counts as its own, elsewhere as
-    another's.
+    another's. *marked* is the label the reference's own recipe gives
+    the column (`derived_columns`): a cell carrying it is the
+    reference's own, though it reads as filled.
 
     Returns
     -------
@@ -240,7 +244,24 @@ def _settled(
         values = values.astype(object).where(~is_held, held['value'])
         labels = labels.where(~is_held, held['label'])
     labels = labels.astype('string')
-    other = labels.ne(label).fillna(False).astype(bool) | (labels.isna() & ~own)
+    # An observed label may carry a bracket of phrases (`nconemap
+    # (basis inferred)`, ruling M42); it is still the source's own
+    # cell. A filled label is another's, as before.
+    stated = pd.Series(labels.dropna().unique(), dtype=object)
+    filled = is_imputed(stated)
+    # A value the reference's recipe derives from its own row reads as
+    # filled (`imputed from assessment ratio (wiscedu)`) and is still
+    # its own: counted as another's, its own join emptied it on every
+    # lot it draws (measured 2026-12-04 on US-WI-VI: 31,114 of 31,114
+    # derived land values).
+    mine = {
+        v
+        for v, by_us in zip(stated, filled, strict=True)
+        if v in (label, marked) or (not by_us and find_route_tokens(v) == [label])
+    }
+    other = (labels.notna() & ~labels.isin(mine)).fillna(False).astype(bool) | (
+        labels.isna() & ~own
+    )
     return values, values.notna() & other
 
 
@@ -253,6 +274,7 @@ def value_group_writes(
     suffix: str | None = None,
     protected: set[str] | frozenset = frozenset(),
     held: dict | None = None,
+    marked: dict[str, str] | None = None,
 ) -> dict[str, tuple[pd.Series, RowRule]]:
     """The writes of a value group, each with its per-column rule.
 
@@ -283,6 +305,10 @@ def value_group_writes(
         its statement.
     held : dict, optional
         The property-write record (`PROPERTY_WRITES_KEY`), by column.
+    marked : dict of {str: str}, optional
+        Per output column, the label the reference's own recipe gives
+        it where that differs from *label* (`derived_columns`,
+        `basis_inferred`); a cell carrying it is the reference's own.
 
     Returns
     -------
@@ -297,6 +323,7 @@ def value_group_writes(
     def spine_name(column: str) -> str:
         return f'{column}{suffix}' if suffix else column
 
+    marked = marked or {}
     drawn_by = spine['geometry_source'].astype('string')
     own = drawn_by.eq(label).fillna(False).astype(bool)
     group = [*rule.values, *([rule.year] if rule.year else [])]
@@ -311,7 +338,9 @@ def value_group_writes(
         else:
             continue
         if column in protected and name in spine.columns:
-            kept, others = _settled(spine, name, label, own, (held or {}).get(name))
+            kept, others = _settled(
+                spine, name, label, own, (held or {}).get(name), marked.get(column)
+            )
             values = values.astype(object).where(~own, kept.where(~others))
         numeric = name in spine.columns and is_numeric_dtype(spine[name])
         if numeric or is_numeric_dtype(incoming.get(column, values)):
@@ -330,7 +359,14 @@ def value_group_writes(
 
     states_any = any_of(statements[c].notna() for c in rule.values if c in statements)
     settled = [
-        _settled(spine, spine_name(c), label, own, (held or {}).get(spine_name(c)))
+        _settled(
+            spine,
+            spine_name(c),
+            label,
+            own,
+            (held or {}).get(spine_name(c)),
+            marked.get(c),
+        )
         for c in rule.values
         if spine_name(c) in spine.columns
     ]

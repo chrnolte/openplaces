@@ -127,9 +127,9 @@ columns:
   n_bedrooms: Bedroom_Co
   heating_type: Heating_No
   land_area_ac: Acres
-  land_value: Land_Value
-  improvement_value: Improvemen
-  total_value: Total_Valu
+  land_value_assessed: Land_Value
+  improvement_value_assessed: Improvemen
+  total_value_assessed: Total_Valu
   clean_and_green: Clean___Gr
   last_sale_date: Sale_Date
   last_sale_price: Sale_Price

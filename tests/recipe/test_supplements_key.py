@@ -26,7 +26,7 @@ _STRIP = {'type': 'string', 'operation': 'lstrip', 'input': 'ACCT', 'output': _K
 def _roll(**extra):
     return {
         'recipe_id': _ROLL,
-        'columns': {'parcel_id_admin2_2': 'GEO', 'total_value': 'VAL'},
+        'columns': {'parcel_id_admin2_2': 'GEO', 'total_value_market': 'VAL'},
         'transformations': [_STRIP],
         'parcel_id_local': {'source': 'parcel_id_admin2_2', 'kind': 'parcel'},
         **extra,

@@ -37,9 +37,9 @@ def _curated():
     return pd.DataFrame(
         {
             'area_ha': [0.1, 0.3, 1.0, 0.5, 0.2],
-            'land_value': [50_000.0, 50_000.0, np.nan, 80_000.0, np.nan],
-            'land_value_imputed': [50_000.0, 50_000.0, np.nan, 80_000.0, np.nan],
-            'improvement_value': [150_000.0, 140_000.0, np.nan, 1.0, np.nan],
+            'land_value_market': [50_000.0, 50_000.0, np.nan, 80_000.0, np.nan],
+            'land_value_market_imputed': [50_000.0, 50_000.0, np.nan, 80_000.0, np.nan],
+            'improvement_value_market': [150_000.0, 140_000.0, np.nan, 1.0, np.nan],
             'is_common_area': [False, False, True, False, True],
             'subdivision_code': ['9001', '9001', '9001', '9002', '9002'],
             'plat_id_local': ['X-1', 'X-1', 'X-1', '77', '77'],
@@ -105,8 +105,8 @@ def test_the_step_writes_no_value_anywhere(monkeypatch):
     for column in before.columns:
         pd.testing.assert_series_equal(curated[column], before[column])
     # The common area keeps no land value (maintainer, 2026-10-24).
-    assert pd.isna(curated.loc['c', 'land_value'])
-    assert pd.isna(curated.loc['c', 'land_value_imputed'])
+    assert pd.isna(curated.loc['c', 'land_value_market'])
+    assert pd.isna(curated.loc['c', 'land_value_market_imputed'])
     new = set(curated.columns) - set(before.columns)
     assert new == {
         'common_land_share_ha',

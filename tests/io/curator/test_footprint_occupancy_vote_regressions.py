@@ -61,19 +61,19 @@ DEFAULTS = {
     # 0 is the zero-filled "Overture saw nothing here" value, so this
     # default really is no evidence; cases that want a count set one.
     'n_dwellings_overture': 0,
-    'improvement_value_parcel': 150_000.0,
-    'land_value_parcel': 50_000.0,
+    'improvement_value_market_parcel': 150_000.0,
+    'land_value_market_parcel': 50_000.0,
     # The parcel's own undivided values -- the denominator of the
     # manufactured-home value test, whose numerator stays the apportioned
-    # `improvement_value_parcel` above. Defaulted equal to the apportioned
+    # `improvement_value_market_parcel` above. Defaulted equal to the apportioned
     # pair, i.e. a parcel carrying exactly one building, so a case that does
     # not care about the distinction behaves as it always did.
-    'improvement_value_parcel_whole': 150_000.0,
-    'land_value_parcel_whole': 50_000.0,
+    'improvement_value_market_parcel_whole': 150_000.0,
+    'land_value_market_parcel_whole': 50_000.0,
     # The parcel's own undivided values, which the manufactured-home value
     # test reads -- distinct from the apportioned pair above.
-    'improvement_value_parcel_total': 150_000.0,
-    'land_value_parcel_total': 50_000.0,
+    'improvement_value_market_parcel_total': 150_000.0,
+    'land_value_market_parcel_total': 50_000.0,
     # The footprint sits on a parcel: the absence reading of the
     # manufactured-home value test needs one. A case modelling a footprint
     # no parcel covers sets it to None.
@@ -135,12 +135,15 @@ def _run(recipe, rows: list[dict]) -> pd.DataFrame:
     # that sets only the roll's values gets the same structure value.
     # A case modelling such a patch sets structure_value itself.
     for r in merged:
-        r.setdefault('structure_value', r['improvement_value_parcel'])
+        r.setdefault('structure_value', r['improvement_value_market_parcel'])
         r.setdefault(
-            'improvement_value_imputed_parcel_whole',
-            r['improvement_value_parcel_whole'],
+            'improvement_value_market_imputed_parcel_whole',
+            r['improvement_value_market_parcel_whole'],
         )
-        r.setdefault('land_value_imputed_parcel_whole', r['land_value_parcel_whole'])
+        r.setdefault(
+            'land_value_market_imputed_parcel_whole',
+            r['land_value_market_parcel_whole'],
+        )
     # Each row is its own box 0.01 degrees from the next, touching
     # nothing, unless a case draws its own outline (shared walls).
     geometry = []
@@ -413,7 +416,7 @@ def test_shape_alone_cannot_overrule_a_roll_and_nsi_naming_site_built(
         # A zero improvement value with the roll silent.
         {
             'occupancy_type_building_nsi': 'Single Family, 1 story',
-            'improvement_value_parcel': 0.0,
+            'improvement_value_market_parcel': 0.0,
         },
     ],
     ids=['nsi-silent', 'roll-silent', 'fema-partner', 'no-value-roll-silent'],
@@ -427,7 +430,7 @@ _SITE_BUILT_NO_VALUE = {
     **_ROW_UNIT,
     'occupancy_type_parcel': 'Single-Family',
     'occupancy_type_building_nsi': 'Single Family, 1 story',
-    'improvement_value_parcel': 0.0,
+    'improvement_value_market_parcel': 0.0,
     'tax_class_label_parcel': 'Residential',
 }
 
@@ -504,8 +507,8 @@ class TestSharedWallGuard:
             recipe,
             self._row(
                 2,
-                improvement_value_parcel=0.0,
-                improvement_value_parcel_whole=0.0,
+                improvement_value_market_parcel=0.0,
+                improvement_value_market_parcel_whole=0.0,
             ),
         )
         assert out['occupancy_type'].astype(object).tolist() == ['Single-Family'] * 2
@@ -1261,11 +1264,11 @@ class TestManufacturedHomeValueTestBasis:
                     **self.MH_KEYWORD,
                     'n_dwellings_overture': 1,
                     # this building's apportioned share: almost nothing
-                    'improvement_value_parcel': 500.0,
+                    'improvement_value_market_parcel': 500.0,
                     # the parcel as a whole: a house plus land
-                    'improvement_value_parcel_whole': 120_000.0,
-                    'land_value_parcel_whole': 60_000.0,
-                    'land_value_parcel': 60_000.0,
+                    'improvement_value_market_parcel_whole': 120_000.0,
+                    'land_value_market_parcel_whole': 60_000.0,
+                    'land_value_market_parcel': 60_000.0,
                 }
             ],
         )
@@ -1281,9 +1284,9 @@ class TestManufacturedHomeValueTestBasis:
                 {
                     **self.MH_KEYWORD,
                     'n_dwellings_overture': 1,
-                    'improvement_value_parcel': 150_000.0,
-                    'improvement_value_parcel_whole': 150_000.0,
-                    'land_value_parcel_whole': 50_000.0,
+                    'improvement_value_market_parcel': 150_000.0,
+                    'improvement_value_market_parcel_whole': 150_000.0,
+                    'land_value_market_parcel_whole': 50_000.0,
                 }
             ],
         )
@@ -1295,18 +1298,18 @@ class TestManufacturedHomeValueTestBasis:
         """Identical structure-level numerator, two different parcel totals:
         the ratio has to follow the parcel's total. That is what makes the
         base consistent, and it is exactly what reading the apportioned
-        `land_value_parcel` could not guarantee."""
+        `land_value_market_parcel` could not guarantee."""
         shared = {
             **self.MH_KEYWORD,
             'n_dwellings_overture': 1,
-            'improvement_value_parcel': 3_000.0,
-            'land_value_parcel': 50_000.0,
-            'improvement_value_parcel_whole': 3_000.0,
+            'improvement_value_market_parcel': 3_000.0,
+            'land_value_market_parcel': 50_000.0,
+            'improvement_value_market_parcel_whole': 3_000.0,
         }
         # 3,000 / 53,000 = 5.7%, above the 2.5% cutoff
-        small = _run(recipe, [{**shared, 'land_value_parcel_whole': 50_000.0}])
+        small = _run(recipe, [{**shared, 'land_value_market_parcel_whole': 50_000.0}])
         # 3,000 / 5,003,000 = 0.06%, below it
-        big = _run(recipe, [{**shared, 'land_value_parcel_whole': 5_000_000.0}])
+        big = _run(recipe, [{**shared, 'land_value_market_parcel_whole': 5_000_000.0}])
 
         assert 'no_improvement_value' not in str(
             small['occupancy_type_source'].astype(object).iloc[0]
@@ -1333,12 +1336,12 @@ class TestNoImprovementValueFollowsStructureValue:
             [
                 {
                     **self.NSI_MH,
-                    'improvement_value_parcel': 0.0,
-                    'improvement_value_parcel_whole': 0.0,
-                    'land_value_parcel_whole': 20_000.0,
+                    'improvement_value_market_parcel': 0.0,
+                    'improvement_value_market_parcel_whole': 0.0,
+                    'land_value_market_parcel_whole': 20_000.0,
                     'structure_value': 64_000.0,
-                    'improvement_value_imputed_parcel_whole': 64_000.0,
-                    'land_value_imputed_parcel_whole': 20_000.0,
+                    'improvement_value_market_imputed_parcel_whole': 64_000.0,
+                    'land_value_market_imputed_parcel_whole': 20_000.0,
                 }
             ],
         )
@@ -1352,12 +1355,12 @@ class TestNoImprovementValueFollowsStructureValue:
             [
                 {
                     **self.NSI_MH,
-                    'improvement_value_parcel': 0.0,
-                    'improvement_value_parcel_whole': 0.0,
-                    'land_value_parcel_whole': 0.0,
+                    'improvement_value_market_parcel': 0.0,
+                    'improvement_value_market_parcel_whole': 0.0,
+                    'land_value_market_parcel_whole': 0.0,
                     'structure_value': None,
-                    'improvement_value_imputed_parcel_whole': None,
-                    'land_value_imputed_parcel_whole': None,
+                    'improvement_value_market_imputed_parcel_whole': None,
+                    'land_value_market_imputed_parcel_whole': None,
                 }
             ],
         )
@@ -1389,9 +1392,9 @@ class TestNoImprovementValueWithoutAParcelTotal:
             [
                 {
                     **self.NSI_MH,
-                    'improvement_value_parcel': 0.0,
-                    'improvement_value_parcel_whole': whole,
-                    'land_value_parcel_whole': whole,
+                    'improvement_value_market_parcel': 0.0,
+                    'improvement_value_market_parcel_whole': whole,
+                    'land_value_market_parcel_whole': whole,
                 }
             ],
         )
@@ -1406,9 +1409,9 @@ class TestNoImprovementValueWithoutAParcelTotal:
             [
                 {
                     **self.NSI_MH,
-                    'improvement_value_parcel': None,
-                    'improvement_value_parcel_whole': None,
-                    'land_value_parcel_whole': None,
+                    'improvement_value_market_parcel': None,
+                    'improvement_value_market_parcel_whole': None,
+                    'land_value_market_parcel_whole': None,
                 }
             ],
         )
@@ -1423,9 +1426,9 @@ class TestNoImprovementValueWithoutAParcelTotal:
                 {
                     **self.NSI_MH,
                     'parcel_id': None,
-                    'improvement_value_parcel': 0.0,
-                    'improvement_value_parcel_whole': None,
-                    'land_value_parcel_whole': None,
+                    'improvement_value_market_parcel': 0.0,
+                    'improvement_value_market_parcel_whole': None,
+                    'land_value_market_parcel_whole': None,
                 }
             ],
         )
@@ -1438,7 +1441,7 @@ class TestSecondaryFootprintsAreNotManufacturedByValueAlone:
     """An accessory building must never be called a manufactured home just
     because it was allocated no improvement value.
 
-    Apportionment *masks* `improvement_value_parcel` on secondary entities
+    Apportionment *masks* `improvement_value_market_parcel` on secondary entities
     (a shed is not credited with a share of the house's assessed value), so
     a secondary footprint's value indicator reads missing rather than zero.
     Were it ever to read zero -- a zero-fill added upstream, or a source
@@ -1459,9 +1462,9 @@ class TestSecondaryFootprintsAreNotManufacturedByValueAlone:
                     'n_dwellings_overture': 1,
                     'priority_on_parcel': 'secondary',
                     # the shape the mask would otherwise leave behind
-                    'improvement_value_parcel': 0.0,
-                    'improvement_value_parcel_whole': 120_000.0,
-                    'land_value_parcel_whole': 60_000.0,
+                    'improvement_value_market_parcel': 0.0,
+                    'improvement_value_market_parcel_whole': 120_000.0,
+                    'land_value_market_parcel_whole': 60_000.0,
                 }
             ],
         )
@@ -1475,9 +1478,9 @@ class TestSecondaryFootprintsAreNotManufacturedByValueAlone:
                 {
                     'n_dwellings_overture': 1,
                     'priority_on_parcel': 'secondary',
-                    'improvement_value_parcel': None,
-                    'improvement_value_parcel_whole': 120_000.0,
-                    'land_value_parcel_whole': 60_000.0,
+                    'improvement_value_market_parcel': None,
+                    'improvement_value_market_parcel_whole': 120_000.0,
+                    'land_value_market_parcel_whole': 60_000.0,
                 }
             ],
         )
@@ -1837,9 +1840,9 @@ class TestMultiSectionShapeBand:
             [
                 {
                     'n_dwellings_overture': 1,
-                    'improvement_value_parcel': 0.0,
-                    'improvement_value_parcel_whole': 0.0,
-                    'improvement_value_parcel_total': 0.0,
+                    'improvement_value_market_parcel': 0.0,
+                    'improvement_value_market_parcel_whole': 0.0,
+                    'improvement_value_market_parcel_total': 0.0,
                     **self.DOUBLE_WIDE,
                 }
             ],

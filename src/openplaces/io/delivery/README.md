@@ -202,7 +202,12 @@ passes: a row whose `geometry_source` names it is left out, a cell whose
 named after an attribute its recipe maps (or with its entity suffix), or whose
 sidecar names only its layer (`parcel`), are emptied unless a sidecar names
 another specific source. Emptied cells' sidecars read `withheld`, and the
-notice lists each source's counts.
+notice lists each source's counts. A roll value an attribute names
+carries its whole part (`redaction.withheld_value_columns`): a source
+mapping `land_value_market` withholds `land_value_assessed`,
+`land_value_use`, the taxable and exempt land and each of their forms
+(`_parcel`, `_parcel_whole`, `_imputed`, `_prior_year`, `at_sale_`), as
+the bare `land_value` did by prefix before ruling M40b split the bases.
 
 **Unreleased columns never leave, like personal ones.**
 `UNRELEASED_COLUMNS` (`land_value_region_id`, which an installation may

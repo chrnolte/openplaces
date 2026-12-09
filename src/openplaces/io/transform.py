@@ -11,6 +11,7 @@ YAML recipe specifications. It supports:
 - Date/time extractions
 - Complex expressions
 - Group operations over the rows that share a key (weighted mode)
+- Row-conditioned copies and per-row ratio scaling of a column
 - Pattern-based transformations
 """
 
@@ -695,6 +696,12 @@ def apply_transformation(
         elif transform_type == 'group':
             df[output_col] = _apply_group(df, config)
 
+        elif transform_type == 'copy_where':
+            df[output_col] = _copy_where(df, config, silent)
+
+        elif transform_type == 'scale_by_ratio':
+            df[output_col] = _scale_by_ratio(df, config)
+
         else:
             raise ValueError(f'Unknown transformation type: {transform_type}')
 
@@ -1220,6 +1227,160 @@ def _apply_group(
         no_group = config['args'].get('no_group') or []
         return counts.mask(df[by].isin(no_group))
     raise ValueError(f'Unknown group operation: {operation}')
+
+
+_WHERE_TESTS = (
+    'equals',
+    'not_equals',
+    'at_least',
+    'in',
+    'startswith',
+    'not_startswith',
+    'missing',
+)
+
+
+def _match_where(
+    df: pd.DataFrame, where: dict[str, Any] | list, silent: bool
+) -> pd.Series:
+    """Return the rows on which a `copy_where` condition holds.
+
+    A row whose condition column is missing never qualifies, under a
+    negated test too: a row that states nothing about its condition is
+    not known to meet it. The one exception is the `missing` test,
+    which asks for exactly that. A condition column absent from the
+    frame qualifies no row, under `missing` too: a source that does
+    not carry the field says nothing about it.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        Frame holding the condition column.
+    where : dict or list of dict
+        `column` and exactly one test: `equals` or `not_equals` (a
+        value; a numeric value compares numerically, so 0 matches a
+        column read as the text '0'), `at_least` (a number, compared
+        numerically), `in` (a list of strings, each matched against
+        the whole cell rendered as text and stripped), `startswith` or
+        `not_startswith` (a string or a list of strings, compared with
+        the column rendered as text and stripped), or `missing: true`
+        (the cell is missing or blank). A list holds several such
+        conditions, all of which must hold.
+    silent : bool
+        Suppress the warning for an absent condition column.
+    """
+    if isinstance(where, list):
+        hit = pd.Series(True, index=df.index)
+        for condition in where:
+            hit &= _match_where(df, condition, silent)
+        return hit
+    column = where['column']
+    tests = [key for key in _WHERE_TESTS if key in where]
+    if len(tests) != 1:
+        raise ValueError(
+            f'copy_where needs exactly one of {list(_WHERE_TESTS)} beside '
+            f"'column'; got {sorted(where)}"
+        )
+    (test,) = tests
+    if column not in df.columns:
+        if not silent:
+            warnings.warn(
+                f"copy_where: condition column '{column}' is absent, so no "
+                'row qualifies.'
+            )
+        return pd.Series(False, index=df.index)
+    values = df[column]
+    if isinstance(values.dtype, pd.CategoricalDtype):
+        values = values.astype(object)
+    if test in ('equals', 'not_equals'):
+        target = where[test]
+        if isinstance(target, int | float) and not isinstance(target, bool):
+            values = pd.to_numeric(values, errors='coerce')
+        stated = values.notna()
+        equal = (values == target).fillna(False).astype(bool)
+        hit = equal if test == 'equals' else ~equal
+        return hit & stated
+    if test == 'at_least':
+        numbers = pd.to_numeric(values, errors='coerce')
+        return (numbers >= where[test]).fillna(False).astype(bool)
+    if test == 'missing':
+        if where[test] is not True:
+            raise ValueError("copy_where: write the missing test as 'missing: true'")
+        blank = _to_string_series(values).str.strip().eq('')
+        return (values.isna() | blank.fillna(False)).astype(bool)
+    prefixes = where[test]
+    if isinstance(prefixes, str):
+        prefixes = [prefixes]
+    text = _to_string_series(values).str.strip()
+    stated = text.notna() & text.ne('')
+    if test == 'in':
+        listed = text.isin([str(p) for p in prefixes]).fillna(False)
+        return listed.astype(bool) & stated
+    starts = text.str.startswith(tuple(str(p) for p in prefixes)).fillna(False)
+    starts = starts.astype(bool)
+    hit = starts if test == 'startswith' else ~starts
+    return hit & stated
+
+
+def _copy_where(
+    df: pd.DataFrame | gpd.GeoDataFrame,
+    config: dict[str, Any],
+    silent: bool = False,
+) -> pd.Series:
+    """Copy a column on the rows where a condition on another holds.
+
+    For a source column whose meaning depends on the row: a land value
+    that is the market value on most rows and a use value on rows in a
+    use program. The copy states the value under a name that holds one
+    meaning, on the rows where the source says it has that meaning,
+    and leaves every other row missing. A copy, not an estimate:
+    nothing is computed.
+
+    `input` is the column copied, `where` the condition (see
+    `_match_where`).
+
+    Parameters
+    ----------
+    df : pd.DataFrame or gpd.GeoDataFrame
+        Frame holding both columns.
+    config : dict
+        Transformation configuration ('input', 'where').
+    silent : bool
+        Suppress the warning for an absent condition column.
+    """
+    values = df[config['input']]
+    return values.where(_match_where(df, config['where'], silent))
+
+
+def _scale_by_ratio(
+    df: pd.DataFrame | gpd.GeoDataFrame, config: dict[str, Any]
+) -> pd.Series:
+    """Multiply a column by the ratio of two others, row by row.
+
+    Writes `input * numerator / denominator` where the numerator is
+    stated and the denominator is above zero, and leaves the row
+    missing otherwise. For a part stated on one basis whose total is
+    stated on two: each part takes the row's own ratio of the two
+    totals, read from that row only, so no value from another row or
+    source enters it. All three columns are read as numbers; text that
+    is no number counts as missing.
+
+    Parameters
+    ----------
+    df : pd.DataFrame or gpd.GeoDataFrame
+        Frame holding the three columns.
+    config : dict
+        Transformation configuration ('input', 'numerator',
+        'denominator', each a column name).
+    """
+    x = pd.to_numeric(df[config['input']], errors='coerce')
+    numerator = pd.to_numeric(df[config['numerator']], errors='coerce')
+    denominator = pd.to_numeric(df[config['denominator']], errors='coerce')
+    usable = numerator.notna() & (denominator > 0).fillna(False).astype(bool)
+    # Dividing only where usable avoids a division by zero warning and
+    # an infinite value on rows that are discarded anyway.
+    ratio = numerator.where(usable) / denominator.where(usable)
+    return (x * ratio).where(usable)
 
 
 def _apply_remap_conditional(

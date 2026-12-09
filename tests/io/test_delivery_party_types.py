@@ -59,7 +59,7 @@ def test_the_recipes_declare_what_the_categories_are_read_from():
 
 def test_a_restricted_rolls_owner_category_is_withheld_an_open_one_ships():
     derived = share_derived_from(get_recipe_by_id('US_parcel-openplaces-2026'))
-    roll = _source('closedroll', 'property', ['owner_name', 'land_value'])
+    roll = _source('closedroll', 'property', ['owner_name', 'land_value_market'])
     # The same call serves the canonical pass and the supplement.
     for frame in (_parcels(), _parcels()[['admin3_id', 'owner_type']]):
         out, counts = withhold(
@@ -73,7 +73,7 @@ def test_a_restricted_rolls_owner_category_is_withheld_an_open_one_ships():
 
 def test_a_restricted_roll_without_owner_names_leaves_the_category():
     derived = share_derived_from(get_recipe_by_id('US_parcel-openplaces-2026'))
-    roll = _source('closedroll', 'property', ['land_value'])
+    roll = _source('closedroll', 'property', ['land_value_market'])
     out, counts = withhold(
         _parcels(), [roll], 'admin3_id', KNOWN, supplied={}, derived_from=derived
     )

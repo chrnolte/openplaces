@@ -50,10 +50,10 @@ columns:
   owner_city: CITY
   owner_postal_code: ZIP
   legal_description: PROPERTY_DESCRIPTION
-  land_value: LAND_VALUE
-  improvement_value: BUILDING_VALUE
-  special_feature_value: MISC_IMPROV_VALUE
-  total_value: TOTAL_ASSESSED
+  land_value_market: LAND_VALUE  # basis inferred
+  improvement_value_market: BUILDING_VALUE  # basis inferred
+  special_feature_value_market: MISC_IMPROV_VALUE  # basis inferred
+  total_value_market: TOTAL_ASSESSED  # basis inferred
 
 transformations:
   - type: string
@@ -69,3 +69,10 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - special_feature_value_market
+  - total_value_market

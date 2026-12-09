@@ -15,7 +15,7 @@ def _buildings(rows):
         'area_m2',
         'structure_value',
         'structure_value_source',
-        'improvement_value_parcel',
+        'improvement_value_market_parcel',
     ]
     return pd.DataFrame(rows, columns=columns)
 

@@ -26,7 +26,7 @@ class _State:
 
 def _spine():
     frame = pd.DataFrame(
-        {'land_value': [1000.0, 2500.0], 'parcel_id_local': ['a-1', 'a-2']},
+        {'land_value_market': [1000.0, 2500.0], 'parcel_id_local': ['a-1', 'a-2']},
         index=pd.Index(['p1', 'p2'], name='spine_id'),
     )
     return frame

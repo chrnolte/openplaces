@@ -137,4 +137,6 @@ def test_structure_value_is_the_roll_figure_only():
         and 'structure_value' in s['columns'].values()
     ]
     assert len(writers) == 1
-    assert writers[0]['columns']['improvement_value_imputed'] == 'structure_value'
+    assert (
+        writers[0]['columns']['improvement_value_market_imputed'] == 'structure_value'
+    )

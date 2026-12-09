@@ -116,9 +116,9 @@ columns:
   last_sale_date: SalesMonthYear
   last_sale_price: SalesPrice
   last_sale_book_page: DeedBkPg
-  land_value: CurLandValue
-  improvement_value: CurBuildValue
-  total_value: CurTaxValue
+  land_value_market: CurLandValue
+  improvement_value_market: CurBuildValue
+  total_value_market: CurTaxValue
 
 transformations:
   # SalesMonthYear carries its own "date not recorded" sentinels, the

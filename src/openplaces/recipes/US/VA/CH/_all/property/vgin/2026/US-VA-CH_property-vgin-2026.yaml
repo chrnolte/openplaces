@@ -179,9 +179,9 @@ columns:
   basement_finished_area_sqft: FinishBase
   water_source: WaterConne
   sewer_type: SewerConne
-  land_value: FairMarket
-  improvement_value: Improvemen
-  total_value: TotalAsses
+  land_value_market: FairMarket
+  improvement_value_market: Improvemen
+  total_value_market: TotalAsses
   tax_year: Assessment
   area_deed_ac: DeededAcre
   last_sale_price: SalePrice

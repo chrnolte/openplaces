@@ -141,16 +141,16 @@ columns:
   tax_year: ASMNT_YR
   tax_authority: TAX_AUTH_C
   value_group: GRP_NO
-  market_value: JV
+  total_value_market: JV
   market_value_change: JV_CHNG
   market_value_change_code: JV_CHNG_CD
   assessed_value_school_district: AV_SD
-  assessed_value_non_school_district: AV_NSD
+  total_value_assessed: AV_NSD
   tax_value_school_district: TV_SD
-  tax_value_non_school_district: TV_NSD
+  total_value_taxable: TV_NSD
   new_construction_value: NCONST_VAL
-  land_value: LND_VAL
-  special_feature_value: SPEC_FEAT_
+  land_value_assessed: LND_VAL
+  special_feature_value_market: SPEC_FEAT_
   last_sale_multi_parcel: M_PAR_SAL1
   last_sale_qualification_code: QUAL_CD1
   last_sale_vacant: VI_CD1
@@ -173,13 +173,13 @@ columns:
   last_sale_2_change_code: S_CHNG_CD2
 
 transformations:
-  # Florida DOR's assessment-roll edit guide (2026) defines the calculated
-  # Improvement Value as Just Value - Land Value - Special Features Value;
-  # Cadastral_Statewide has no direct improvement-value field of its own.
-  - output: improvement_value
-    type: expression
-    expression: "market_value - land_value - special_feature_value"
-    inputs: [market_value, land_value, special_feature_value]
+  # No land_value_market and no improvement value here (M40b row
+  # condition). LND_VAL is the classified-use value on land in a use
+  # program and the market value elsewhere, and only JV_CLASS_USE,
+  # which this recipe does not map, says which rows are which. DOR's
+  # calculated improvement (Just Value - Land Value - Special Features)
+  # needs land at market, so it is written by US-FL_property-fldor-2026
+  # only, on the rows whose JV_CLASS_USE is 0.
   # The two ZIP fields are numeric in the geodatabase, so they read as
   # floats and 0 stands for "no ZIP". A ZIP is a code: 0 becomes
   # missing, and the number is written as text, padded to the five

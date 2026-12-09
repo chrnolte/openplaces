@@ -52,7 +52,7 @@ NOT_PERSONAL = [
     'protected_area_owner_type',
     'address',
     'address_source',
-    'land_value_parcel',
+    'land_value_market_parcel',
 ]
 
 

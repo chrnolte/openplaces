@@ -72,9 +72,9 @@ columns:
   parcel_id_assessor: mpropertyNumber
   tax_class_code: mClassificationId
   land_area_ac: macres
-  land_value: MKT_Land_Value
-  improvement_value: MKT_Impr_Value
-  total_value: MKT_Total_Value
+  land_value_market: MKT_Land_Value  # basis inferred
+  improvement_value_market: MKT_Impr_Value  # basis inferred
+  total_value_market: MKT_Total_Value  # basis inferred
   address_number: mlocStrNo
   city: mlocCity
   postal_code: mlocZipCode
@@ -102,16 +102,16 @@ transformations:
     output: land_area_ac
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_market
+    output: total_value_market
 
 columns_to_categorical:
   - tax_class_code
@@ -122,3 +122,9 @@ parcel_id_local:
 
 save_to:
   data_dir: cache
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

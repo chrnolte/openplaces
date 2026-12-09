@@ -29,6 +29,7 @@ from __future__ import annotations
 import pandas as pd
 
 from openplaces.io.curator import CurateState, _register
+from openplaces.io.harmonizer.source_outputs import refuse_stale_value_columns
 from openplaces.io.readers import get_dataset, get_entities
 
 #: The three facts written per roll column.
@@ -239,6 +240,7 @@ def _read_roll(state, recipe_id, keys, vintage_column, columns, release_column):
     if release_column:
         asked.append(release_column)
     ref = None
+    refuse_stale_value_columns(recipe_id, state.admin_id, 'add_roll_changes_after_sale')
     for read_columns in (list(dict.fromkeys(asked)), None):
         try:
             ref = get_entities(recipe_id, admin_id=state.admin_id, columns=read_columns)

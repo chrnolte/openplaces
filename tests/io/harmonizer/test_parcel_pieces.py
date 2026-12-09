@@ -34,7 +34,7 @@ MIN_FRACTION = 0.1667
 AREA_MIN = 10.0
 RULE = pp.parse_keep_piece(
     {
-        'improvement_value_min': 5000,
+        'min_improvement_value': 5000,
         'structure_flag_values': ['Y', 'TRUE'],
         'compactness_max': 0.95,
     }
@@ -111,7 +111,7 @@ def _evidence(points, values):
                 'has_point': pp.points_inside(
                     others.geometry, [point_layer]
                 ).to_numpy(),
-                'improvement_value': lot[pp.IMPROVEMENT_VALUE_COLUMN].to_numpy(),
+                'improvement_value_market': lot[pp.IMPROVEMENT_VALUE_COLUMN].to_numpy(),
                 'structure_flag': lot[pp.STRUCTURE_FLAG_COLUMN].to_numpy(),
                 'compactness': pp.compactness(others.geometry).to_numpy(),
             },
@@ -417,22 +417,50 @@ def test_a_round_piece_folds():
 
 def test_the_rule_needs_its_thresholds_from_the_recipe():
     with pytest.raises(ValueError, match='missing'):
-        pp.parse_keep_piece({'improvement_value_min': 5000})
+        pp.parse_keep_piece({'min_improvement_value': 5000})
     with pytest.raises(ValueError, match='compactness_max'):
         pp.parse_keep_piece(
             {
-                'improvement_value_min': 1,
+                'min_improvement_value': 1,
                 'structure_flag_values': [],
                 'compactness_max': 2,
             }
         )
 
 
+def test_the_former_threshold_key_is_read_with_a_warning():
+    with pytest.warns(DeprecationWarning, match='min_improvement_value'):
+        rule = pp.parse_keep_piece(
+            {
+                'improvement_value_market_min': 5000,
+                'structure_flag_values': ['Y'],
+                'compactness_max': 0.95,
+            }
+        )
+    assert rule['min_improvement_value'] == 5000.0
+
+
+def test_the_threshold_reads_the_assessed_value_where_no_market_one_is_stated():
+    evidence = pd.DataFrame(
+        {
+            'has_point': [True, True, True, True],
+            'improvement_value_market': [np.nan, np.nan, 1000.0, np.nan],
+            'improvement_value_assessed': [8000.0, 1000.0, 8000.0, np.nan],
+            'structure_flag': [None, None, None, 'Y'],
+            'compactness': [0.5, 0.5, 0.5, 0.5],
+        }
+    )
+    kept = pp.keep_pieces(evidence, RULE)
+    # Assessed 8,000 passes; assessed 1,000 does not; a stated market
+    # 1,000 decides over the assessed 8,000; neither stated: the flag.
+    assert kept.tolist() == [True, False, False, True]
+
+
 def test_keep_pieces_reads_each_condition():
     evidence = pd.DataFrame(
         {
             'has_point': [True, False, True, True, True],
-            'improvement_value': [6000, 6000, 4999, np.nan, 6000],
+            'improvement_value_market': [6000, 6000, 4999, np.nan, 6000],
             'structure_flag': [None, None, None, 'y', None],
             'compactness': [0.7, 0.7, 0.7, 0.7, 0.99],
         }
@@ -455,7 +483,7 @@ def test_lot_values_run_the_value_recipes_passes_on_the_raw_lots(monkeypatch):
     def fake_link_by_id(state, **params):
         seen.append((params, state.spine.copy()))
         if params.get('entity_type') == 'property':
-            state.spine.loc['L2', 'improvement_value'] = 7000.0
+            state.spine.loc['L2', 'improvement_value_market'] = 7000.0
         return state
 
     monkeypatch.setattr(pp, 'link_by_id', fake_link_by_id)
@@ -463,8 +491,8 @@ def test_lot_values_run_the_value_recipes_passes_on_the_raw_lots(monkeypatch):
         'pipeline': [
             {
                 'step': 'resolve_spine',
-                'keep_columns': ['parcel_id_local', 'improvement_value'],
-                'track_provenance': ['improvement_value'],
+                'keep_columns': ['parcel_id_local', 'improvement_value_market'],
+                'track_provenance': ['improvement_value_market'],
             },
             {'step': 'link_by_id', 'auto_discover': True, 'entity_type': 'parcel'},
             {'step': 'link_by_id', 'recipe_id': 'US_property-spine-2026'},
@@ -480,7 +508,7 @@ def test_lot_values_run_the_value_recipes_passes_on_the_raw_lots(monkeypatch):
         {
             'geo_id': ['L1', 'L1', 'L2'],
             'parcel_id_local': ['A-1', 'A-1', 'A-2'],
-            'improvement_value': [9000.0, 1.0, np.nan],
+            'improvement_value_market': [9000.0, 1.0, np.nan],
             'owner_name': ['x', 'y', 'z'],
         }
     )
@@ -491,10 +519,10 @@ def test_lot_values_run_the_value_recipes_passes_on_the_raw_lots(monkeypatch):
     first = seen[0][1]
     assert first.index.tolist() == ['L1', 'L2']
     assert 'owner_name' not in first.columns
-    assert first.loc['L1', 'improvement_value'] == 9000.0
-    assert pd.isna(first.loc['L2', 'improvement_value'])
+    assert first.loc['L1', 'improvement_value_market'] == 9000.0
+    assert pd.isna(first.loc['L2', 'improvement_value_market'])
     assert set(first['geometry_source']) == {'test'}
-    assert first['improvement_value_source'].tolist()[0] == 'test'
+    assert first['improvement_value_market_source'].tolist()[0] == 'test'
     assert out.loc['L2', pp.IMPROVEMENT_VALUE_COLUMN] == 7000.0
     assert pd.isna(out.loc['L1', pp.STRUCTURE_FLAG_COLUMN])
 
@@ -522,14 +550,16 @@ def test_each_piece_takes_its_own_lots_value_and_lot_totals_hold():
         ['building_id', 'parcel_id', 'area_intersection_m2']
     ]
     lot_values = pd.DataFrame(
-        {'improvement_value': [100.0, 200.0, 300.0, 400.0]},
+        {'improvement_value_market': [100.0, 200.0, 300.0, 400.0]},
         index=pd.Index(['P0', 'P1', 'P2', 'P3'], name='parcel_id'),
     )
     result = apportion_reference_values(pairs, lot_values, spine_id_col='building_id')
     by_lot = pairs.set_index('building_id')['parcel_id']
-    got = result['improvement_value'].reindex(by_lot.index)
-    assert got.tolist() == lot_values['improvement_value'].reindex(by_lot).tolist()
-    assert got.sum() == pytest.approx(lot_values['improvement_value'].sum())
+    got = result['improvement_value_market'].reindex(by_lot.index)
+    assert (
+        got.tolist() == lot_values['improvement_value_market'].reindex(by_lot).tolist()
+    )
+    assert got.sum() == pytest.approx(lot_values['improvement_value_market'].sum())
 
 
 def test_the_footprint_link_has_one_row_per_building():
@@ -587,7 +617,7 @@ SPLIT_CFG = {
     'lot_values_from': 'US_parcel-geospine-2026',
     'points': [{'recipe_id': 'US_building-nsi-2026'}],
     'keep_piece': {
-        'improvement_value_min': 5000,
+        'min_improvement_value': 5000,
         'structure_flag_values': ['Y'],
         'compactness_max': 0.95,
     },

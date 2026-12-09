@@ -210,6 +210,50 @@ ones moving back a century), `epoch_ms_to_datetime` (an Esri date
 read through `f=geojson`), `parse_currency`, `resolve_century` (2-digit
 years), `split_take`, `concat`, `zfill`.
 
+### Values whose basis depends on the row: `copy_where`, `scale_by_ratio`
+
+One column holds one value basis (ruling M40b). A source value that is
+market on most rows and a use value on program land maps to
+`_assessed`; a `_market` cell is written only on rows where the source
+states market. Two transformation types write it:
+
+```yaml
+transformations:
+  - type: copy_where               # copy only where the condition holds
+    input: land_value_assessed
+    where: {column: market_value_classified_use, equals: 0}
+    output: land_value_market
+  - type: copy_where
+    input: total_value_assessed
+    where: {column: tax_class_code, not_startswith: ["6", "7", "8"]}
+    output: total_value_market
+  - type: scale_by_ratio           # input * numerator / denominator
+    input: land_value_assessed
+    numerator: total_value_market
+    denominator: total_value_assessed
+    output: land_value_market
+```
+
+- `copy_where` takes `where: {column, <test>}` with exactly one test:
+  `equals` or `not_equals` (a number compares numerically, so `0`
+  matches a column read as the text `'0'`), `at_least` (a number),
+  `missing: true` (the cell is missing or blank; an absent column
+  qualifies no row), `in` (a list, each item matched against the
+  whole cell as stripped text), `startswith` or
+  `not_startswith` (a string or a list, compared with the column as
+  stripped text). A row whose condition column is missing never
+  qualifies, under a negated test too (`missing` aside); every other
+  row is left missing. `where` may also be a list of such conditions,
+  all of which must hold.
+- `scale_by_ratio` writes only where the numerator is stated and the
+  denominator is above 0, and reads all three columns as numbers. Order
+  matters: a step that later changes the numerator or denominator
+  column (an addend added to the assessed total) must come after it.
+- A value the transformations compute rather than copy is listed under
+  the top-level key `derived_columns`, column to method (`sum_of_parts`,
+  `assessment_ratio`, `total_minus_land`), so its `_source` label says
+  so. A row-conditioned copy is a stated value and is not listed.
+
 ### One county's defect in a statewide source: `admin_ids`
 
 Any `transformations` or `transformation_patterns` entry may list

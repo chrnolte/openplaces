@@ -34,7 +34,7 @@ def test_link_by_id_actually_reaches_the_guard(monkeypatch, mode, key):
     Holmes County FL rebuilt at 6.8% matched in silence.
     """
     spine = pd.DataFrame({key: [f'k{i}' for i in range(100)]})
-    ref = pd.DataFrame({'parcel_id_local': ['k0'], 'land_value': [1]})
+    ref = pd.DataFrame({'parcel_id_local': ['k0'], 'land_value_market': [1]})
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
     with pytest.warns(UserWarning, match='matched only'):
         links.link_by_id(
@@ -43,7 +43,7 @@ def test_link_by_id_actually_reaches_the_guard(monkeypatch, mode, key):
             mode=mode,
             spine_key=key,
             ref_key='parcel_id_local',
-            columns=['land_value'],
+            columns=['land_value_market'],
         )
 
 

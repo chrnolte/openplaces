@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 from openplaces.io import read_parquet, sale_records
 from openplaces.io.curator import CurateState, _register
 from openplaces.io.curator.provenance import ImputationMethod, record_source
+from openplaces.io.harmonizer.source_outputs import refuse_stale_value_columns
 from openplaces.io.readers import get_entities
 from openplaces.io.sale_records import (  # noqa: F401  (kept importable)
     REPEATED_DOCUMENT_SHARE,
@@ -640,6 +641,7 @@ def join_temporal_snapshot(
             f'{recipe_id} is not one.'
         )
 
+    refuse_stale_value_columns(recipe_id, state.admin_id, 'join_temporal_snapshot')
     try:
         ref = get_entities(recipe_id, admin_id=state.admin_id)
     except (FileNotFoundError, OSError, KeyError, ValueError):
@@ -954,6 +956,7 @@ def _join_series_table(
         '{match_type_column}',
         '{prefix}{market_column}',
         '{prefix}{land_column}',
+        '{prefix}{structure_column}',
         _restrict_column,
     ],
     writes=[
@@ -970,6 +973,7 @@ def _join_series_table(
             '{market_column}',
             '{land_column}',
             '{year_built_column}',
+            '{structure_column}',
         ]
     },
 )
@@ -983,9 +987,10 @@ def take_next_roll_when_built(
     prefix: str = '',
     match_type_column: str = 'property_match_type',
     restrict_to: dict | None = None,
-    market_column: str = 'market_value',
-    land_column: str = 'land_value',
+    market_column: str = 'total_value_market',
+    land_column: str = 'land_value_market',
     year_built_column: str = 'year_built',
+    structure_column: str | None = None,
     match_type_value: str = 'built_in_sale_year',
     source_token: str | None = None,
     normalize_key: bool = False,
@@ -1021,6 +1026,19 @@ def take_next_roll_when_built(
     maintainer kept, marked, on 2026-10-24; the marker lets a reader
     drop these rows.
 
+    It reads the market basis only (`total_value_market` less
+    `land_value_market`, ruling M40b); a unit or row without market
+    values gets no result from it and keeps the sale-year values,
+    unless *structure_column* is given: a row whose sale-year roll
+    states 0 there is tested on that count alone (the next roll states
+    more than 0), reading no value. A missing count is no 0.
+
+    Florida's NO_BULDNG states 0 in the rolls of 2002 to 2007 and is
+    blank, never 0, from 2008, so the count decides only on those
+    rolls, where no market land is stated.
+    Measured 2026-12-04 on US-FL-LA: the count takes 16,555 of 17,269 old takes.
+    (The 17,269 are the sales before 2009 the step took before M40b.)
+
     Parameters
     ----------
     recipe_id : str
@@ -1036,7 +1054,12 @@ def take_next_roll_when_built(
         `{'column': ..., 'equals': ...}`: rows outside it are left alone.
         A column the table lacks selects nothing.
     market_column, land_column, year_built_column : str, optional
-        Roll columns stating total value, land value and year built.
+        Roll columns stating market total value, market land value and
+        year built.
+    structure_column : str, optional
+        Roll column stating the number of buildings, as the source
+        states it (not a derived count). Where the sale-year roll
+        states 0 there, the count decides in place of the values.
     match_type_value : str, optional
         Written into *match_type_column* on the rows changed.
     source_token : str, optional
@@ -1068,21 +1091,34 @@ def take_next_roll_when_built(
     improvement_then = pd.to_numeric(curated[market_at], errors='coerce') - (
         pd.to_numeric(curated[land_at], errors='coerce')
     )
-    eligible &= (improvement_then <= 0).fillna(False)
+    # A row whose sale-year roll states no building is tested on the
+    # count alone; every other row on the market values, as before.
+    structure_at = f'{prefix}{structure_column}' if structure_column else None
+    if structure_at and structure_at in curated.columns:
+        by_count = pd.to_numeric(curated[structure_at], errors='coerce').eq(0)
+    else:
+        by_count = pd.Series(False, index=curated.index)
+    by_count &= eligible
+    eligible &= (improvement_then <= 0).fillna(False) | by_count
     if not eligible.any():
         return state
 
+    refuse_stale_value_columns(recipe_id, state.admin_id, 'take_next_roll_when_built')
     try:
         ref = get_entities(recipe_id, admin_id=state.admin_id)
     except (FileNotFoundError, OSError, KeyError, ValueError):
         return state
     needed = {market_column, land_column, year_built_column, vintage_column}
+    if by_count.any():
+        needed.add(structure_column)
     if ref is None or not needed <= set(ref.columns):
         return state
     available = [c for c in columns if c != vintage_column and c in ref.columns]
     ref_keys = [k for k in keys if k in ref.columns]
     extra = [
-        c for c in (market_column, land_column, year_built_column) if c not in available
+        c
+        for c in (market_column, land_column, year_built_column, structure_column)
+        if c is not None and c in needed and c not in available
     ]
     ref = ref[[*ref_keys, vintage_column, *available, *extra]].copy()
     ref[vintage_column] = pd.to_numeric(ref[vintage_column], errors='coerce')
@@ -1125,7 +1161,13 @@ def take_next_roll_when_built(
         pd.to_numeric(nxt[land_column], errors='coerce')
     )
     sale_year = pd.to_numeric(curated.loc[nxt.index, date_column], errors='coerce')
-    built = (improvement_next > 0) & year_built.notna() & (year_built <= sale_year)
+    counted = by_count.reindex(nxt.index).fillna(False).astype(bool)
+    if counted.any():
+        stated_next = pd.to_numeric(nxt[structure_column], errors='coerce') > 0
+    else:
+        stated_next = pd.Series(False, index=nxt.index)
+    shows_building = stated_next.where(counted, improvement_next > 0)
+    built = shows_building.astype(bool) & year_built.notna() & (year_built <= sale_year)
     changed = nxt.index[built.fillna(False).to_numpy()]
     if len(changed) == 0:
         return state

@@ -117,9 +117,9 @@ columns:
   # land is the use value (Gates, Onslow) the deferred amount exceeds
   # the land on most program rows. The use value would be LAND_VAL
   # less DEFER_VAL; it is not derived here.
-  land_value: LAND_VAL
-  improvement_value: BLDG_VAL
-  total_value: TOT_VAL
+  land_value_market: LAND_VAL
+  improvement_value_market: BLDG_VAL
+  total_value_market: TOT_VAL
 
 transformations:
   - type: string

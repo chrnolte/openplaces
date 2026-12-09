@@ -214,7 +214,7 @@ its fingerprint matches, skipping every pass below):
 Add spine entries from parcel-only coverage (no linked footprint, high improvement value).
 
 Thresholds: `n_per_group_min` (mean footprints/parcel ≥ this), `value_per_ha_quantile`
-(improvement_value_per_ha ≥ this quantile). A candidate's density counts an
+(improvement_value_market_per_ha ≥ this quantile). A candidate's density counts an
 account value its layer repeats on several polygons of one key once, over the
 key's summed area (`account_value_density`), so a plat of lots sharing one
 account's improvement gets no stand-in on each lot; the calibration still reads
@@ -300,12 +300,12 @@ spine's entity name, `building` on the building spine):
 | `n_parcels_per_building` | count of parcels under the building (total) |
 | `n_buildings_per_parcel` | count of buildings on the parcel (total, incl. self) |
 | `address{suffix}` | from the largest-intersection row |
-| `land_value{suffix}` | from the largest-intersection row, but **only for primary footprints** (`priority_on_parcel == 'primary'` if available, else `n_other == 0`) |
-| `improvement_value{suffix}` | parcel value × area_fraction (sum) |
+| `land_value_market{suffix}` | from the largest-intersection row, but **only for primary footprints** (`priority_on_parcel == 'primary'` if available, else `n_other == 0`) |
+| `improvement_value_market{suffix}` | parcel value × area_fraction (sum) |
 | `n_dwelling_units{suffix}` | parcel units × area_fraction (sum) |
 | `year_built{suffix}` | mean across intersections |
 
-The value rows above (`address`, `land_value`, `improvement_value`,
+The value rows above (`address`, `land_value_market`, `improvement_value_market`,
 `n_dwellings`, `year_built`) are computed by the **shared apportionment**
 `apportion_reference_values` in `apportion.py` (`area_fraction` =
 intersection_m2 / sum per parcel, or volume-weighted when
@@ -314,11 +314,19 @@ intersection_m2 / sum per parcel, or volume-weighted when
 function on the persisted link sidecar with *curated* reference values, so the
 two stages cannot drift. The building spine recipe requests no parcel value
 columns at harmonize (they would be empty before the roll merge); the building
-curate attributes them instead.
+curate attributes them instead. The apportionment, the dominant-parcel tie
+rule, `infer_spine_additions` and the parcel-piece rule read the market basis
+only (the `_market` columns, ruling M40b). The apportionment splits each
+value column from the reference column of the same name, so the values as
+taxed (`improvement_value_assessed`, `land_value_assessed`,
+`total_value_assessed`) are split as their market siblings are, into
+`_assessed` columns of their own: a parcel whose roll states only values as
+taxed gives its buildings assessed shares and no market value, and an
+assessed value never stands in for a market one.
 
 **Lochhead Table 4 (dwelling suppression)**: when a parcel has ≥1 dwelling-linked
 footprint, zero out `area_fraction` for footprints **without** dwelling evidence so they
-receive no `improvement_value`/`n_dwelling_units`. Also suppresses `land_value` for those
+receive no `improvement_value_market`/`n_dwelling_units`. Also suppresses `land_value_market` for those
 IDs. A footprint whose `priority_on_parcel` is `primary` is exempt: the priority step's
 `dwelling_override_ratio` keeps a large building primary beside a small dwelling-point
 footprint so that the value splits between them by area. (Implemented in
@@ -378,7 +386,7 @@ C. add_source_evidence       attribution only → *_parcel / *_building_nsi / *_
 
 Curate (`US_footprint-cheer-2026.yaml`):
 ```
-pick_first_value         priority pick (n_dwelling_units, year_built, improvement_value)
+pick_first_value         priority pick (n_dwelling_units, year_built, improvement_value_market)
 derive_metrics           m2, *_per_area
 infer_group_combined     occupancy_group_tax + occupancy_group_building_nsi → *_inferred
 impute_n_dwelling_units  fill nulls from occupancy via _OCC_UNITS
@@ -410,7 +418,7 @@ order_columns            final output schema/order
 1. **IoU deduplication** — footprints from lower-priority sources added only if no IoU overlap with the current spine.
 2. **MultiIndex crosswalk** — supports 1:N spine-to-reference relationships for value distribution.
 3. **Dwelling > building evidence hierarchy** (Lochhead Table 4) — dwelling points suppress parcel values for non-dwelling-linked siblings.
-4. **Area-weighted distribution** — `improvement_value` and `n_dwelling_units` split proportionally; `land_value` and `address` assigned to the primary footprint only.
+4. **Area-weighted distribution** — `improvement_value_market` and `n_dwelling_units` split proportionally; `land_value_market` and `address` assigned to the primary footprint only.
 5. **Priority-based column selection** — `.bfill(axis=1)` on suffixed columns selects first non-null across sources (now the curate `pick_first_value` step).
 6. **Inferred footprints** — parcel-only coverage creates synthetic spine entries, attributed directly (no area weighting) in `add_source_evidence`.
 

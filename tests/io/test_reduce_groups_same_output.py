@@ -284,7 +284,7 @@ def _rows() -> pd.DataFrame:
             'geo_id': ['g2', 'g1', 'g2', 'g3', 'g1', None, 'g4'],
             'address': ADDRESSES[:7],
             'tax_class_description': ['res', 'com', None, 'res', 'res', 'ind', None],
-            'improvement_value': [1.0, 2.0, 3.0, np.nan, 5.0, 6.0, np.nan],
+            'improvement_value_market': [1.0, 2.0, 3.0, np.nan, 5.0, 6.0, np.nan],
         }
     )
 
@@ -296,7 +296,7 @@ def test_aggregate_rows_join_columns(address_dtype):
     agg_cols = {
         'address': join_nonnull_addresses,
         'tax_class_description': join_nonnull_strings,
-        'improvement_value': 'sum',
+        'improvement_value_market': 'sum',
     }
     _assert_frame_same(
         _aggregate_columns(rows, 'geo_id', grouped, agg_cols), grouped.agg(agg_cols)
@@ -339,7 +339,7 @@ def test_aggregate_rows_random_addresses(monkeypatch):
         {
             'geo_id': pd.Series(rng.integers(0, 900, n)).map('g{:04d}'.format),
             'address': addresses,
-            'improvement_value': rng.random(n),
+            'improvement_value_market': rng.random(n),
         }
     )
     new = aggregate_rows(rows, by='geo_id')

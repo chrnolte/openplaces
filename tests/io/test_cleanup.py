@@ -115,16 +115,16 @@ def test_is_output_complete_missing_and_valid(data_root):
 
 
 def test_is_output_complete_rejects_bad_registry_dtype(data_root):
-    # improvement_value is a registry float; a string column must fail
-    df = pd.DataFrame({'improvement_value': ['not', 'numeric']})
+    # improvement_value_market is a registry float; a string column must fail
+    df = pd.DataFrame({'improvement_value_market': ['not', 'numeric']})
     _write_parquet(_nsi_path(), df)
     assert not cl.is_output_complete(NSI, COUNTY)
 
 
 def test_is_output_complete_rejects_bad_suffixed_registry_dtype(data_root):
-    # improvement_value_parcel resolves to the improvement_value registry
+    # improvement_value_market_parcel resolves to the improvement_value_market registry
     # float, so a string column must fail despite the provenance suffix
-    df = pd.DataFrame({'improvement_value_parcel': ['not', 'numeric']})
+    df = pd.DataFrame({'improvement_value_market_parcel': ['not', 'numeric']})
     _write_parquet(_nsi_path(), df)
     assert not cl.is_output_complete(NSI, COUNTY)
 

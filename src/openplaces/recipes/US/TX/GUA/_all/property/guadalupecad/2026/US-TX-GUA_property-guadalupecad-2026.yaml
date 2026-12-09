@@ -115,7 +115,7 @@ columns:
   land_area_ac: legal_acreage
   # Land-plus-structure market value; see the Victoria template for why
   # this is total_value and not appraised_val.
-  total_value: market_value
+  total_value_market: market_value
   tax_year: prop_val_yr
 
 columns_to_categorical:

@@ -216,9 +216,9 @@ columns:
   recorded_date: DATE_RECORDED
   tax_class_code: PROPERTY_CLASS
   price_raw: REPORTED_SALES_PRICE
-  land_value: ASSESSED_VALUE_LAND
-  improvement_value: ASSESSED_VALUE_BLDG
-  total_value: ASSESSED_VALUE_TOTAL
+  land_value_assessed: ASSESSED_VALUE_LAND  # basis inferred
+  improvement_value_assessed: ASSESSED_VALUE_BLDG  # basis inferred
+  total_value_assessed: ASSESSED_VALUE_TOTAL  # basis inferred
   year_built: YEAR_BUILT
   living_area_sqft: LIVING_SPACE
 
@@ -314,16 +314,16 @@ transformations:
     output: price
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_assessed
+    output: land_value_assessed
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_assessed
+    output: improvement_value_assessed
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_assessed
+    output: total_value_assessed
   - type: unary
     operation: to_numeric
     input: year_built
@@ -357,3 +357,9 @@ save_to:
 # One file per county across the seven sampling years.
 aggregate_by:
   single_file: true
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed
+  - total_value_assessed

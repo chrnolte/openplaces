@@ -44,8 +44,8 @@ def _uncut_buildings():
             'occupancy_type_source': ['parcel', 'parcel'],
             'structure_value': [460000.0, 90000.0],
             'structure_value_source': ['parcel', 'parcel'],
-            'land_value': [90000.0, 20000.0],
-            'land_value_source': ['parcel', 'parcel'],
+            'land_value_market': [90000.0, 20000.0],
+            'land_value_market_source': ['parcel', 'parcel'],
             'n_dwellings': [4.0, 1.0],
             'year_built': [1985.0, 1990.0],
             'n_stories': [2.0, 1.0],
@@ -71,8 +71,8 @@ def _cut_buildings():
             'occupancy_type_source': ['parcel'] * 4,
             'structure_value': [110000.0, 110000.0, 120000.0, 120000.0],
             'structure_value_source': ['parcel'] * 4,
-            'land_value': [22000.0, 22000.0, 23000.0, 23000.0],
-            'land_value_source': ['parcel'] * 4,
+            'land_value_market': [22000.0, 22000.0, 23000.0, 23000.0],
+            'land_value_market_source': ['parcel'] * 4,
             'n_dwellings': [1.0] * 4,
             'year_built': [1985.0] * 4,
             'n_stories': [2.0] * 4,
@@ -167,7 +167,7 @@ def test_the_rows_and_ids_are_the_outlines(folded):
 
 def test_extensive_values_per_outline_add_up(folded):
     uncut, cut = folded
-    for column in ('structure_value', 'land_value', 'n_dwellings'):
+    for column in ('structure_value', 'land_value_market', 'n_dwellings'):
         assert cut[column].tolist() == pytest.approx(uncut[column].tolist())
     assert cut['n_buildings_per_footprint'].tolist() == [4, 1]
     assert cut['structure_value_source'].tolist() == ['parcel', 'parcel']

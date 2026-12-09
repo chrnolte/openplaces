@@ -27,7 +27,7 @@ def _dominant_parcel(state, crosswalk, parcel_recipe_id, spine_id_col, ids):
         return dominant_overlaps(
             overlaps,
             spine_id_col=spine_id_col,
-            improvement_value=tie_value,
+            improvement_value_market=tie_value,
             ref_area=tie_area,
         ).set_index(spine_id_col)['parcel_id']
     if 'parcel_id' in state.spine.columns:

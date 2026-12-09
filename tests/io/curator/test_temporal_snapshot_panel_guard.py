@@ -31,7 +31,7 @@ PANEL = pd.DataFrame(
     {
         'parcel_id_assessor': ['a1', 'a1', 'a2'],
         'tax_year': [2011, 2019, 2019],
-        'land_value': [10, 30, 20],
+        'land_value_market': [10, 30, 20],
     }
 )
 
@@ -52,7 +52,7 @@ def _run(monkeypatch, ref, **kwargs):
         join_key='parcel_id_assessor',
         date_column='sale_year',
         vintage_column='tax_year',
-        columns=['tax_year', 'land_value'],
+        columns=['tax_year', 'land_value_market'],
         match_type_column='property_match_type',
         require_panel=True,
     )
@@ -63,7 +63,7 @@ def _run(monkeypatch, ref, **kwargs):
 def test_a_county_with_no_roll_says_so_instead_of_raising(monkeypatch):
     out = _run(monkeypatch, FileNotFoundError('no file'))
     assert out['property_match_type'].tolist() == ['no_panel'] * 3
-    assert 'land_value' not in out.columns
+    assert 'land_value_market' not in out.columns
 
 
 def test_a_single_vintage_roll_is_not_a_panel(monkeypatch):
@@ -76,7 +76,7 @@ def test_an_exact_year_and_a_fallback_year_are_told_apart(monkeypatch):
     out = _run(monkeypatch, PANEL, direction='backward')
     # a1 sold 2011 and the panel holds 2011: exact.
     assert out['property_match_type'][0] == 'exact'
-    assert out['land_value'][0] == 10
+    assert out['land_value_market'][0] == 10
     # a2 sold 2015, panel has only 2019: no earlier year to take.
     assert pd.isna(out['property_match_type'][1])
 
@@ -106,7 +106,7 @@ def test_a_restricted_last_pass_closes_the_whole_column(monkeypatch):
         join_key='parcel_id_assessor',
         date_column='sale_year',
         vintage_column='tax_year',
-        columns=['tax_year', 'land_value'],
+        columns=['tax_year', 'land_value_market'],
         direction='forward',
         restrict_to={'column': 'sale_vacant', 'equals': 'Improved property'},
         match_type_column='property_match_type',
@@ -138,7 +138,7 @@ def test_an_imperfect_sale_year_does_not_break_the_merge(monkeypatch):
         join_key='parcel_id_assessor',
         date_column='sale_year',
         vintage_column='tax_year',
-        columns=['tax_year', 'land_value'],
+        columns=['tax_year', 'land_value_market'],
         match_type_column='property_match_type',
         require_panel=True,
     ).curated
@@ -154,14 +154,16 @@ def test_a_restriction_on_an_absent_column_selects_nothing(monkeypatch):
     # panel. Raising there would fail the whole curate.
     monkeypatch.setattr(tx, 'get_entities', lambda *a, **k: PANEL.copy())
     out = _run(monkeypatch, PANEL, restrict_to={'column': 'not_here', 'equals': 'x'})
-    assert 'land_value' not in out.columns
+    assert 'land_value_market' not in out.columns
 
 
 def test_a_column_this_roll_lacks_is_skipped_not_fatal(monkeypatch):
     # One nationwide recipe names one column list; Lake County FL has no
     # land_area_sqft and asking for it failed the whole curate.
-    out = _run(monkeypatch, PANEL, columns=['tax_year', 'land_value', 'land_area_sqft'])
-    assert out['land_value'][0] == 10
+    out = _run(
+        monkeypatch, PANEL, columns=['tax_year', 'land_value_market', 'land_area_sqft']
+    )
+    assert out['land_value_market'][0] == 10
     assert 'land_area_sqft' not in out.columns
 
 

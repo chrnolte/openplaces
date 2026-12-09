@@ -87,9 +87,9 @@ columns:
   owner_city: PSTLCITY
   owner_admin2_id_admin1: PSTLSTATE
   owner_postal_code: PSTLZIP5
-  land_value: LAND_VALUE
-  improvement_value: BUILD_VALUE
-  total_value: TOTAPR1
+  land_value_market: LAND_VALUE
+  improvement_value_market: BUILD_VALUE
+  total_value_market: TOTAPR1
   tax_class_code: LANDUSECODE
   tax_property_class_code: PROP_CLASS
   zoning_code: ZONING

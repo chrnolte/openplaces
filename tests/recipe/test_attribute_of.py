@@ -22,12 +22,14 @@ MODIFIER_FORMS = {
     'occupancy_type_footprint_fema_all': 'occupancy_type',
     'parcel_id_local_all': 'parcel_id_local',
     'tax_class_label_parcel_all': 'tax_class_label',
-    'improvement_value_per_area': 'improvement_value',
-    'total_value_per_area': 'total_value',
+    'improvement_value_market_per_area': 'improvement_value_market',
+    'total_value_market_per_area': 'total_value_market',
     'structure_value_per_area': 'structure_value',
     'structure_value_building_nsi_per_area': 'structure_value',
     'structure_value_full_building_nsi_per_area': 'structure_value_full',
-    'improvement_value_parcel_whole_per_area': 'improvement_value_parcel_whole',
+    'improvement_value_market_parcel_whole_per_area': (
+        'improvement_value_market_parcel_whole'
+    ),
     'address_original': 'address',
     'city_original': 'city',
     'year_built_source_footprint_ncdps': 'year_built',
@@ -122,8 +124,11 @@ def test_a_conflict_column_is_a_form_of_its_attribute():
 
 def test_sidecars_and_provenance_suffixes_read_as_before():
     assert attribute_of('year_built_source') == 'year_built'
-    assert attribute_of('improvement_value_parcel') == 'improvement_value'
-    assert attribute_of('at_sale_market_value_source') == 'at_sale_market_value'
+    assert attribute_of('improvement_value_market_parcel') == 'improvement_value_market'
+    assert (
+        attribute_of('at_sale_total_value_market_source')
+        == 'at_sale_total_value_market'
+    )
     assert attribute_of('building_id_nsi') == 'building_id'
 
 

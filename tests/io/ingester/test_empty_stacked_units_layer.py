@@ -104,7 +104,7 @@ def _lots(n, x0=0):
     return gpd.GeoDataFrame(
         {
             'parcel_id_local': [f'L{x0 + i}' for i in range(n)],
-            'land_value': [1.0] * n,
+            'land_value_market': [1.0] * n,
         },
         geometry=[box(x0 + i, 0, x0 + i + 1, 1) for i in range(n)],
         crs='EPSG:4326',

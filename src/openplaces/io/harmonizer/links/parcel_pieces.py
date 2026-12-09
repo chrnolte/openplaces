@@ -70,7 +70,7 @@ lot, which is what the refusal rule reads.
 
 **Where a lot's value comes from.** This step runs in the building
 geospine, before the parcel geospine and parcel spine exist, so it
-cannot read the parcel spine's `improvement_value` and `has_structure`.
+cannot read the parcel spine's `improvement_value_market` and `has_structure`.
 The overlay's reference lots (the parcel ingest rows `load_links`
 restored) exist, and so do the ingest-level parcel and property tables
 the parcel geospine joins onto its lots. `lot_structure_evidence`
@@ -102,11 +102,18 @@ import numpy as np
 import pandas as pd
 import shapely
 
+from openplaces.core.value_basis import read_value_parts_on_one_basis
 from openplaces.geo.ids import distinct_centroid_codes
 from openplaces.geo.link import get_entity_link_path
 from openplaces.geo.polygon import get_areas, local_metric_crs
 from openplaces.io import to_parquet
-from openplaces.io.harmonizer import HarmonizeState, _record_source, _register
+from openplaces.io.harmonizer import (
+    HarmonizeState,
+    _mark_source_label,
+    _read_label_rules,
+    _record_source,
+    _register,
+)
 from openplaces.io.harmonizer.dominant_parcel import rank_overlaps, tie_breakers
 from openplaces.io.harmonizer.links._shared import _LINK_METADATA_KEY
 from openplaces.io.harmonizer.links.by_id import link_by_id
@@ -144,14 +151,23 @@ MULTI_PARCEL_LINK = 'multi-parcel footprint'
 #: from a parcel stands on that one parcel.
 NEVER_CUT_TOKENS = frozenset({'condo_cluster', 'parcel'})
 
-#: The lot columns the refusal rule reads.
-IMPROVEMENT_VALUE_COLUMN = 'improvement_value'
+#: The lot columns the refusal rule reads: the improvement value on
+#: either basis (core.value_basis.read_value_parts_on_one_basis) and
+#: the structure flag.
+IMPROVEMENT_VALUE_COLUMN = 'improvement_value_market'
+IMPROVEMENT_VALUE_ASSESSED_COLUMN = 'improvement_value_assessed'
 STRUCTURE_FLAG_COLUMN = 'has_structure'
 
 #: Footer key naming the geospine whose overlay the cut sidecar re-keys.
 CUT_FROM_KEY = 'openplaces:link_cut_from'
 
-_KEEP_PIECE_KEYS = ('improvement_value_min', 'structure_flag_values', 'compactness_max')
+_KEEP_PIECE_KEYS = (
+    'min_improvement_value',
+    'structure_flag_values',
+    'compactness_max',
+)
+#: Former keep_piece keys, still read, each with the key it became.
+_DEPRECATED_KEEP_PIECE_KEYS = {'improvement_value_market_min': 'min_improvement_value'}
 
 
 def parse_keep_piece(spec: dict | None) -> dict:
@@ -160,8 +176,13 @@ def parse_keep_piece(spec: dict | None) -> dict:
     Parameters
     ----------
     spec : dict
-        ``improvement_value_min`` (number: a lot's improvement value at
-        or above it counts as a structure), ``structure_flag_values``
+        ``min_improvement_value`` (number: a lot's improvement value at
+        or above it counts as a structure; read on the market value
+        where the lot states one, else on the assessed value, the same
+        number, so in a state assessing at a fraction of market value
+        it is that much stricter; the former key
+        ``improvement_value_market_min`` is read with a warning),
+        ``structure_flag_values``
         (list: values of the lot's structure flag that count as a
         structure where the lot has no improvement value; compared as
         upper-case text, so a boolean True reads 'TRUE') and
@@ -181,6 +202,16 @@ def parse_keep_piece(spec: dict | None) -> dict:
         maintainer's decision and belong in the recipe.
     """
     spec = dict(spec or {})
+    for old, new in _DEPRECATED_KEEP_PIECE_KEYS.items():
+        if old in spec and new not in spec:
+            warnings.warn(
+                f'keep_piece: {old!r} is deprecated; name it {new!r} (the '
+                'threshold reads the assessed value where no market one is '
+                'stated).',
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            spec[new] = spec.pop(old)
     unknown = set(spec) - set(_KEEP_PIECE_KEYS)
     missing = [k for k in _KEEP_PIECE_KEYS if k not in spec]
     if unknown or missing:
@@ -194,7 +225,7 @@ def parse_keep_piece(spec: dict | None) -> dict:
             f'keep_piece: compactness_max must lie in (0, 1], got {compactness_max}.'
         )
     return {
-        'improvement_value_min': float(spec['improvement_value_min']),
+        'min_improvement_value': float(spec['min_improvement_value']),
         'structure_flag_values': [
             str(v).strip().upper() for v in spec['structure_flag_values'] or []
         ],
@@ -403,7 +434,7 @@ def candidate_pairs(
     multi = rank_overlaps(
         multi,
         spine_id_col=links_key,
-        improvement_value=tie_improvement_value,
+        improvement_value_market=tie_improvement_value,
         ref_area=tie_ref_area,
     )
     return multi.groupby(links_key, sort=True)['parcel_id'].agg(list)
@@ -556,9 +587,11 @@ def keep_pieces(evidence: pd.DataFrame, rule: dict) -> pd.Series:
     Parameters
     ----------
     evidence : DataFrame
-        Per piece: `has_point` (bool), `improvement_value` (number, NaN
-        where the lot has none), `structure_flag` (the lot's flag, any
-        type) and `compactness`.
+        Per piece: `has_point` (bool), `improvement_value_market` and
+        `improvement_value_assessed` (numbers, NaN where the lot states
+        none; the market value is read where stated, else the assessed
+        one), `structure_flag` (the lot's flag, any type) and
+        `compactness`.
     rule : dict
         From `parse_keep_piece`.
 
@@ -567,7 +600,8 @@ def keep_pieces(evidence: pd.DataFrame, rule: dict) -> pd.Series:
     pandas.Series
         True where the piece is kept as a building of its own.
     """
-    value = pd.to_numeric(evidence['improvement_value'], errors='coerce')
+    read, _basis = read_value_parts_on_one_basis(evidence, [IMPROVEMENT_VALUE_COLUMN])
+    value = read[IMPROVEMENT_VALUE_COLUMN]
     flag = (
         evidence['structure_flag']
         .astype('string')
@@ -576,7 +610,7 @@ def keep_pieces(evidence: pd.DataFrame, rule: dict) -> pd.Series:
         .isin(rule['structure_flag_values'])
         .fillna(False)
     )
-    structure = value.ge(rule['improvement_value_min']).fillna(False) | (
+    structure = value.ge(rule['min_improvement_value']).fillna(False) | (
         value.isna() & flag
     )
     round_ = evidence['compactness'].gt(rule['compactness_max']).fillna(False)
@@ -795,7 +829,11 @@ def lot_structure_evidence(
     lots: pd.DataFrame,
     reference_id: str,
     values_recipe: dict,
-    columns: tuple = (IMPROVEMENT_VALUE_COLUMN, STRUCTURE_FLAG_COLUMN),
+    columns: tuple = (
+        IMPROVEMENT_VALUE_COLUMN,
+        IMPROVEMENT_VALUE_ASSESSED_COLUMN,
+        STRUCTURE_FLAG_COLUMN,
+    ),
 ) -> pd.DataFrame:
     """A lot's improvement value and structure flag, as the parcel spine
     states them, before the parcel geospine exists.
@@ -805,7 +843,9 @@ def lot_structure_evidence(
     overlay's reference rows, one per lot id (the first, as
     `resolve_spine` keeps it), reduced to the columns that recipe's
     `resolve_spine` keeps (each row's `geometry_source` is the
-    reference's source, tracked columns carry it in their `_source`).
+    reference's source, tracked columns carry it in their `_source`,
+    with the phrase or method the reference recipe's `basis_inferred`
+    and `derived_columns` ask for, as `resolve_spine` writes it).
     See the module docstring for why.
 
     The rows are the raw reference, not the prepared one the overlay
@@ -826,8 +866,8 @@ def lot_structure_evidence(
     values_recipe : dict
         The recipe whose passes are run, patched for the unit.
     columns : tuple of str
-        The lot columns to return (default `improvement_value` and
-        `has_structure`).
+        The lot columns to return (default `improvement_value_market`,
+        `improvement_value_assessed` and `has_structure`).
 
     Returns
     -------
@@ -843,9 +883,14 @@ def lot_structure_evidence(
     spine = pd.DataFrame(lots[[c for c in keep_columns if c in lots.columns]]).copy()
     label = source_id_from_recipe_id(reference_id)
     spine['geometry_source'] = label
+    # The reference recipe's label rules (basis_inferred,
+    # derived_columns), as resolve_spine applies them, so a later pass
+    # compares these labels with the ones the parcel spine writes.
+    rules = _read_label_rules(reference_id)
     for column in tracked:
         if column in spine.columns:
-            _record_source(spine, column, spine[column].notna(), label)
+            marked = _mark_source_label(rules, column, label, frame=spine)
+            _record_source(spine, column, spine[column].notna(), marked)
     shim = HarmonizeState(
         recipe=values_recipe,
         admin_id=state.admin_id,
@@ -1050,7 +1095,13 @@ def _write_empty_cut_sidecar(
     'split_outlines_at_parcel_lines',
     phase='geometry',
     writes=['geometry', BUILDING_GEOMETRY_COLUMN],
-    reads_from={'lot_values_from': [IMPROVEMENT_VALUE_COLUMN, STRUCTURE_FLAG_COLUMN]},
+    reads_from={
+        'lot_values_from': [
+            IMPROVEMENT_VALUE_COLUMN,
+            IMPROVEMENT_VALUE_ASSESSED_COLUMN,
+            STRUCTURE_FLAG_COLUMN,
+        ]
+    },
 )
 def split_outlines_at_parcel_lines(
     state: HarmonizeState,
@@ -1070,6 +1121,12 @@ def split_outlines_at_parcel_lines(
     building's parcel pairs; its fingerprint records the step's
     configuration, the overlay's thresholds, the value passes, the
     ingest inputs and the content hash of the overlay it re-keys.
+
+    A lot's improvement value is read on one basis
+    (:func:`openplaces.core.value_basis.read_value_parts_on_one_basis`):
+    the market value where the lot states one, else the assessed value,
+    against the same threshold; a lot stating neither is judged by the
+    structure flag alone.
 
     Parameters
     ----------
@@ -1140,13 +1197,22 @@ def split_outlines_at_parcel_lines(
             reference_id, state.admin_id, context.overlay_step.get('kept_by')
         )
         lots = lot_structure_evidence(state, raw, reference_id, context.values_recipe)
-        values = lots.reindex(others['parcel_id'].to_numpy())
+        values = lots.reindex(others['parcel_id'].to_numpy()).reindex(
+            columns=[
+                IMPROVEMENT_VALUE_COLUMN,
+                IMPROVEMENT_VALUE_ASSESSED_COLUMN,
+                STRUCTURE_FLAG_COLUMN,
+            ]
+        )
         return pd.DataFrame(
             {
                 'has_point': points_inside(
                     others.geometry, _load_points(points, state.admin_id)
                 ).to_numpy(),
-                'improvement_value': values[IMPROVEMENT_VALUE_COLUMN].to_numpy(),
+                IMPROVEMENT_VALUE_COLUMN: values[IMPROVEMENT_VALUE_COLUMN].to_numpy(),
+                IMPROVEMENT_VALUE_ASSESSED_COLUMN: values[
+                    IMPROVEMENT_VALUE_ASSESSED_COLUMN
+                ].to_numpy(),
                 'structure_flag': values[STRUCTURE_FLAG_COLUMN].to_numpy(),
                 'compactness': compactness(others.geometry).to_numpy(),
             },

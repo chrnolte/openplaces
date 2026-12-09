@@ -103,7 +103,7 @@ def _frame(year, n):
         {
             'parcel_id_assessor': [f'P-{i:04d}' for i in range(n)],
             'tax_year': [year] * n,
-            'market_value': [100.0 + i for i in range(n)],
+            'total_value_market': [100.0 + i for i in range(n)],
         }
     )
 

@@ -64,8 +64,8 @@ columns:
   address: ADDRESS_1
   owner_name: NAME
   last_sale_date: DATE_SOLD
-  total_value: TAX_VAL
-  current_use_value: LAND_USE_V
+  total_value_market: TAX_VAL  # basis inferred
+  land_value_use: LAND_USE_V  # basis inferred
 
 transformations:
   - type: string
@@ -77,8 +77,8 @@ transformations:
   # LAND_USE_V is text ('9,999'); blank where no program applies.
   - type: unary
     operation: parse_currency
-    input: current_use_value
-    output: current_use_value
+    input: land_value_use
+    output: land_value_use
 
   # DATE_SOLD is a lossy MYYYY/MMYYYY concatenation with no zero-padding and
   # no day (e.g. "62022" = month 6, year 2022; "0" = blank/unset). Zero-pad
@@ -128,3 +128,8 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_market
+  - land_value_use

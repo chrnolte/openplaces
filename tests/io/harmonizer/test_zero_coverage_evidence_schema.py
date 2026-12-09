@@ -109,6 +109,7 @@ def test_absent_non_point_reference_warns_rather_than_inventing_columns():
 
     with pytest.warns(UserWarning, match='not in state'):
         state = attrs.add_source_evidence(
-            state, sources=[{'recipe_id': 'some_parcels', 'columns': ['land_value']}]
+            state,
+            sources=[{'recipe_id': 'some_parcels', 'columns': ['land_value_market']}],
         )
     assert list(state.spine.columns) == before

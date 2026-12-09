@@ -49,10 +49,10 @@ def test_profile_columns_no_entity_type_skips_registry_check():
 
 
 def test_profile_columns_flags_real_dtype_mismatch():
-    # land_value is registered as float; a string column is a genuine mismatch.
-    gdf = pd.DataFrame({'land_value': ['not-a-number', 'also-not-a-number']})
+    # land_value_market is registered as float; a string column is a genuine mismatch.
+    gdf = pd.DataFrame({'land_value_market': ['not-a-number', 'also-not-a-number']})
     profile = profile_columns(gdf, entity_type='parcel')
-    row = profile.loc['land_value']
+    row = profile.loc['land_value_market']
     assert row['expected_data_type'] == 'float'
     assert bool(row['dtype_mismatch']) is True
 
@@ -77,11 +77,11 @@ def test_profile_columns_string_dtype_not_flagged_for_categorical():
 
 
 def test_profile_columns_resolves_provenance_suffixed_column():
-    # improvement_value_parcel should resolve to the registered
-    # improvement_value attribute (float) for the mismatch check.
-    gdf = pd.DataFrame({'improvement_value_parcel': ['bad', 'bad']})
+    # improvement_value_market_parcel should resolve to the registered
+    # improvement_value_market attribute (float) for the mismatch check.
+    gdf = pd.DataFrame({'improvement_value_market_parcel': ['bad', 'bad']})
     profile = profile_columns(gdf, entity_type='parcel')
-    row = profile.loc['improvement_value_parcel']
+    row = profile.loc['improvement_value_market_parcel']
     assert row['expected_data_type'] == 'float'
     assert bool(row['dtype_mismatch']) is True
 

@@ -574,8 +574,8 @@ def show_building(
             for label, var in (
                 ('Year built', 'year_built'),
                 ('Value', 'value'),
-                ('Improv. value', 'improvement_value'),
-                ('Land value', 'land_value'),
+                ('Improv. value', 'improvement_value_market'),
+                ('Land value', 'land_value_market'),
             ):
                 amount = _present(_p_txt, var)
                 if amount is None:

@@ -21,7 +21,7 @@ VALUES = 'US-VA-FA_property-fairfaxcounty-2026_values'
 ROLL = 'US-VA-FA_property-fairfaxcounty-2026'
 PARCEL = 'US_parcel-openplaces-2026'
 UNIT = 'US-VA-FA'
-VALUE_COLUMNS = ['land_value', 'improvement_value', 'total_value']
+VALUE_COLUMNS = ['land_value_market', 'improvement_value_market', 'total_value_market']
 
 
 def test_the_values_table_supplements_the_roll_on_its_parcel_key():
@@ -63,12 +63,12 @@ def _bundle(audience):
     frame = pd.DataFrame(
         {
             'admin3_id': [UNIT, UNIT],
-            'land_value': [100.0, 200.0],
-            'land_value_source': ['fairfaxcounty', 'fairfaxcounty'],
-            'improvement_value': [300.0, 400.0],
-            'improvement_value_source': ['fairfaxcounty', 'fairfaxcounty'],
-            'total_value': [400.0, 600.0],
-            'total_value_source': ['fairfaxcounty', 'fairfaxcounty'],
+            'land_value_market': [100.0, 200.0],
+            'land_value_market_source': ['fairfaxcounty', 'fairfaxcounty'],
+            'improvement_value_market': [300.0, 400.0],
+            'improvement_value_market_source': ['fairfaxcounty', 'fairfaxcounty'],
+            'total_value_market': [400.0, 600.0],
+            'total_value_market_source': ['fairfaxcounty', 'fairfaxcounty'],
         },
         index=pd.Index(['a', 'b'], name='parcel_id'),
     )

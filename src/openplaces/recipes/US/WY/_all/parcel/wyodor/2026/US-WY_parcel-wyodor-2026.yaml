@@ -163,8 +163,8 @@ columns:
   owner_postal_code: mailzipcod
   address: locationad
   legal_description: legal
-  market_value: actualvalu
-  total_value: assessedva
+  total_value_market: actualvalu  # basis inferred
+  total_value_assessed: assessedva  # basis inferred
   land_area_ac: landgrossa
   tax_district: DEFAULTTAX
   tax_year: taxyear
@@ -193,3 +193,8 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_market
+  - total_value_assessed

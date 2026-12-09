@@ -80,9 +80,10 @@ columns:
   has_structure: struct
   n_buildings: structno
   year_built: structyear
-  total_value: parval
-  improvement_value: improvval
-  land_value: landval
+  value_type: parvaltype
+  total_value_assessed: parval  # basis inferred
+  improvement_value_assessed: improvval  # basis inferred
+  land_value_assessed: landval  # basis inferred
 
 partition_id_column: source_release
 
@@ -91,8 +92,8 @@ partition_id_column: source_release
 # mapped column is kept once.
 # Measured 2026-11-29 on US-NC-PIT: 74,163 rows to 73,819 in the 2015-09-09 snapshot, 81,390 to 81,384 in 2026-11-23.
 drop_duplicates: [parcel_id_admin2, parcel_id_assessor, has_structure,
-                  n_buildings, year_built, total_value, improvement_value,
-                  land_value]
+                  n_buildings, year_built, total_value_assessed, improvement_value_assessed,
+                  land_value_assessed]
 
 transformations:
   # The snapshot's year, from its date (MM-DD-YYYY), as the year of
@@ -106,6 +107,22 @@ transformations:
     operation: to_numeric
     input: source_year
     output: source_year
+  # M40b row condition, as in US-NC_parcel-nconemap-2025: where
+  # parvaltype reads Market the three values are copied to the
+  # _market names; every other label keeps them under _assessed only.
+  # Measured 2026-12-04 on US-NC-PIT: the 2015-09-09 and 2026-11-23 snapshots read Assessed on every row.
+  - type: copy_where
+    input: total_value_assessed
+    where: {column: value_type, equals: Market}
+    output: total_value_market
+  - type: copy_where
+    input: land_value_assessed
+    where: {column: value_type, equals: Market}
+    output: land_value_market
+  - type: copy_where
+    input: improvement_value_assessed
+    where: {column: value_type, equals: Market}
+    output: improvement_value_market
 
 parcel_id_local:
   source: parcel_id_assessor
@@ -114,3 +131,11 @@ parcel_id_local:
 aggregate_by:
   single_file: true
   partition_column: source_release
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_assessed
+  - improvement_value_assessed
+  - land_value_assessed
+  - land_value_market
+  - improvement_value_market

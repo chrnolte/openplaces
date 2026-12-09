@@ -149,13 +149,13 @@ def test_duplicate_geo_id_first_keeps_one_arbitrary_row():
 
 def test_duplicate_geo_id_groupby_aggregates_attributes():
     # old_a/old_b share a footprint (e.g. two condo-unit assessment records)
-    # with different land_value ('sum' in the attribute registry) -- groupby
+    # with different land_value_market ('sum' in the attribute registry) -- groupby
     # should aggregate that column and preserve both original ids.
     shared = box(0, 0, 0.001, 0.001)
     old = gpd.GeoDataFrame(
         {
             'parcel_id': ['old_a', 'old_b'],
-            'land_value': [100.0, 50.0],
+            'land_value_market': [100.0, 50.0],
             'geometry': [shared, shared],
         },
         crs='EPSG:4326',
@@ -180,7 +180,7 @@ def test_duplicate_geo_id_groupby_aggregates_attributes():
         old_with_id, 'geo_id', 'parcel_id_old', 'groupby', 'old'
     )
     assert len(resolved) == 1
-    assert resolved.iloc[0]['land_value'] == pytest.approx(150.0)
+    assert resolved.iloc[0]['land_value_market'] == pytest.approx(150.0)
     assert set(resolved.iloc[0]['parcel_id_old_list']) == {'old_a', 'old_b'}
 
 

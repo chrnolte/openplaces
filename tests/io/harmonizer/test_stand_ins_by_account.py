@@ -34,7 +34,7 @@ def _reference(lots):
     ref = gpd.GeoDataFrame(
         {
             'parcel_id_local': [k for k, _, _ in rows],
-            'improvement_value': [v for _, v, _ in rows],
+            'improvement_value_market': [v for _, v, _ in rows],
             'tax_class_description': ['RES'] * len(rows),
             'geometry': [
                 box(i * SIDE, 0, (i + 1) * SIDE, SIDE) for i in range(len(rows))
@@ -44,7 +44,9 @@ def _reference(lots):
         crs='epsg:4326',
     )
     ref['area_ha'] = ref.geometry.to_crs(ref.estimate_utm_crs()).area / 10_000
-    ref['improvement_value_per_ha'] = ref['improvement_value'] / ref['area_ha']
+    ref['improvement_value_market_per_ha'] = (
+        ref['improvement_value_market'] / ref['area_ha']
+    )
     drawn = [i for i, (_, _, d) in zip(ids, rows, strict=True) if d]
     return ref, drawn
 

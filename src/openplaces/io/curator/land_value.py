@@ -52,7 +52,7 @@ def _incoming_source(curated, column: str) -> pd.Series:
     """Return *column*'s per-row provenance token, or a constant fallback.
 
     Falls back to the column's own name where no ``{column}_source``
-    sidecar exists yet -- honest ("this came from the land_value column")
+    sidecar exists yet -- honest ("this came from the land_value_market column")
     and, more importantly, non-null, so a passthrough row is never left
     looking like a row nothing decided.
     """
@@ -144,7 +144,7 @@ def _lot_key(curated) -> pd.Series | None:
         return None
 
 
-def _share_of_lot(curated, lot_value, improvement_value) -> pd.Series:
+def _share_of_lot(curated, lot_value, improvement_value_market) -> pd.Series:
     """Split each lot's estimated land value among the records on that lot.
 
     A condominium development is one lot carrying one land value, and the
@@ -193,7 +193,7 @@ def _share_of_lot(curated, lot_value, improvement_value) -> pd.Series:
     # "boolean value of NA is ambiguous" on the mask instead of treating
     # it as False. New Hanover NC hit exactly that.
     weight = pd.Series(
-        pd.to_numeric(improvement_value, errors='coerce').to_numpy(
+        pd.to_numeric(improvement_value_market, errors='coerce').to_numpy(
             dtype='float64', na_value=np.nan
         ),
         index=curated.index,
@@ -243,7 +243,7 @@ def _fit_exponent(area: np.ndarray, land: np.ndarray, bands: int = 5) -> float |
 
 
 def _resolve_rate_exponent(
-    rate_exponent, curated, city_column, land_value, parcel_area, rate_donor
+    rate_exponent, curated, city_column, land_value_market, parcel_area, rate_donor
 ) -> pd.Series:
     """Per-row exponent for the per-area rate, fixed or fitted per city."""
     if rate_exponent != 'fitted':
@@ -252,7 +252,7 @@ def _resolve_rate_exponent(
     area = parcel_area.where(rate_donor)
     chunk = _fit_exponent(
         area[rate_donor].to_numpy(dtype='float64'),
-        land_value[rate_donor].to_numpy(dtype='float64'),
+        land_value_market[rate_donor].to_numpy(dtype='float64'),
     )
     out = pd.Series(np.nan, index=curated.index)
     if city_column in curated.columns:
@@ -263,7 +263,7 @@ def _resolve_rate_exponent(
                 continue
             fitted = _fit_exponent(
                 parcel_area.loc[donors].to_numpy(dtype='float64'),
-                land_value.loc[donors].to_numpy(dtype='float64'),
+                land_value_market.loc[donors].to_numpy(dtype='float64'),
             )
             if fitted is not None:
                 out.loc[rows] = fitted
@@ -277,11 +277,11 @@ class _Inputs:
     """The columns `impute_land_value` reads, parsed once, and the masks
     every estimator shares. Series are aligned to the curated index."""
 
-    land_value: pd.Series
-    improvement_value: pd.Series
+    land_value_market: pd.Series
+    improvement_value_market: pd.Series
     footprint_area: pd.Series
     parcel_area: pd.Series
-    total_value: pd.Series
+    total_value_market: pd.Series
     has_area: pd.Series
     is_residential: pd.Series
     candidate: pd.Series
@@ -290,7 +290,7 @@ class _Inputs:
     recorded_total: pd.Series
     recorded_land: pd.Series
     has_recorded_land: pd.Series
-    other_value: pd.Series
+    other_value_market: pd.Series
     lot_total_repeated: pd.Series
     exponent: pd.Series
     per_area: pd.Series
@@ -316,8 +316,8 @@ def _read_inputs(
     use_share: bool,
 ) -> _Inputs:
     """Parse the value columns and derive candidacy, donors and the rates."""
-    land_value = pd.to_numeric(curated[land_value_column], errors='coerce')
-    improvement_value = pd.to_numeric(
+    land_value_market = pd.to_numeric(curated[land_value_column], errors='coerce')
+    improvement_value_market = pd.to_numeric(
         curated[improvement_value_column], errors='coerce'
     )
     footprint_area = pd.to_numeric(curated[footprint_area_column], errors='coerce')
@@ -327,8 +327,8 @@ def _read_inputs(
     # that's what the rate/estimate below actually divides/multiplies by, not
     # footprint_area (used only for the eligibility signal further down).
     has_area = parcel_area.notna() & (parcel_area > 0)
-    land_missing = land_value.isna() | (land_value <= 0)
-    improvement_ok = improvement_value.notna() & (improvement_value > 0)
+    land_missing = land_value_market.isna() | (land_value_market <= 0)
+    improvement_ok = improvement_value_market.notna() & (improvement_value_market > 0)
     is_residential = curated[land_use_column].astype(object).isin(residential_classes)
 
     peer_median = footprint_area.groupby(
@@ -357,8 +357,8 @@ def _read_inputs(
     # io.harmonizer.links -- a value too extreme to be real is dropped
     # before it can teach anything, not after.
     rate_donor = (
-        land_value.notna()
-        & (land_value > 0)
+        land_value_market.notna()
+        & (land_value_market > 0)
         & has_area
         & (parcel_area >= min_donor_area_ha)
     )
@@ -372,13 +372,15 @@ def _read_inputs(
     # land, so its structure value runs high, and a large lot gets too
     # much, so its structure is erased.
     exponent = _resolve_rate_exponent(
-        rate_exponent, curated, city_column, land_value, parcel_area, rate_donor
+        rate_exponent, curated, city_column, land_value_market, parcel_area, rate_donor
     )
-    per_area = (land_value / parcel_area.pow(exponent)).where(rate_donor)
+    per_area = (land_value_market / parcel_area.pow(exponent)).where(rate_donor)
     # A share is bounded in (0, 1), so the ratio blow-up the area guard
     # exists for cannot happen; a share donor only needs both parts.
-    share_donor = land_value.notna() & (land_value > 0) & improvement_ok
-    land_share = (land_value / (land_value + improvement_value)).where(share_donor)
+    share_donor = land_value_market.notna() & (land_value_market > 0) & improvement_ok
+    land_share = (
+        land_value_market / (land_value_market + improvement_value_market)
+    ).where(share_donor)
 
     # A recorded total is better evidence than any neighbour's rate, and
     # it splits the candidates into two genuinely different populations
@@ -398,12 +400,12 @@ def _read_inputs(
     # On the second group the estimate was not merely unnecessary but
     # wrong in both directions: median $35,438 against a recorded
     # $119,698, and a worst case of $486,079,430 against $37,053,906.
-    total_value = (
+    total_value_market = (
         pd.to_numeric(curated[total_value_column], errors='coerce')
         if total_value_column in curated.columns
         else pd.Series(np.nan, index=curated.index)
     )
-    recorded_total = total_value.notna() & (total_value > 0)
+    recorded_total = total_value_market.notna() & (total_value_market > 0)
     # **A total repeated on every record of a lot is the lot's, not the
     # record's.** Some rolls write the building's whole total on each
     # condo unit while the improvement value is the unit's own, so
@@ -421,7 +423,7 @@ def _read_inputs(
     if key is not None:
         on_lot = key.notna() & recorded_total
         lot_total_repeated = on_lot & pd.DataFrame(
-            {'key': key.where(on_lot), 'total': total_value.where(on_lot)}
+            {'key': key.where(on_lot), 'total': total_value_market.where(on_lot)}
         ).duplicated(keep=False)
     # **What a total holds beyond land and building is not land.**
     # MassGIS rolls state total = land + building + other, where other
@@ -431,27 +433,27 @@ def _read_inputs(
     # 0 and a total above improvement, the residual equals OTHER_VAL
     # exactly. Subtracting it leaves no residual there, so those rows
     # fall to the rate. A source without the column subtracts nothing.
-    other_value = (
+    other_value_market = (
         pd.to_numeric(curated[other_value_column], errors='coerce')
         .clip(lower=0)
         .fillna(0)
         if other_value_column in curated.columns
         else pd.Series(0.0, index=curated.index)
     )
-    recorded_land = total_value - improvement_value - other_value
+    recorded_land = total_value_market - improvement_value_market - other_value_market
     has_recorded_land = (
         candidate
         & recorded_total
         & ~lot_total_repeated
-        & improvement_value.notna()
+        & improvement_value_market.notna()
         & (recorded_land > 0)
     )
     return _Inputs(
-        land_value=land_value,
-        improvement_value=improvement_value,
+        land_value_market=land_value_market,
+        improvement_value_market=improvement_value_market,
         footprint_area=footprint_area,
         parcel_area=parcel_area,
-        total_value=total_value,
+        total_value_market=total_value_market,
         has_area=has_area,
         is_residential=is_residential,
         candidate=candidate,
@@ -460,7 +462,7 @@ def _read_inputs(
         recorded_total=recorded_total,
         recorded_land=recorded_land,
         has_recorded_land=has_recorded_land,
-        other_value=other_value,
+        other_value_market=other_value_market,
         lot_total_repeated=lot_total_repeated,
         exponent=exponent,
         per_area=per_area,
@@ -656,7 +658,10 @@ def _prefers_share_by_unit(
     from openplaces.io.curator.reconcilers import _resolve_admin_group
 
     curated = learner.curated
-    land_value, improvement_value = inputs.land_value, inputs.improvement_value
+    land_value_market, improvement_value_market = (
+        inputs.land_value_market,
+        inputs.improvement_value_market,
+    )
     fold = pd.Series(
         (
             pd.util.hash_pandas_object(curated.index.to_series(), index=False) % 2
@@ -679,7 +684,7 @@ def _prefers_share_by_unit(
     # holds both, which is what makes it a candidate. Fold the land
     # back in so a donor is scored in the shape a candidate arrives
     # in, not in one no candidate ever has.
-    folded = improvement_value.add(land_value, fill_value=0)
+    folded = improvement_value_market.add(land_value_market, fill_value=0)
     lot = _out_of_sample(
         group_tiers, inputs.rate_donor & inputs.has_area, inputs.per_area
     )
@@ -692,7 +697,7 @@ def _prefers_share_by_unit(
     )
     scored = (
         inputs.rate_donor
-        & (land_value > 0)
+        & (land_value_market > 0)
         & by_rate_oos.notna()
         & by_share_oos.notna()
     )
@@ -702,8 +707,8 @@ def _prefers_share_by_unit(
         if group is None
         else group.fillna(str(state.admin_id))
     )
-    err_rate = (by_rate_oos / land_value - 1).abs().where(scored)
-    err_share = (by_share_oos / land_value - 1).abs().where(scored)
+    err_rate = (by_rate_oos / land_value_market - 1).abs().where(scored)
+    err_share = (by_share_oos / land_value_market - 1).abs().where(scored)
     prefers = (scored.groupby(units).transform('sum') >= choice_min_donors) & (
         err_share.groupby(units).transform('median')
         < err_rate.groupby(units).transform('median')
@@ -734,11 +739,11 @@ def _estimate_by_rate(learner: _TierLearner, inputs: _Inputs, group_tiers):
     # thing as the value of the parcel record when several records
     # share one lot.
     lot_value = rate * inputs.parcel_area.pow(inputs.exponent)
-    by_rate = _share_of_lot(curated, lot_value, inputs.improvement_value)
+    by_rate = _share_of_lot(curated, lot_value, inputs.improvement_value_market)
     # Conservation: a parcel cannot hold more land value than its
     # own recorded total. Only bites where a total was recorded.
     by_rate = by_rate.where(
-        ~inputs.recorded_total, np.minimum(by_rate, inputs.total_value)
+        ~inputs.recorded_total, np.minimum(by_rate, inputs.total_value_market)
     )
     return by_rate, rate_tier
 
@@ -754,7 +759,7 @@ def _estimate_by_share(
     """The land share of the record's own value; a class taken off the
     share gets the neighbouring rate over its lot instead."""
     curated = learner.curated
-    improvement_value = inputs.improvement_value
+    improvement_value_market = inputs.improvement_value_market
     # A class named in `share_classes` is one whose recorded land
     # figure is a bookkeeping convention rather than a price: the
     # ratio of a condominium's land rate to its neighbours' runs
@@ -778,7 +783,7 @@ def _estimate_by_share(
     # is what makes it a candidate), and a recorded total equal to it
     # is the same figure, so the share applies to the improvement
     # value either way. share < 1 keeps the structure positive.
-    by_share = share * improvement_value
+    by_share = share * improvement_value_market
 
     # **A share is not transferable across densities; a rate is.**
     # A share says "land is 40% of what this property is worth",
@@ -804,11 +809,13 @@ def _estimate_by_share(
         other_classes=True,
     )
     by_class = _share_of_lot(
-        curated, class_rate * inputs.parcel_area.pow(inputs.exponent), improvement_value
+        curated,
+        class_rate * inputs.parcel_area.pow(inputs.exponent),
+        improvement_value_market,
     )
     # Land cannot take more than the record's own value, the same
     # conservation the rate path applies against a recorded total.
-    by_class = np.minimum(by_class, improvement_value)
+    by_class = np.minimum(by_class, improvement_value_market)
     use_class = in_share_class & by_class.notna()
     by_share = by_share.where(~use_class, by_class)
     share_tier = share_tier.where(~use_class, class_tier)
@@ -846,19 +853,22 @@ def _write_outputs(
         tier_used = tier_used.map(mark_open, na_action='ignore')
         recorded_token = mark_open(recorded_token)
         recorded_improvement_token = mark_open(recorded_improvement_token)
-    land_value, improvement_value = inputs.land_value, inputs.improvement_value
+    land_value_market, improvement_value_market = (
+        inputs.land_value_market,
+        inputs.improvement_value_market,
+    )
     has_recorded_land = inputs.has_recorded_land
     has_estimate = inputs.candidate & shared.notna() & ~has_recorded_land
 
-    land_value_imputed = pd.Series(np.nan, index=curated.index)
-    has_real_land = land_value.notna() & (land_value > 0)
-    land_value_imputed.loc[has_real_land] = land_value.loc[has_real_land]
-    land_value_imputed.loc[has_estimate] = shared.loc[has_estimate]
-    land_value_imputed.loc[has_recorded_land] = inputs.recorded_land.loc[
+    land_value_market_imputed = pd.Series(np.nan, index=curated.index)
+    has_real_land = land_value_market.notna() & (land_value_market > 0)
+    land_value_market_imputed.loc[has_real_land] = land_value_market.loc[has_real_land]
+    land_value_market_imputed.loc[has_estimate] = shared.loc[has_estimate]
+    land_value_market_imputed.loc[has_recorded_land] = inputs.recorded_land.loc[
         has_recorded_land
     ]
 
-    improvement_value_imputed = pd.Series(np.nan, index=curated.index)
+    improvement_value_market_imputed = pd.Series(np.nan, index=curated.index)
     # A recorded 0 is the roll's statement that the lot carries no
     # structure value (vacant land, a shed the assessor does not
     # value), and this column reaches a building as structure_value,
@@ -872,9 +882,11 @@ def _write_outputs(
     # both with no total. Such a 0 says nothing and stays missing
     # (maintainer, 2026-10-31). Land keeps its > 0 test: a 0 land
     # value is a gap this step estimates.
-    zero = improvement_value.eq(0)
+    zero = improvement_value_market.eq(0)
     beyond_land = (
-        inputs.total_value - land_value.fillna(0) - inputs.other_value
+        inputs.total_value_market
+        - land_value_market.fillna(0)
+        - inputs.other_value_market
     ).where(inputs.recorded_total)
     total_agrees = ~inputs.recorded_total | (beyond_land <= _ZERO_IMPROVEMENT_TOLERANCE)
     # A 0 the account division put on a lot, every account reaching it
@@ -887,7 +899,7 @@ def _write_outputs(
     if stated_zero_column and stated_zero_column in curated.columns:
         placed = curated[stated_zero_column].astype('boolean').fillna(False)
         total_agrees = total_agrees | placed.astype(bool)
-    stated_zero = zero & (land_value > 0) & total_agrees
+    stated_zero = zero & (land_value_market > 0) & total_agrees
     # Where the total exceeds land and other value, the remainder may be
     # the structure's value: the same arithmetic as recorded land
     # above, mirrored. Only where a county's recipe says so: in most
@@ -898,27 +910,28 @@ def _write_outputs(
     # _read_inputs).
     has_recorded_improvement = (
         zero
-        & (land_value > 0)
+        & (land_value_market > 0)
         & ~total_agrees
         & ~inputs.lot_total_repeated
         & improvement_from_total
     )
-    has_real_improvement = (improvement_value > 0) | stated_zero
-    improvement_value_imputed.loc[has_real_improvement] = improvement_value.loc[
-        has_real_improvement
-    ]
-    improvement_value_imputed.loc[has_recorded_improvement] = beyond_land.loc[
+    has_real_improvement = (improvement_value_market > 0) | stated_zero
+    improvement_value_market_imputed.loc[has_real_improvement] = (
+        improvement_value_market.loc[has_real_improvement]
+    )
+    improvement_value_market_imputed.loc[has_recorded_improvement] = beyond_land.loc[
         has_recorded_improvement
     ]
     # Subtract only where the land estimate was carved out of this same
     # improvement figure. A recorded-total row's improvement value already
     # excludes land, so subtracting again would charge it twice.
-    improvement_value_imputed.loc[has_estimate] = (
-        improvement_value.loc[has_estimate] - land_value_imputed.loc[has_estimate]
+    improvement_value_market_imputed.loc[has_estimate] = (
+        improvement_value_market.loc[has_estimate]
+        - land_value_market_imputed.loc[has_estimate]
     ).clip(lower=0)
 
-    curated[output_land_value] = land_value_imputed
-    curated[output_improvement_value] = improvement_value_imputed
+    curated[output_land_value] = land_value_market_imputed
+    curated[output_improvement_value] = improvement_value_market_imputed
 
     # Provenance for both outputs. Each is a passthrough of a real
     # assessed value on most rows and this step's own estimate on the
@@ -953,7 +966,7 @@ def _write_outputs(
         method=ImputationMethod.TOTAL_MINUS_IMPROVEMENT,
     )
 
-    # improvement_value_imputed is the parcel's own improvement figure
+    # improvement_value_market_imputed is the parcel's own improvement figure
     # minus the land value imputed above, so on an estimated row it is
     # derived twice over and inherits that row's tier. It carried no
     # provenance at all before, and it is the column that reaches a
@@ -1063,12 +1076,12 @@ def _impute_frame(
         min_group_size,
     )
 
-    # land_value_imputed/improvement_value_imputed are the parcel's final,
+    # land_value_market_imputed/improvement_value_market_imputed are the parcel's final,
     # best-available land/improvement value: a passthrough of the real value
     # wherever one exists, overridden only on the rows this step itself
     # derived an estimate for. Subtraction (in _write_outputs) must never
     # apply to a passthrough row: a normally, separately-assessed parcel's
-    # improvement_value was never conflated with land in the first place.
+    # improvement_value_market was never conflated with land in the first place.
     shared = pd.Series(np.nan, index=curated.index)
     tier_used = pd.Series(pd.NA, index=curated.index, dtype=object)
     by_rate = rate_tier = None
@@ -1102,7 +1115,7 @@ def _impute_frame(
                 | (bands.far >= share_min_floor_area_ratio).fillna(False)
                 | by_rate.isna()
                 | (
-                    by_rate >= share_when_rate_reaches * inputs.improvement_value
+                    by_rate >= share_when_rate_reaches * inputs.improvement_value_market
                 ).fillna(False)
             )
             if choose_estimator_by_admin_unit:
@@ -1208,10 +1221,10 @@ def _impute_open_only(state: CurateState, curated, columns, settings) -> pd.Seri
 )
 def impute_land_value(
     state: CurateState,
-    land_value_column: str = 'land_value',
-    improvement_value_column: str = 'improvement_value',
-    total_value_column: str = 'total_value',
-    other_value_column: str = 'other_value',
+    land_value_column: str = 'land_value_market',
+    improvement_value_column: str = 'improvement_value_market',
+    total_value_column: str = 'total_value_market',
+    other_value_column: str = 'other_value_market',
     footprint_area_column: str = 'footprint_area_m2_in_parcel',
     parcel_area_column: str = 'area_ha',
     land_use_column: str = 'land_use_class',
@@ -1225,8 +1238,8 @@ def impute_land_value(
     statistic: str = 'median',
     min_donor_area_ha: float = 0.004,
     min_group_size: int = 5,
-    output_land_value: str = 'land_value_imputed',
-    output_improvement_value: str = 'improvement_value_imputed',
+    output_land_value: str = 'land_value_market_imputed',
+    output_improvement_value: str = 'improvement_value_market_imputed',
     estimator: str = 'rate',
     rate_exponent: float | str = 1.0,
     floor_area_columns: list[str] | None = None,
@@ -1255,6 +1268,10 @@ def impute_land_value(
     *footprint_ratio_threshold* times the median *footprint_area_column*
     among parcels sharing its *peer_group_column* value.
 
+    It reads the market basis only (the `_market` columns, ruling
+    M40b): land, improvement, total and donors share that one basis,
+    and a unit without market values gets no estimate from it.
+
     **Never confound *footprint_area_column* (total building footprint area)
     with *parcel_area_column* (the parcel's own lot area).** Land value is
     conventionally priced per unit of *land*, not per unit of building -- a
@@ -1277,8 +1294,8 @@ def impute_land_value(
     more land value than its whole assessed value. A parcel with no
     recorded total falls back to the uncapped rate, as before.
 
-    The per-area estimate is a *local* ``land_value / parcel_area`` rate --
-    never ``improvement_value``, and never divided by footprint area -- learned
+    The per-area estimate is a *local* ``land_value_market / parcel_area`` rate --
+    never ``improvement_value_market``, and never divided by footprint area -- learned
     from donor parcels (real, positive *land_value_column*, real positive
     *parcel_area_column*) sharing an increasingly broad cohort, tried in order
     via *group_tiers*: each tier is a list of column names donors and
@@ -1322,8 +1339,8 @@ def impute_land_value(
     candidate row an estimate was actually found for gets
     ``rate * parcel_area`` instead. *output_improvement_value* mirrors
     *improvement_value_column* everywhere, **except** on that same
-    estimated subset, where it becomes ``improvement_value -
-    land_value_imputed`` (clipped at 0) instead -- subtracting only where
+    estimated subset, where it becomes ``improvement_value_market -
+    land_value_market_imputed`` (clipped at 0) instead -- subtracting only where
     *this step itself* derived the land estimate out of that same
     improvement value; a parcel whose land was already properly, separately
     assessed must never have it subtracted a second time. A row with neither
@@ -1335,8 +1352,8 @@ def impute_land_value(
     Parameters
     ----------
     land_value_column, improvement_value_column : str, optional
-        Bare parcel value columns (defaults ``'land_value'``,
-        ``'improvement_value'``).
+        Bare parcel value columns (defaults ``'land_value_market'``,
+        ``'improvement_value_market'``).
     footprint_area_column : str, optional
         Per-parcel total *building footprint* area in m2, clipped to each
         parcel's own boundary (default ``'footprint_area_m2_in_parcel'``,
@@ -1394,12 +1411,12 @@ def impute_land_value(
         pooled over.
     total_value_column : str, optional
         Column holding the parcel's whole assessed value (default
-        ``total_value``). Drives both the direct land recovery and the
+        ``total_value_market``). Drives both the direct land recovery and the
         conservation cap described above; absent or non-positive, neither
         applies and the step behaves as it did before.
     other_value_column : str, optional
         Column holding the part of the total that is neither land nor
-        building (default other_value, MassGIS's OTHER_VAL). Subtracted
+        building (default other_value_market, MassGIS's OTHER_VAL). Subtracted
         from the total before the rest is read as land; absent, nothing
         is subtracted.
     min_donor_area_ha : float, optional
@@ -1414,8 +1431,8 @@ def impute_land_value(
     min_group_size : int, optional
         Minimum donor count for a group's rate to be used (default 5).
     output_land_value, output_improvement_value : str, optional
-        Final, coalesced output column names (defaults ``'land_value_imputed'``,
-        ``'improvement_value_imputed'``) -- real value passed through, imputed
+        Final, coalesced output column names (defaults ``'land_value_market_imputed'``,
+        ``'improvement_value_market_imputed'``) -- real value passed through, imputed
         estimate only where the real value was missing and eligible. A
         recorded 0 improvement passes through as 0 only where land is
         valued and the total, if given, exceeds land and other value by

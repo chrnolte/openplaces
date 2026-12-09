@@ -73,7 +73,7 @@ def _make_ingester(recipe, saved):
 def test_the_split_writes_the_parcel_table_and_the_property_layer():
     recipe = _recipe()
     gdf = gpd.GeoDataFrame(
-        {'parcel_id_local': ['u1', 'u2', 'h1'], 'land_value': [1.0, 1.0, 2.0]},
+        {'parcel_id_local': ['u1', 'u2', 'h1'], 'land_value_market': [1.0, 1.0, 2.0]},
         geometry=[box(0, 0, 1, 1), box(0, 0, 1, 1), box(2, 2, 3, 3)],
         crs='EPSG:4326',
     )

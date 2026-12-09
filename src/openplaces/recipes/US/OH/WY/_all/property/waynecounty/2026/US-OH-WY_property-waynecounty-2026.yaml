@@ -67,9 +67,9 @@ csv_dtype: str
 columns:
   parcel_id_assessor: Parcel
   tax_class_code: PPClassCode
-  land_value: PPLandValue
-  improvement_value: PPImprValue
-  total_value: PPTotalValue
+  land_value_market: PPLandValue  # basis inferred
+  improvement_value_market: PPImprValue  # basis inferred
+  total_value_market: PPTotalValue  # basis inferred
   land_area_ac: PPAcres
   address: PPAddress
 
@@ -78,16 +78,16 @@ drop_duplicates: [parcel_id_assessor]
 transformations:
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_market
+    output: total_value_market
   - type: unary
     operation: to_numeric
     input: land_area_ac
@@ -102,3 +102,9 @@ parcel_id_local:
 
 save_to:
   data_dir: cache
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

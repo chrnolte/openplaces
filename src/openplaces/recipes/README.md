@@ -174,6 +174,18 @@ Check a field's **values**, not its name, before mapping it. Sampson's
 `USE_DESC` reads like land use and is actually building style (`RANCH`,
 `DOUBLE WIDE MOHO|STORAGE`); its land use lives in `SEG_TYPE_D`.
 
+A value field maps to the column of its basis, `{part}_value_{basis}`
+(rulings M40b and M42, `core.value_basis`): `_market` for the
+assessor's estimate of fair market value, `_assessed` for the value as
+taxed before exemptions, `_taxable` and `_exempt` for the parts after
+and of exemptions, and `land_value_use` for land under a use-value
+program that the roll states separately. A field that is market on
+some rows and use value on others is the value as taxed (`_assessed`);
+a `_market` cell is written only where the source states market for
+that row. Where neither the documentation nor the data settles the
+basis, map the likeliest one and mark the line `# basis inferred`. The
+loader refuses a value column without a basis.
+
 ## Schema, never records
 
 A recipe describes a source's **schema** — column names, field codes,

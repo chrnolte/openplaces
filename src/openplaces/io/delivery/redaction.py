@@ -17,7 +17,7 @@ assumed conservatively where it does not:
    wherever the row is.
 3. Inside the source's admin scope, a column named after an attribute
    the source's recipe maps (`address`, `address_number`, or with the
-   source's own entity suffix, `land_value_parcel`) is withheld unless
+   source's own entity suffix, `land_value_market_parcel`) is withheld unless
    its sidecar names a different, specific source for that row
    (`dwelling_overture`, `parcel.nconemap`).
 4. Inside the scope, a cell whose sidecar names only the source's entity
@@ -94,6 +94,13 @@ from openplaces.core.provenance import (
     label_parts,
 )
 from openplaces.core.schema import ENTITY_TYPES, admin_scope_covers
+from openplaces.core.value_basis import (
+    AT_SALE_PREFIX,
+    RETIRED_VALUE_COLUMNS,
+    find_value_part,
+    is_basisless_value_column,
+    list_basis_siblings,
+)
 from openplaces.geo.address import POSTAL_CITY_BACKENDS
 
 SOURCE_SUFFIX = '_source'
@@ -197,7 +204,7 @@ def _names_attribute(
 ) -> bool:
     """True when *column* carries *attribute* as the source's layer holds it.
 
-    `land_value_parcel_whole` carries a parcel source's `land_value`;
+    `land_value_market_parcel_whole` carries a parcel source's `land_value_market`;
     `address_street_dwelling_overture` names a different entity, and
     `n_dwellings_overture` another source (*other_sources*), so each
     carries another source's value, not this one's.
@@ -206,7 +213,24 @@ def _names_attribute(
     (`core.attribute_registry.former_column_name`): the assessor's class
     columns no longer share a prefix with the column a roll maps, and a
     renamed prefix must not release what the former one withheld.
+
+    A roll value carries its whole part (`withheld_value_columns`): a
+    source that maps `land_value_market` supplies `land_value_assessed`,
+    `land_value_use` and every other basis of its land, and each of
+    their forms, as the bare `land_value` covered them by prefix before
+    ruling M40b named the bases.
     """
+    siblings = withheld_value_columns(attribute)
+    if siblings:
+        return _names_value_part(column, siblings, entity_type, other_sources)
+    return _names_by_prefix(column, attribute, entity_type, other_sources)
+
+
+def _names_by_prefix(
+    column: str, attribute: str, entity_type: str | None, other_sources: frozenset
+) -> bool:
+    """True when *column* is *attribute* or a form of it (see
+    `_names_attribute`), both read under their former names."""
     column = former_column_name(column)
     attribute = former_column_name(attribute)
     if column == attribute:
@@ -217,6 +241,64 @@ def _names_attribute(
     return not any(
         (part in _ENTITY_NAMES and part != entity_type) or part in other_sources
         for part in rest
+    )
+
+
+def withheld_value_columns(attribute: str) -> tuple[str, ...]:
+    """Return the value columns a withholding keyed on *attribute* covers.
+
+    Every basis of the roll value's part (`core.value_basis`): one
+    column holds one basis since ruling M40b, so a withholding keyed
+    on one basis alone would ship the source's figure for the same
+    land or building under another. Each of these also covers its
+    forms (`_parcel`, `_parcel_whole`, `_imputed`, `_prior_year`, its
+    `_source` sidecar, the `at_sale_` prefix), read by prefix.
+
+    Parameters
+    ----------
+    attribute : str
+        An attribute a source's recipe maps.
+
+    Returns
+    -------
+    tuple of str
+        The part's basis columns; empty for an attribute that is no
+        roll value, which covers its own name and forms only.
+    """
+    return list_basis_siblings(attribute)
+
+
+def _names_value_part(
+    column: str,
+    siblings: tuple[str, ...],
+    entity_type: str | None,
+    other_sources: frozenset,
+) -> bool:
+    """True when *column* carries one of a part's basis *siblings*.
+
+    The at-sale prefix is read past (the roll's value at a sale is the
+    roll's value), and a column of the part that states no basis (a
+    stored `land_value` or `land_value_parcel` from before ruling M40b)
+    is covered too, under the same entity and source test.
+    """
+    name = column.removeprefix(AT_SALE_PREFIX)
+    if any(
+        _names_by_prefix(name, sibling, entity_type, other_sources)
+        for sibling in siblings
+    ):
+        return True
+    part = find_value_part(name)
+    if part is None or part != find_value_part(siblings[0]):
+        return False
+    if name in RETIRED_VALUE_COLUMNS:
+        # A former name of the part (`market_value`), no form of it.
+        return True
+    if not is_basisless_value_column(name):
+        return False
+    rest = name[len(part) + 1 :].split('_') if name != part else []
+    return not any(
+        (token in _ENTITY_NAMES and token != entity_type) or token in other_sources
+        for token in rest
     )
 
 

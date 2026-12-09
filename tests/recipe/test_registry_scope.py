@@ -208,6 +208,6 @@ def test_recipes_write_columns_inside_their_confirmed_scope():
 
 def test_the_reading_sees_ingest_and_pipeline_writes():
     writes = recipe_writes()
-    assert ('US-NC_parcel-nconemap-2025', 'US-NC', 'land_value') in writes
+    assert ('US-NC_parcel-nconemap-2025', 'US-NC', 'land_value_market') in writes
     assert any(recipe.startswith('US_') for recipe, _, _ in writes)
     assert any(place == 'CO' for _, place, _ in writes)

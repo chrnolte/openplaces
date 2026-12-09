@@ -124,17 +124,17 @@ columns:
   tax_neighborhood_code: Neighborhood_Code
   legal_description: lgl_1
   land_area_ac: acreage
-  land_value: land_val
-  improvement_value: bld_val
+  land_value_market: land_val
+  improvement_value_market: bld_val
   # tot_mkt_val is the district's market value (Tax Code 23.01), the
   # land-plus-structure total; tot_appr_val is the capped figure.
-  total_value: tot_mkt_val
+  total_value_market: tot_mkt_val
   # The same three figures for the year before yr (2025 in this
   # export). Read only where the 2026 roll states no value: see
   # PRIOR YEAR in the header.
-  land_value_prior_year: prior_land_val
-  improvement_value_prior_year: prior_bld_val
-  total_value_prior_year: prior_tot_mkt_val
+  land_value_market_prior_year: prior_land_val
+  improvement_value_market_prior_year: prior_bld_val
+  total_value_market_prior_year: prior_tot_mkt_val
 
 transformations:
   - type: string
@@ -151,32 +151,32 @@ transformations:
     output: land_area_ac
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_market
+    output: total_value_market
   - type: unary
     operation: to_numeric
     input: tax_year
     output: tax_year
   - type: unary
     operation: to_numeric
-    input: land_value_prior_year
-    output: land_value_prior_year
+    input: land_value_market_prior_year
+    output: land_value_market_prior_year
   - type: unary
     operation: to_numeric
-    input: improvement_value_prior_year
-    output: improvement_value_prior_year
+    input: improvement_value_market_prior_year
+    output: improvement_value_market_prior_year
   - type: unary
     operation: to_numeric
-    input: total_value_prior_year
-    output: total_value_prior_year
+    input: total_value_market_prior_year
+    output: total_value_market_prior_year
 
 columns_to_categorical:
   - tax_class_code

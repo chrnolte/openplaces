@@ -8,7 +8,7 @@ whole group's size on each, and 'aggregate' **summed** their value columns
 and wrote that sum back onto every member.
 
 Measured before this guard: a quarter-acre Brazoria County lot carrying a
-$7.5 billion `total_value`, 24,241 rows there sharing the key '0', and 152
+$7.5 billion `total_value_market`, 24,241 rows there sharing the key '0', and 152
 eastern-NC footprints holding 62% of the entire delivered parcel value.
 Healthy files in the same regions peak at 5 rows per key (Kleberg) and 49
 (Pender, a real multi-unit building), which is what the threshold has to
@@ -30,7 +30,7 @@ from openplaces.io.harmonizer.links import (
 def _ref(keys, values=None):
     frame = pd.DataFrame({'parcel_id_local': keys})
     if values is not None:
-        frame['total_value'] = values
+        frame['total_value_market'] = values
     return frame
 
 
@@ -114,7 +114,7 @@ def test_the_value_inflation_this_prevents():
 
     naive = (
         ref.dropna(subset=['parcel_id_local'])
-        .groupby('parcel_id_local')['total_value']
+        .groupby('parcel_id_local')['total_value_market']
         .sum()
     )
     assert naive['0'] == 300_000_000.0  # what used to happen
@@ -124,7 +124,7 @@ def test_the_value_inflation_this_prevents():
         guarded = _neutralize_degenerate_keys(ref, 'parcel_id_local')
     kept = (
         guarded.dropna(subset=['parcel_id_local'])
-        .groupby('parcel_id_local')['total_value']
+        .groupby('parcel_id_local')['total_value_market']
         .sum()
     )
     assert set(kept.index) == {'real'}

@@ -50,7 +50,7 @@ def test_placeholders_drop_and_real_accounts_stay():
                 ['17019999999', '17019999998', '17020000001', 'GCE', '17020000002'],
                 dtype='string',
             ),
-            'land_value': [None, None, 1000.0, None, 2000.0],
+            'land_value_market': [None, None, 1000.0, None, 2000.0],
         }
     )
     state = CurateState(

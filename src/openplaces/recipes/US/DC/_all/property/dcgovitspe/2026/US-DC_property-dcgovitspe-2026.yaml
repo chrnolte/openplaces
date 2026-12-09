@@ -179,9 +179,9 @@ query: 'DELCODE != "Y"'
 
 columns:
   parcel_id_admin2: SSL
-  land_value: NEWLAND
-  improvement_value: NEWIMPR
-  total_value: NEWTOTAL
+  land_value_market: NEWLAND
+  improvement_value_market: NEWIMPR
+  total_value_market: NEWTOTAL
   tax_class_code: USECODE
   tax_class_description: PROPTYPE
   land_area_sqft: LANDAREA
@@ -202,16 +202,16 @@ transformations:
     output: parcel_id_assessor
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_market
+    output: total_value_market
   - type: unary
     operation: to_numeric
     input: land_area_sqft

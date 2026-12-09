@@ -277,9 +277,9 @@ columns:
   owner_address: OWN_ADD_L1
   owner_address_2: OWN_ADD_L2
   land_area_sqft: ACRES_DEED
-  land_value: EMV_LAND
-  improvement_value: EMV_BLDG
-  total_value: EMV_TOTAL
+  land_value_market: EMV_LAND
+  improvement_value_market: EMV_BLDG
+  total_value_market: EMV_TOTAL
   tax_year: TAX_YEAR
   tax_class_description: USECLASS1
   building_style: HOME_STYLE
@@ -328,34 +328,34 @@ transformations:
   # data or null value" (see header note above).
   - type: unary
     operation: null_if_equal
-    input: land_value
+    input: land_value_market
     args: {value: 0}
-    output: land_value
+    output: land_value_market
   - type: unary
     operation: null_if_equal
-    input: land_value
+    input: land_value_market
     args: {value: -9999}
-    output: land_value
+    output: land_value_market
   - type: unary
     operation: null_if_equal
-    input: improvement_value
+    input: improvement_value_market
     args: {value: 0}
-    output: improvement_value
+    output: improvement_value_market
   - type: unary
     operation: null_if_equal
-    input: improvement_value
+    input: improvement_value_market
     args: {value: -9999}
-    output: improvement_value
+    output: improvement_value_market
   - type: unary
     operation: null_if_equal
-    input: total_value
+    input: total_value_market
     args: {value: 0}
-    output: total_value
+    output: total_value_market
   - type: unary
     operation: null_if_equal
-    input: total_value
+    input: total_value_market
     args: {value: -9999}
-    output: total_value
+    output: total_value_market
   - type: unary
     operation: null_if_equal
     input: last_sale_price

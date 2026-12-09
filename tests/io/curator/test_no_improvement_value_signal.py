@@ -42,18 +42,24 @@ def _rows():
             # p3: a valued house.
             # p4: a home holding a token share of its lot's value.
             # p5: a structure value of 0 the roll states.
-            'improvement_value_parcel': [0.0, 0.0, 90_000.0, 500.0, 0.0],
-            'improvement_value_parcel_whole': [0.0, 0.0, 90_000.0, 500.0, 0.0],
-            'land_value_parcel_whole': [20_000.0, 0.0, 30_000.0, 40_000.0, 25_000.0],
+            'improvement_value_market_parcel': [0.0, 0.0, 90_000.0, 500.0, 0.0],
+            'improvement_value_market_parcel_whole': [0.0, 0.0, 90_000.0, 500.0, 0.0],
+            'land_value_market_parcel_whole': [
+                20_000.0,
+                0.0,
+                30_000.0,
+                40_000.0,
+                25_000.0,
+            ],
             'structure_value': [64_000.0, None, 90_000.0, 500.0, 0.0],
-            'improvement_value_imputed_parcel_whole': [
+            'improvement_value_market_imputed_parcel_whole': [
                 64_000.0,
                 None,
                 90_000.0,
                 500.0,
                 0.0,
             ],
-            'land_value_imputed_parcel_whole': [
+            'land_value_market_imputed_parcel_whole': [
                 20_000.0,
                 None,
                 30_000.0,
@@ -73,8 +79,8 @@ def test_without_a_structure_value_column_nothing_fires():
     rows = _rows().drop(
         columns=[
             'structure_value',
-            'improvement_value_imputed_parcel_whole',
-            'land_value_imputed_parcel_whole',
+            'improvement_value_market_imputed_parcel_whole',
+            'land_value_market_imputed_parcel_whole',
         ]
     )
     # An absent column is all-False for is_null too, so nothing fires;

@@ -374,8 +374,8 @@ def _roll(key, year, market, land, year_built):
     return {
         'parcel_id_local': key,
         'tax_year': year,
-        'market_value': market,
-        'land_value': land,
+        'total_value_market': market,
+        'land_value_market': land,
         'year_built': year_built,
     }
 
@@ -400,7 +400,7 @@ def test_a_house_finished_in_its_sale_year_takes_the_next_roll(data_root):
             'sale_vacant': ['Improved property', 'Improved property', 'Vacant land'],
         }
     )
-    columns = ['tax_year', 'year_built', 'market_value', 'land_value']
+    columns = ['tax_year', 'year_built', 'total_value_market', 'land_value_market']
     state = join_temporal_snapshot(
         _state(tx),
         recipe_id=PROPERTY_RECIPE_ID,
@@ -428,15 +428,87 @@ def test_a_house_finished_in_its_sale_year_takes_the_next_roll(data_root):
 
     assert out.loc['A', 'property_match_type'] == 'built_in_sale_year'
     assert out.loc['A', 'at_sale_tax_year'] == 2021
-    assert out.loc['A', 'at_sale_market_value'] == 250
+    assert out.loc['A', 'at_sale_total_value_market'] == 250
     # Not the as-of join's other_year: the two fills are told apart.
-    assert out.loc['A', 'at_sale_market_value_source'] == (
+    assert out.loc['A', 'at_sale_total_value_market_source'] == (
         'imputed from next year (fldor)'
     )
     # Built after the sale: the sale-year roll stands.
     assert out.loc['B', 'property_match_type'] == 'exact'
-    assert out.loc['B', 'at_sale_market_value'] == 40
-    assert out.loc['B', 'at_sale_market_value_source'] == 'fldor'
+    assert out.loc['B', 'at_sale_total_value_market'] == 40
+    assert out.loc['B', 'at_sale_total_value_market_source'] == 'fldor'
     # Sold as land: never considered.
     assert out.loc['C', 'property_match_type'] == 'exact'
     assert out.loc['C', 'at_sale_tax_year'] == 2020
+
+
+def test_a_stated_building_count_decides_where_no_market_land_is_stated(
+    data_root,
+):
+    """A roll before 2009 states no market land, so its values cannot say
+    vacant; a stated count of 0 buildings can, and the next roll's count
+    then decides. A missing count is no 0. Fabricated rolls: D states 0
+    then 1 building; E states no count; F states 0 then no count."""
+
+    def roll(key, year, n_buildings, year_built):
+        return {
+            'parcel_id_local': key,
+            'tax_year': year,
+            'total_value_market': 100.0,
+            'land_value_market': None,
+            'n_buildings': n_buildings,
+            'year_built': year_built,
+        }
+
+    _write_property_snapshots(
+        [
+            roll('D', 2005, 0, None),
+            roll('D', 2006, 1, 2005),
+            roll('E', 2005, None, None),
+            roll('E', 2006, 1, 2005),
+            roll('F', 2005, 0, None),
+            roll('F', 2006, None, 2005),
+        ]
+    )
+    tx = pd.DataFrame(
+        {
+            'parcel_id_local': ['D', 'E', 'F'],
+            'sale_year': [2005] * 3,
+            'sale_vacant': ['Improved property'] * 3,
+        }
+    )
+    columns = ['tax_year', 'year_built', 'total_value_market', 'n_buildings']
+    state = join_temporal_snapshot(
+        _state(tx),
+        recipe_id=PROPERTY_RECIPE_ID,
+        join_key='parcel_id_local',
+        normalize_key=False,
+        date_column='sale_year',
+        vintage_column='tax_year',
+        direction='backward',
+        prefix='at_sale_',
+        match_type_column='property_match_type',
+        columns=columns,
+    )
+    state.curated['at_sale_land_value_market'] = float('nan')
+    kwargs = dict(
+        recipe_id=PROPERTY_RECIPE_ID,
+        join_key='parcel_id_local',
+        date_column='sale_year',
+        vintage_column='tax_year',
+        columns=columns,
+        prefix='at_sale_',
+        restrict_to={'column': 'sale_vacant', 'equals': 'Improved property'},
+    )
+    # Without the count no row qualifies: there is no market land.
+    plain = take_next_roll_when_built(
+        _state(state.curated.copy()), **kwargs
+    ).curated.set_index('parcel_id_local')
+    assert (plain['property_match_type'] == 'exact').all()
+    out = take_next_roll_when_built(
+        state, structure_column='n_buildings', **kwargs
+    ).curated.set_index('parcel_id_local')
+    assert out.loc['D', 'property_match_type'] == 'built_in_sale_year'
+    assert out.loc['D', 'at_sale_tax_year'] == 2006
+    assert out.loc['E', 'property_match_type'] == 'exact'
+    assert out.loc['F', 'property_match_type'] == 'exact'

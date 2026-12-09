@@ -22,9 +22,17 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from openplaces.core.bracket_phrases import check_bracket_phrase
+
 # Lives in core beside the ruleset matcher that needs it; the curate
 # steps keep importing it from here.
 from openplaces.core.rulesets import as_matchable_text  # noqa: F401
+from openplaces.core.value_basis import (
+    ASSESSED_VALUES,
+    EVIDENCE_BASES,
+    name_basis,
+    read_value_parts_on_one_basis,
+)
 
 #: Indicator keys that name a column, and those that name a list of
 #: columns (value_share_* totals). `value` names a column only in the
@@ -32,6 +40,12 @@ from openplaces.core.rulesets import as_matchable_text  # noqa: F401
 _COLUMN_KEYS = ('column', 'other', 'label_column', 'class_column')
 _COLUMN_LIST_KEYS = ('total',)
 _SHARE_TYPES = ('value_share_below', 'value_share_at_least')
+_NUMERIC_TYPES = (
+    'numeric_at_least',
+    'count_at_least',
+    'numeric_at_most',
+    'numeric_below',
+)
 #: Indicator keys that nest further indicators.
 _NESTED_KEYS = ('indicators', 'require')
 
@@ -86,6 +100,62 @@ def indicator_columns(items) -> list[str]:
     return list(found)
 
 
+def _share_parts(
+    curated: pd.DataFrame, indicator: dict
+) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """A share indicator's value, total and the basis each row read."""
+    value_col = indicator['value']
+    total_cols = list(indicator['total'])
+    parts, basis = read_value_parts_on_one_basis(curated, [value_col, *total_cols])
+    total = sum(parts[c] for c in total_cols)
+    return parts[value_col], total, basis
+
+
+def _numeric_reading(
+    curated: pd.DataFrame, column: str
+) -> tuple[pd.Series | None, pd.Series | None]:
+    """The numbers a numeric test reads, and the basis of each row.
+
+    A value column whose name states the market or assessed basis is
+    read as a threshold test: market where the row states it, else
+    assessed. Any other column is read as it is, with no basis; an
+    absent one gives None.
+    """
+    if name_basis(str(column)) in EVIDENCE_BASES:
+        read, basis = read_value_parts_on_one_basis(curated, [column])
+        return read[column], basis
+    if column not in curated.columns:
+        return None, None
+    number = pd.to_numeric(curated[column], errors='coerce')
+    return number, pd.Series(pd.NA, index=curated.index, dtype='string')
+
+
+def _read_assessed(curated: pd.DataFrame, indicator: dict) -> pd.Series:
+    """Rows where a value test in *indicator* matched on assessed values.
+
+    Nested `any_of` and `all_of` groups are read through; `none_of`
+    is not, since a test it holds speaks against the decision.
+    """
+    false = pd.Series(False, index=curated.index)
+    kind = indicator.get('type')
+    if kind in _SHARE_TYPES:
+        _value, _total, basis = _share_parts(curated, indicator)
+        assessed = basis.eq('assessed').fillna(False).astype(bool)
+        return assessed & evaluate_indicator(curated, indicator)
+    if kind in _NUMERIC_TYPES and indicator.get('column') is not None:
+        _number, basis = _numeric_reading(curated, indicator['column'])
+        if basis is None:
+            return false
+        assessed = basis.eq('assessed').fillna(False).astype(bool)
+        return assessed & evaluate_indicator(curated, indicator)
+    if kind in ('any_of', 'all_of'):
+        found = false
+        for sub in indicator.get('indicators', []):
+            found = found | _read_assessed(curated, sub)
+        return found
+    return false
+
+
 def evaluate_indicator(curated: pd.DataFrame, indicator: dict) -> pd.Series:
     """Return a boolean Series marking rows that satisfy one voting indicator.
 
@@ -109,6 +179,15 @@ def evaluate_indicator(curated: pd.DataFrame, indicator: dict) -> pd.Series:
     - ``value_share_at_least``: ``value / sum(total) >= min_ratio``, the mirror
       of ``value_share_below``. No ``include_zero`` option: a zero ``value``
       can never satisfy ``>= min_ratio`` for any positive ``min_ratio``.
+
+      Both share types read ``value`` and ``total`` on one basis per
+      row (:func:`openplaces.core.value_basis.read_value_parts_on_one_basis`):
+      the market values where the row states them all, else the
+      assessed values where it states them all, else the row does not
+      match. The recipe names the market columns. On land assessed at
+      its use value the assessed share overstates the improvement's
+      share; a winning decision's label says where the assessed values
+      were read (`rule (assessed values)`).
     - ``keyword``: case-insensitive ``str.contains(pattern)`` on ``column``
       (``regex`` defaults to true; set false for a literal substring match).
     - ``equals``: ``column`` equals ``value``.
@@ -128,6 +207,12 @@ def evaluate_indicator(curated: pd.DataFrame, indicator: dict) -> pd.Series:
       and for a band that must stop short of a cutoff another indicator
       starts at, so a value on the cutoff scores once (the footprint
       recipe's ``shape_band`` below the ``morphology`` aspect cutoff).
+
+      On a value column that names the market or assessed basis, the
+      three numeric types read the market value where the row states
+      one, else the assessed value, against the same number; in a state
+      assessing at a fraction of market value the test is that much
+      stricter there.
     - ``column_greater_than``: ``column > other``, two columns of the same
       row compared numerically; False where either is missing. For a
       rank read against a count (the third-largest home on a parcel
@@ -187,33 +272,29 @@ def evaluate_indicator(curated: pd.DataFrame, indicator: dict) -> pd.Series:
         return matched
 
     if kind == 'value_share_below':
-        value_col = indicator['value']
-        total_cols = indicator['total']
-        if value_col not in curated.columns or any(
-            c not in curated.columns for c in total_cols
-        ):
-            return false
-        value = pd.to_numeric(curated[value_col], errors='coerce')
-        total = sum(pd.to_numeric(curated[c], errors='coerce') for c in total_cols)
+        value, total, _basis = _share_parts(curated, indicator)
         max_ratio = float(indicator['max_ratio'])
         ratio = value.where(total > 0) / total.where(total > 0)
         matched = (ratio < max_ratio).fillna(False)
         if indicator.get('include_zero'):
             matched = matched | ((value == 0) & (total > 0)).fillna(False)
-        return matched
+        return matched.astype(bool)
 
     if kind == 'value_share_at_least':
-        value_col = indicator['value']
-        total_cols = indicator['total']
-        if value_col not in curated.columns or any(
-            c not in curated.columns for c in total_cols
-        ):
-            return false
-        value = pd.to_numeric(curated[value_col], errors='coerce')
-        total = sum(pd.to_numeric(curated[c], errors='coerce') for c in total_cols)
+        value, total, _basis = _share_parts(curated, indicator)
         min_ratio = float(indicator['min_ratio'])
         ratio = value.where(total > 0) / total.where(total > 0)
-        return (ratio >= min_ratio).fillna(False)
+        return (ratio >= min_ratio).fillna(False).astype(bool)
+
+    if kind in _NUMERIC_TYPES and indicator.get('column') is not None:
+        number, _basis = _numeric_reading(curated, indicator['column'])
+        if number is None:
+            return false
+        if kind in ('numeric_at_least', 'count_at_least'):
+            return (number >= float(indicator['min'])).fillna(False).astype(bool)
+        if kind == 'numeric_at_most':
+            return (number <= float(indicator['max'])).fillna(False).astype(bool)
+        return (number < float(indicator['max'])).fillna(False).astype(bool)
 
     col = indicator.get('column')
     if col is None or col not in curated.columns:
@@ -243,21 +324,6 @@ def evaluate_indicator(curated: pd.DataFrame, indicator: dict) -> pd.Series:
     if kind == 'is_null':
         return curated[col].isna()
 
-    if kind in ('numeric_at_least', 'count_at_least'):
-        return (
-            pd.to_numeric(curated[col], errors='coerce') >= float(indicator['min'])
-        ).fillna(False)
-
-    if kind == 'numeric_at_most':
-        return (
-            pd.to_numeric(curated[col], errors='coerce') <= float(indicator['max'])
-        ).fillna(False)
-
-    if kind == 'numeric_below':
-        return (
-            pd.to_numeric(curated[col], errors='coerce') < float(indicator['max'])
-        ).fillna(False)
-
     if kind == 'has_token':
         wanted = {str(v) for v in indicator['values']}
         text = curated[col].astype(object)
@@ -282,6 +348,7 @@ def score_decisions(
     curated: pd.DataFrame,
     decisions: list[dict],
     score_classes: set[str] | None = None,
+    default_source: str | None = None,
 ) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series, dict[str, pd.Series]]:
     """Score every row against each ordered *decision* and pick a winner.
 
@@ -352,7 +419,14 @@ def score_decisions(
     scores : dict of {class: pandas.Series}
         Raw weighted score per row for each requested *score_classes* entry
         that appears among *decisions*.
+    default_source : str, optional
+        The token of a winning decision that names neither fired
+        labels nor a `source`. Where a share test of the winning
+        decision read assessed values (`value_share_*`), the token says
+        so: the test's own label carries `(assessed values)`, and a
+        token without that label (`rule`) gets it as its bracket.
     """
+    phrase = check_bracket_phrase(ASSESSED_VALUES)
     winner = pd.Series(pd.NA, index=curated.index, dtype=object)
     token = pd.Series(pd.NA, index=curated.index, dtype=object)
     best_score = pd.Series(-1.0, index=curated.index)
@@ -390,16 +464,27 @@ def score_decisions(
             if guard.get('labels')
         ]
         partners = [pd.Series(False, index=curated.index) for _ in guards]
+        # Rows where a share test read assessed values, and where one
+        # without a label did (its basis then goes on the whole token).
+        assessed = pd.Series(False, index=curated.index)
+        assessed_unlabeled = pd.Series(False, index=curated.index)
         for indicator in decision.get('indicators', []):
             weight = float(indicator.get('weight', 1.0))
             matched = evaluate_indicator(curated, indicator)
             score = score + matched.astype(float) * weight
             label = indicator.get('label')
+            read_assessed = _read_assessed(curated, indicator) & matched
+            assessed = assessed | read_assessed
             for k, (helpers, _) in enumerate(guards):
                 if label not in helpers:
                     partners[k] = partners[k] | matched
             if label:
-                fired = fired + np.where(matched.to_numpy(), f'{label}+', '')
+                piece = np.where(
+                    read_assessed.to_numpy(), f'{label} ({phrase})+', f'{label}+'
+                )
+                fired = fired + np.where(matched.to_numpy(), piece, '')
+            else:
+                assessed_unlabeled = assessed_unlabeled | read_assessed
             label_column = indicator.get('label_column')
             if label_column and label_column in curated.columns:
                 # The evidence an earlier vote recorded, carried forward
@@ -454,8 +539,16 @@ def score_decisions(
         # not been annotated keeps its previous provenance rather than
         # losing it.
         decided = fired.loc[take].replace('', pd.NA)
+        from_fired = decided.notna()
         if source is not None:
             decided = decided.fillna(source)
+        if default_source is not None:
+            decided = decided.fillna(default_source)
+        bracket = (assessed & ~from_fired.reindex(curated.index, fill_value=False)) | (
+            assessed_unlabeled
+        )
+        bracket = bracket.loc[take] & decided.notna()
+        decided = decided.where(~bracket, decided.astype(object) + f' ({phrase})')
         token.loc[take] = decided
         best_score.loc[take] = score.loc[take]
 

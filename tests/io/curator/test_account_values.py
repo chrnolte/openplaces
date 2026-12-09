@@ -20,10 +20,10 @@ def is_imputed(token) -> bool:
 
 
 COLUMNS = [
-    'land_value',
-    'improvement_value',
-    'other_value',
-    'total_value',
+    'land_value_market',
+    'improvement_value_market',
+    'other_value_market',
+    'total_value_market',
     'n_dwellings',
 ]
 
@@ -142,7 +142,7 @@ def _buildings(rows):
 def test_land_follows_lot_area_renormalized_over_the_curated_lots(run):
     # The link table's shares sum to one over the geospine's lots; the
     # curate dropped the third lot, so the two kept lots divide it all.
-    accounts = _accounts({'A': {'land_value': 900.0}})
+    accounts = _accounts({'A': {'land_value_market': 900.0}})
     links = _links(
         [
             ('A', 'a1', 0.6, 'parcel_id_local', 'roll'),
@@ -151,19 +151,22 @@ def test_land_follows_lot_area_renormalized_over_the_curated_lots(run):
         ]
     )
     lots = _lots(
-        {'a1': (0.6, {'land_value': 900.0}), 'a2': (0.3, {'land_value': 900.0})}
+        {
+            'a1': (0.6, {'land_value_market': 900.0}),
+            'a2': (0.3, {'land_value_market': 900.0}),
+        }
     )
     out = run(accounts, links, lots)
-    assert out.loc['a1', 'land_value'] == pytest.approx(600.0)
-    assert out.loc['a2', 'land_value'] == pytest.approx(300.0)
-    assert out['land_value'].sum() == pytest.approx(900.0)
+    assert out.loc['a1', 'land_value_market'] == pytest.approx(600.0)
+    assert out.loc['a2', 'land_value_market'] == pytest.approx(300.0)
+    assert out['land_value_market'].sum() == pytest.approx(900.0)
     # A divided statement is the roll's, not an estimate.
-    assert out.loc['a1', 'land_value_source'] == 'rollsource'
+    assert out.loc['a1', 'land_value_market_source'] == 'rollsource'
 
 
 def test_improvement_and_dwellings_follow_floor_area(run):
     # Two stories on the first lot, one on the second, equal outlines.
-    accounts = _accounts({'A': {'improvement_value': 300.0, 'n_dwellings': 3.0}})
+    accounts = _accounts({'A': {'improvement_value_market': 300.0, 'n_dwellings': 3.0}})
     links = _links(
         [
             ('A', 'a1', 0.5, 'parcel_id_local', 'roll'),
@@ -175,8 +178,8 @@ def test_improvement_and_dwellings_follow_floor_area(run):
     overlaps = _overlaps([('b1', 'a1', 100.0), ('b2', 'a2', 100.0)])
     out = run(accounts, links, lots, overlaps, buildings)
     # The building without a story count weighs as one story.
-    assert out.loc['a1', 'improvement_value'] == pytest.approx(200.0)
-    assert out.loc['a2', 'improvement_value'] == pytest.approx(100.0)
+    assert out.loc['a1', 'improvement_value_market'] == pytest.approx(200.0)
+    assert out.loc['a2', 'improvement_value_market'] == pytest.approx(100.0)
     assert out.loc['a1', 'n_dwellings'] == pytest.approx(2.0)
     assert out.loc['a2', 'n_dwellings'] == pytest.approx(1.0)
 
@@ -185,7 +188,7 @@ def test_a_piece_under_the_noise_floor_carries_no_weight(run):
     # The account's house stands on its first lot. A neighbor's house of
     # 200 m2 reaches 8 m2 into its second lot: under the 10 m2 floor,
     # overlay noise along the lot line.
-    accounts = _accounts({'B': {'improvement_value': 500.0}})
+    accounts = _accounts({'B': {'improvement_value_market': 500.0}})
     links = _links(
         [
             ('B', 'b1', 0.5, 'parcel_id_local', 'roll'),
@@ -200,14 +203,14 @@ def test_a_piece_under_the_noise_floor_carries_no_weight(run):
         [('house', 'b1', 150.0), ('neighbor', 'n1', 192.0), ('neighbor', 'b2', 8.0)]
     )
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out.loc['b1', 'improvement_value'] == pytest.approx(500.0)
-    assert out.loc['b2', 'improvement_value'] == pytest.approx(0.0)
+    assert out.loc['b1', 'improvement_value_market'] == pytest.approx(500.0)
+    assert out.loc['b2', 'improvement_value_market'] == pytest.approx(0.0)
 
 
 def test_a_sliver_alone_leaves_the_account_to_lot_area(run):
     # With only a piece under the floor, no lot of the account has
     # weight and improvement follows lot area (ruling 2).
-    accounts = _accounts({'B': {'improvement_value': 500.0}})
+    accounts = _accounts({'B': {'improvement_value_market': 500.0}})
     links = _links(
         [
             ('B', 'b1', 0.8, 'parcel_id_local', 'roll'),
@@ -218,8 +221,8 @@ def test_a_sliver_alone_leaves_the_account_to_lot_area(run):
     buildings = _buildings([('neighbor', 200.0, 1.0, 'obm')])
     overlaps = _overlaps([('neighbor', 'b2', 8.0)])
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out.loc['b1', 'improvement_value'] == pytest.approx(400.0)
-    assert out.loc['b2', 'improvement_value'] == pytest.approx(100.0)
+    assert out.loc['b1', 'improvement_value_market'] == pytest.approx(400.0)
+    assert out.loc['b2', 'improvement_value_market'] == pytest.approx(100.0)
 
 
 def test_a_duplex_split_by_a_lot_line_weighs_on_both_accounts(run):
@@ -227,7 +230,10 @@ def test_a_duplex_split_by_a_lot_line_weighs_on_both_accounts(run):
     # account Y's. Each part belongs to its lot's account; Y also has
     # its own 120 m2 house on a second lot.
     accounts = _accounts(
-        {'X': {'improvement_value': 300.0}, 'Y': {'improvement_value': 800.0}}
+        {
+            'X': {'improvement_value_market': 300.0},
+            'Y': {'improvement_value_market': 800.0},
+        }
     )
     links = _links(
         [
@@ -245,16 +251,16 @@ def test_a_duplex_split_by_a_lot_line_weighs_on_both_accounts(run):
         [('duplex', 'x1', 60.0), ('duplex', 'y1', 40.0), ('house', 'y2', 120.0)]
     )
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out.loc['x1', 'improvement_value'] == pytest.approx(300.0)
-    assert out.loc['x2', 'improvement_value'] == pytest.approx(0.0)
-    assert out.loc['y1', 'improvement_value'] == pytest.approx(800.0 * 40 / 160)
-    assert out.loc['y2', 'improvement_value'] == pytest.approx(800.0 * 120 / 160)
+    assert out.loc['x1', 'improvement_value_market'] == pytest.approx(300.0)
+    assert out.loc['x2', 'improvement_value_market'] == pytest.approx(0.0)
+    assert out.loc['y1', 'improvement_value_market'] == pytest.approx(800.0 * 40 / 160)
+    assert out.loc['y2', 'improvement_value_market'] == pytest.approx(800.0 * 120 / 160)
 
 
 def test_a_cluster_outline_beside_a_drawn_footprint_weighs_nothing(run):
     # The account's lots hold a drawn house and a cluster outline: the
     # house takes the account's improvement.
-    accounts = _accounts({'C': {'improvement_value': 100.0}})
+    accounts = _accounts({'C': {'improvement_value_market': 100.0}})
     links = _links(
         [
             ('C', 'u1', 0.5, 'parcel_id_local', 'roll'),
@@ -270,14 +276,14 @@ def test_a_cluster_outline_beside_a_drawn_footprint_weighs_nothing(run):
     )
     overlaps = _overlaps([('cluster', 'u1', 250.0), ('house', 'u2', 80.0)])
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out.loc['u1', 'improvement_value'] == pytest.approx(0.0)
-    assert out.loc['u2', 'improvement_value'] == pytest.approx(100.0)
+    assert out.loc['u1', 'improvement_value_market'] == pytest.approx(0.0)
+    assert out.loc['u2', 'improvement_value_market'] == pytest.approx(100.0)
 
 
 def test_a_cluster_outline_alone_weighs_by_its_pieces(run):
     # A cluster outline of 2,000 m2 covers most of one 300 m2 unit lot
     # and nothing else of the account's lots.
-    accounts = _accounts({'C': {'improvement_value': 100.0}})
+    accounts = _accounts({'C': {'improvement_value_market': 100.0}})
     links = _links(
         [
             ('C', 'u1', 0.5, 'parcel_id_local', 'roll'),
@@ -288,14 +294,14 @@ def test_a_cluster_outline_alone_weighs_by_its_pieces(run):
     buildings = _buildings([('cluster', 2000.0, 1.0, 'condo_cluster.parcel.src')])
     overlaps = _overlaps([('cluster', 'u1', 250.0)])
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out.loc['u1', 'improvement_value'] == pytest.approx(100.0)
-    assert out.loc['u2', 'improvement_value'] == pytest.approx(0.0)
+    assert out.loc['u1', 'improvement_value_market'] == pytest.approx(100.0)
+    assert out.loc['u2', 'improvement_value_market'] == pytest.approx(0.0)
 
 
 def test_a_stand_in_outline_never_weighs(run):
     # A parcel-shaped stand-in on the second lot, a drawn house on the
     # first: the stand-in carries no weight.
-    accounts = _accounts({'D': {'improvement_value': 1000.0}})
+    accounts = _accounts({'D': {'improvement_value_market': 1000.0}})
     links = _links(
         [
             ('D', 'd1', 0.5, 'parcel_id_local', 'roll'),
@@ -308,31 +314,39 @@ def test_a_stand_in_outline_never_weighs(run):
     )
     overlaps = _overlaps([('house', 'd1', 100.0), ('stand_in', 'd2', 1000.0)])
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out.loc['d1', 'improvement_value'] == pytest.approx(1000.0)
-    assert out.loc['d2', 'improvement_value'] == pytest.approx(0.0)
+    assert out.loc['d1', 'improvement_value_market'] == pytest.approx(1000.0)
+    assert out.loc['d2', 'improvement_value_market'] == pytest.approx(0.0)
 
 
 def test_a_shared_key_account_is_divided_as_any_other(run):
     # Ruling 4: a parent tract the layer draws as platted lots.
-    accounts = _accounts({'E': {'land_value': 1000.0, 'total_value': 1000.0}})
+    accounts = _accounts(
+        {'E': {'land_value_market': 1000.0, 'total_value_market': 1000.0}}
+    )
     links = _links(
         [('E', f'e{i}', None, 'parcel_id_local_shared_key', 'roll') for i in range(4)]
     )
     lots = _lots(
         {
-            f'e{i}': (0.1, {'land_value': 1000.0, 'total_value': 1000.0})
+            f'e{i}': (0.1, {'land_value_market': 1000.0, 'total_value_market': 1000.0})
             for i in range(4)
         }
     )
     out = run(accounts, links, lots)
     # No share on the links: the lots' areas divide it.
-    assert out['land_value'].tolist() == pytest.approx([250.0] * 4)
-    assert out['total_value'].sum() == pytest.approx(1000.0)
+    assert out['land_value_market'].tolist() == pytest.approx([250.0] * 4)
+    assert out['total_value_market'].sum() == pytest.approx(1000.0)
 
 
 def test_a_stated_total_below_its_parts_is_kept_and_divided(run):
     accounts = _accounts(
-        {'F': {'land_value': 100.0, 'improvement_value': 300.0, 'total_value': 200.0}}
+        {
+            'F': {
+                'land_value_market': 100.0,
+                'improvement_value_market': 300.0,
+                'total_value_market': 200.0,
+            }
+        }
     )
     links = _links(
         [
@@ -345,27 +359,31 @@ def test_a_stated_total_below_its_parts_is_kept_and_divided(run):
     overlaps = _overlaps([('house', 'f1', 100.0)])
     out = run(accounts, links, lots, overlaps, buildings)
     # Parts: f1 = 50 + 300, f2 = 50 + 0; the total 200 by those parts.
-    assert out.loc['f1', 'total_value'] == pytest.approx(200.0 * 350 / 400)
-    assert out.loc['f2', 'total_value'] == pytest.approx(200.0 * 50 / 400)
-    assert not is_imputed(out.loc['f1', 'total_value_source'])
+    assert out.loc['f1', 'total_value_market'] == pytest.approx(200.0 * 350 / 400)
+    assert out.loc['f2', 'total_value_market'] == pytest.approx(200.0 * 50 / 400)
+    assert not is_imputed(out.loc['f1', 'total_value_market_source'])
 
 
 def test_a_total_from_parts_only_where_none_is_stated_and_marked(run):
-    accounts = _accounts({'G': {'land_value': 100.0, 'improvement_value': 50.0}})
+    accounts = _accounts(
+        {'G': {'land_value_market': 100.0, 'improvement_value_market': 50.0}}
+    )
     links = _links([('G', 'g1', None, 'parcel_id_local', 'roll')])
     lots = _lots({'g1': (0.1, {})})
     out = run(accounts, links, lots)
-    assert out.loc['g1', 'total_value'] == pytest.approx(150.0)
-    assert is_imputed(out.loc['g1', 'total_value_source'])
+    assert out.loc['g1', 'total_value_market'] == pytest.approx(150.0)
+    assert is_imputed(out.loc['g1', 'total_value_market_source'])
     # The parts' source, then the method (M9 a, 2026-11-27).
-    assert out.loc['g1', 'total_value_source'] == (
+    assert out.loc['g1', 'total_value_market_source'] == (
         'imputed from account total (rollsource)'
     )
-    assert not is_imputed(out.loc['g1', 'land_value_source'])
+    assert not is_imputed(out.loc['g1', 'land_value_market_source'])
 
 
 def test_a_stated_zero_stays_zero_and_missing_stays_missing(run):
-    accounts = _accounts({'H': {'land_value': 400.0, 'improvement_value': 0.0}})
+    accounts = _accounts(
+        {'H': {'land_value_market': 400.0, 'improvement_value_market': 0.0}}
+    )
     links = _links(
         [
             ('H', 'h1', 0.5, 'parcel_id_local', 'roll'),
@@ -374,15 +392,15 @@ def test_a_stated_zero_stays_zero_and_missing_stays_missing(run):
     )
     lots = _lots(
         {
-            'h1': (0.1, {'improvement_value': 0.0}),
-            'h2': (0.1, {'improvement_value': 0.0}),
+            'h1': (0.1, {'improvement_value_market': 0.0}),
+            'h2': (0.1, {'improvement_value_market': 0.0}),
         }
     )
     out = run(accounts, links, lots)
-    assert out['improvement_value'].tolist() == [0.0, 0.0]
+    assert out['improvement_value_market'].tolist() == [0.0, 0.0]
     # No account states dwellings or other value: the lots keep none.
     assert out['n_dwellings'].isna().all()
-    assert out['other_value'].isna().all()
+    assert out['other_value_market'].isna().all()
 
 
 def _dwelling_lots():
@@ -404,11 +422,11 @@ def test_missing_is_not_zero_for_a_listed_count(run):
     # accounts over a positive layer count.
     accounts = _accounts(
         {
-            'A': {'land_value': 100.0},
-            'B': {'land_value': 100.0, 'n_dwellings': 0.0},
-            'C': {'land_value': 100.0},
-            'D': {'land_value': 100.0, 'n_dwellings': 2.0},
-            'E': {'land_value': 100.0},
+            'A': {'land_value_market': 100.0},
+            'B': {'land_value_market': 100.0, 'n_dwellings': 0.0},
+            'C': {'land_value_market': 100.0},
+            'D': {'land_value_market': 100.0, 'n_dwellings': 2.0},
+            'E': {'land_value_market': 100.0},
         }
     )
     links = _links(
@@ -432,7 +450,7 @@ def test_missing_is_not_zero_for_a_listed_count(run):
 
 
 def test_without_the_listed_count_a_layer_zero_stays(run):
-    accounts = _accounts({'A': {'land_value': 100.0}})
+    accounts = _accounts({'A': {'land_value_market': 100.0}})
     links = _links([('A', 'm1', 1.0, 'parcel_id_local', 'roll')])
     out = run(accounts, links, _dwelling_lots())
     assert out.loc['m1', 'n_dwellings'] == 0
@@ -452,7 +470,9 @@ def test_the_parcel_curate_lists_the_dwelling_count():
 def test_a_lot_whose_improvement_went_to_the_other_lot_is_marked(run):
     # V3 deviation 5: the account's improvement stands on a1, so a2's
     # 0 is where the roll put it, and the step says so.
-    accounts = _accounts({'A': {'land_value': 100.0, 'improvement_value': 300.0}})
+    accounts = _accounts(
+        {'A': {'land_value_market': 100.0, 'improvement_value_market': 300.0}}
+    )
     links = _links(
         [
             ('A', 'a1', 0.5, 'parcel_id_local', 'roll'),
@@ -468,10 +488,12 @@ def test_a_lot_whose_improvement_went_to_the_other_lot_is_marked(run):
         lots,
         overlaps,
         buildings,
-        on_other_lots={'improvement_value': 'improvement_value_on_other_lots'},
+        on_other_lots={
+            'improvement_value_market': 'improvement_value_market_on_other_lots'
+        },
     )
-    assert out.loc['a2', 'improvement_value'] == 0.0
-    assert out['improvement_value_on_other_lots'].to_dict() == {
+    assert out.loc['a2', 'improvement_value_market'] == 0.0
+    assert out['improvement_value_market_on_other_lots'].to_dict() == {
         'a1': False,
         'a2': True,
         'free': False,
@@ -482,7 +504,7 @@ def test_a_total_only_account_takes_the_layers_repeated_parts_once(run):
     # Ruling 5: the roll states a total only; the statewide layer
     # repeats the account's land and improvement on each of its two
     # lots.
-    accounts = _accounts({'T': {'total_value': 1000.0}})
+    accounts = _accounts({'T': {'total_value_market': 1000.0}})
     links = _links(
         [
             ('T', 't1', 0.75, 'parcel_id_local', 'roll'),
@@ -490,10 +512,10 @@ def test_a_total_only_account_takes_the_layers_repeated_parts_once(run):
         ]
     )
     layer = {
-        'land_value': 400.0,
-        'improvement_value': 800.0,
-        'land_value_source': 'layersrc',
-        'improvement_value_source': 'layersrc',
+        'land_value_market': 400.0,
+        'improvement_value_market': 800.0,
+        'land_value_market_source': 'layersrc',
+        'improvement_value_market_source': 'layersrc',
     }
     lots = _lots({'t1': (0.3, dict(layer)), 't2': (0.1, dict(layer))})
     buildings = _buildings([('house', 100.0, 1.0, 'obm')])
@@ -504,35 +526,35 @@ def test_a_total_only_account_takes_the_layers_repeated_parts_once(run):
         lots,
         overlaps,
         buildings,
-        layer_columns=['land_value', 'improvement_value'],
+        layer_columns=['land_value_market', 'improvement_value_market'],
     )
-    assert out['land_value'].tolist() == pytest.approx([300.0, 100.0])
+    assert out['land_value_market'].tolist() == pytest.approx([300.0, 100.0])
     # Improvement follows the house, on the second lot.
-    assert out['improvement_value'].tolist() == pytest.approx([0.0, 800.0])
+    assert out['improvement_value_market'].tolist() == pytest.approx([0.0, 800.0])
     # The roll's total by lot area.
-    assert out['total_value'].tolist() == pytest.approx([750.0, 250.0])
-    assert out.loc['t1', 'land_value_source'] == 'layersrc'
-    assert out.loc['t1', 'total_value_source'] == 'rollsource'
+    assert out['total_value_market'].tolist() == pytest.approx([750.0, 250.0])
+    assert out.loc['t1', 'land_value_market_source'] == 'layersrc'
+    assert out.loc['t1', 'total_value_market_source'] == 'rollsource'
 
 
 def test_the_layer_is_divided_only_over_lots_where_it_states_a_value(run):
     # L25: the third lot has no layer value and receives none.
-    accounts = _accounts({'T': {'total_value': 900.0}})
+    accounts = _accounts({'T': {'total_value_market': 900.0}})
     links = _links([('T', f't{i}', 1 / 3, 'parcel_id_local', 'roll') for i in range(3)])
     lots = _lots(
         {
-            't0': (0.1, {'land_value': 600.0}),
-            't1': (0.1, {'land_value': 600.0}),
+            't0': (0.1, {'land_value_market': 600.0}),
+            't1': (0.1, {'land_value_market': 600.0}),
             't2': (0.1, {}),
         }
     )
-    out = run(accounts, links, lots, layer_columns=['land_value'])
-    assert out['land_value'].tolist()[:2] == pytest.approx([300.0, 300.0])
-    assert np.isnan(out.loc['t2', 'land_value'])
+    out = run(accounts, links, lots, layer_columns=['land_value_market'])
+    assert out['land_value_market'].tolist()[:2] == pytest.approx([300.0, 300.0])
+    assert np.isnan(out.loc['t2', 'land_value_market'])
 
 
 def test_layer_values_that_differ_between_lots_are_each_lots_own(run):
-    accounts = _accounts({'T': {'total_value': 900.0}})
+    accounts = _accounts({'T': {'total_value_market': 900.0}})
     links = _links(
         [
             ('T', 't0', 0.5, 'parcel_id_local', 'roll'),
@@ -540,14 +562,17 @@ def test_layer_values_that_differ_between_lots_are_each_lots_own(run):
         ]
     )
     lots = _lots(
-        {'t0': (0.1, {'land_value': 600.0}), 't1': (0.1, {'land_value': 100.0})}
+        {
+            't0': (0.1, {'land_value_market': 600.0}),
+            't1': (0.1, {'land_value_market': 100.0}),
+        }
     )
-    out = run(accounts, links, lots, layer_columns=['land_value'])
-    assert out['land_value'].tolist() == [600.0, 100.0]
+    out = run(accounts, links, lots, layer_columns=['land_value_market'])
+    assert out['land_value_market'].tolist() == [600.0, 100.0]
 
 
 def test_an_account_with_no_building_divides_improvement_by_area(run):
-    accounts = _accounts({'K': {'improvement_value': 100.0}})
+    accounts = _accounts({'K': {'improvement_value_market': 100.0}})
     links = _links(
         [
             ('K', 'k1', 0.9, 'parcel_id_local', 'roll'),
@@ -558,16 +583,16 @@ def test_an_account_with_no_building_divides_improvement_by_area(run):
     buildings = _buildings([('far', 100.0, 1.0, 'obm')])
     overlaps = _overlaps([('far', 'elsewhere', 100.0)])
     out = run(accounts, links, lots, overlaps, buildings)
-    assert out['improvement_value'].tolist() == pytest.approx([90.0, 10.0])
+    assert out['improvement_value_market'].tolist() == pytest.approx([90.0, 10.0])
 
 
 def test_a_one_lot_account_is_unchanged(run):
     accounts = _accounts(
         {
             'L': {
-                'land_value': 100.0,
-                'improvement_value': 200.0,
-                'total_value': 300.0,
+                'land_value_market': 100.0,
+                'improvement_value_market': 200.0,
+                'total_value_market': 300.0,
                 'n_dwellings': 1.0,
             }
         }
@@ -578,21 +603,28 @@ def test_a_one_lot_account_is_unchanged(run):
             'l1': (
                 0.1,
                 {
-                    'land_value': 100.0,
-                    'improvement_value': 200.0,
-                    'total_value': 300.0,
+                    'land_value_market': 100.0,
+                    'improvement_value_market': 200.0,
+                    'total_value_market': 300.0,
                     'n_dwellings': 1.0,
                 },
             )
         }
     )
     out = run(accounts, links, lots)
-    for column in ('land_value', 'improvement_value', 'total_value', 'n_dwellings'):
+    for column in (
+        'land_value_market',
+        'improvement_value_market',
+        'total_value_market',
+        'n_dwellings',
+    ):
         assert out.loc['l1', column] == pytest.approx(lots.loc['l1', column])
 
 
 def test_a_lot_of_two_accounts_takes_the_sum_of_their_parts(run):
-    accounts = _accounts({'M': {'land_value': 100.0}, 'N': {'land_value': 50.0}})
+    accounts = _accounts(
+        {'M': {'land_value_market': 100.0}, 'N': {'land_value_market': 50.0}}
+    )
     links = _links(
         [
             ('M', 'm1', None, 'parcel_id_local', 'roll'),
@@ -601,16 +633,21 @@ def test_a_lot_of_two_accounts_takes_the_sum_of_their_parts(run):
         ]
     )
     lots = _lots(
-        {'m1': (0.1, {'land_value': 150.0}), 'm2': (0.1, {'land_value': 50.0})}
+        {
+            'm1': (0.1, {'land_value_market': 150.0}),
+            'm2': (0.1, {'land_value_market': 50.0}),
+        }
     )
     out = run(accounts, links, lots)
-    assert out['land_value'].tolist() == pytest.approx([125.0, 25.0])
+    assert out['land_value_market'].tolist() == pytest.approx([125.0, 25.0])
 
 
 def test_units_rows_stay_out_where_a_roll_states_the_column(run):
     # The roll account states the lot's land; the units split off the
     # parcel layer state land too, and are left out of that column.
-    accounts = _accounts({'R': {'land_value': 100.0}, 'U': {'land_value': 40.0}})
+    accounts = _accounts(
+        {'R': {'land_value_market': 100.0}, 'U': {'land_value_market': 40.0}}
+    )
     links = _links(
         [
             ('R', 'r1', None, 'parcel_id_local', 'roll'),
@@ -619,7 +656,7 @@ def test_units_rows_stay_out_where_a_roll_states_the_column(run):
     )
     lots = _lots({'r1': (0.1, {})})
     out = run(accounts, links, lots)
-    assert out.loc['r1', 'land_value'] == pytest.approx(100.0)
+    assert out.loc['r1', 'land_value_market'] == pytest.approx(100.0)
 
 
 def test_area_shares_fall_back_to_lot_area_where_a_share_is_missing():
@@ -653,28 +690,32 @@ def test_conservation_reports_no_failure_on_a_divided_account():
             'lot': ['x', 'y'],
             'share': [0.4, 0.6],
             'floor': [0.0, 50.0],
-            'land_value': [10.0, 10.0],
-            'improvement_value': [7.0, 7.0],
-            'other_value': [np.nan, np.nan],
-            'total_value': [20.0, 20.0],
+            'land_value_market': [10.0, 10.0],
+            'improvement_value_market': [7.0, 7.0],
+            'other_value_market': [np.nan, np.nan],
+            'total_value_market': [20.0, 20.0],
         }
     )
     out, _ = account_values.divide(
         frame,
-        by_area=['land_value', 'other_value'],
-        by_floor_area=['improvement_value'],
-        total='total_value',
-        parts=['land_value', 'other_value', 'improvement_value'],
+        by_area=['land_value_market', 'other_value_market'],
+        by_floor_area=['improvement_value_market'],
+        total='total_value_market',
+        parts=['land_value_market', 'other_value_market', 'improvement_value_market'],
     )
     accounts = pd.DataFrame(
-        {'land_value': [10.0], 'improvement_value': [7.0], 'total_value': [20.0]},
+        {
+            'land_value_market': [10.0],
+            'improvement_value_market': [7.0],
+            'total_value_market': [20.0],
+        },
         index=['a'],
     )
     table = account_values.conservation(
         out,
         accounts,
-        ['land_value', 'improvement_value', 'total_value'],
+        ['land_value_market', 'improvement_value_market', 'total_value_market'],
         pd.Series(False, index=['a']),
     )
     assert table['accounts_failing'].tolist() == [0, 0, 0]
-    assert out['improvement_value'].tolist() == pytest.approx([0.0, 7.0])
+    assert out['improvement_value_market'].tolist() == pytest.approx([0.0, 7.0])

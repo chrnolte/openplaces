@@ -35,10 +35,11 @@ entity:
 
 patches: US_parcel-geospine-2026
 
+# M40b: each basis carried, as the bare total was.
 pipeline_patch:
   - extend: resolve_spine
     key: keep_columns
-    values: [total_value]
+    values: [total_value_market, total_value_assessed]
   - extend: resolve_spine
     key: track_provenance
-    values: [total_value]
+    values: [total_value_market, total_value_assessed]

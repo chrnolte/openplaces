@@ -151,10 +151,10 @@ columns:
   last_sale_price: SalesAmount
   last_sale_doc_type: SalesInstrumentDesc
   last_sale_qualification_code: QualifyCodeDesc
-  land_value: LandFMVCur
-  improvement_value: ImproveFMVCur
-  total_value: TotalFMVCurrent
-  current_use_value: LandLUVCur
+  land_value_market: LandFMVCur
+  improvement_value_market: ImproveFMVCur
+  total_value_market: TotalFMVCurrent
+  land_value_use: LandLUVCur
 
 transformations:
   - type: string
@@ -166,9 +166,9 @@ transformations:
   # LandLUVCur is 0 outside the present-use program.
   - type: unary
     operation: null_if_equal
-    input: current_use_value
+    input: land_value_use
     args: {value: 0}
-    output: current_use_value
+    output: land_value_use
   # Sum each room count over the three improvements; min_count keeps a
   # parcel null when no improvement records the count.
   - type: aggregate

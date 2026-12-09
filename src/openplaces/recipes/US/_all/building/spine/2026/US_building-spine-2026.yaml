@@ -110,7 +110,7 @@ pipeline:
     sources:
       - entity_type: parcel
         columns:
-          # Pull basic parcel metadata; skip value columns (improvement_value, land_value,
+          # Pull basic parcel metadata; skip value columns (improvement_value_market, land_value_market,
           # year_built) since they are apportioned in curation from the curated parcels.
           - parcel_id_local
           - tax_class_description

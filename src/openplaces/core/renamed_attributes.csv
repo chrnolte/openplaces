@@ -13,3 +13,7 @@ purpose_group_combined,damage_category_combined,_source;_parcel;_all;_building_n
 purpose_subgroup,damage_subcategory,_source;_parcel;_all;_building_nsi;_footprint_fema;_label,M38 2026-11-30
 purpose_group,damage_category,_source;_parcel;_all;_building_nsi;_footprint_fema;_label,M38 2026-11-30
 group_parcel,occupancy_group_tax,_source;_all;_inv,M38 2026-11-30
+land_value_preferential,land_value_use,_source,M40b 2026-12-03
+tax_value_net,tax_amount_net,_source,M40b 2026-12-03
+tax_value_gross,tax_amount_gross,_source,M40b 2026-12-03
+other_value,other_value_market,_source;_parcel,M40b 2026-12-03

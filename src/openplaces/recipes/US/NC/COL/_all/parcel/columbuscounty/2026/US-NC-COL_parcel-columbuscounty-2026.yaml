@@ -104,7 +104,7 @@ columns:
   living_area_sqft: sqft
   last_sale_price: saleamt
   last_sale_book_page: deed
-  total_value: taxvalue
+  total_value_assessed: taxvalue  # basis inferred
 
 columns_to_categorical:
   - tax_class_description
@@ -116,3 +116,7 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_assessed

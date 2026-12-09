@@ -877,7 +877,7 @@ def build_features(frame: pd.DataFrame) -> pd.DataFrame:
         'structure_value_building_nsi',
         'structure_value_building_nsi_per_area',
         'gross_floor_area_sqft_building_nsi',
-        'land_value_parcel',
+        'land_value_market_parcel',
         'living_area_sqft_parcel',
     ]:
         out[f'log_{column}'] = _log(frame[column])
@@ -1640,7 +1640,10 @@ class Imputer:
     frame : DataFrame
         Canonical plus evidence columns, with 'x', 'y' (EPSG:5070
         meters), 'region_id', 'region_type', 'distance_to_core_km' and
-        'land_value_2010' added by the caller.
+        'land_value_2010' added by the caller. 'land_value_2010' is a
+        model input (the land_value_per_ha_log_2010 raster, ln USD per
+        hectare), not a roll value: it feeds two features and is never
+        written to an output, which carries only the TARGETS columns.
     county_area_km2 : Series
         Land area by admin3_id, for the density feature.
     orders : dict
@@ -2659,7 +2662,7 @@ EVIDENCE_COLUMNS = [
     'structure_value_building_nsi',
     'structure_value_building_nsi_per_area',
     'gross_floor_area_sqft_building_nsi',
-    'land_value_parcel',
+    'land_value_market_parcel',
     'living_area_sqft_parcel',
     'year_built_block_median_building_nsi',
     'n_stories_building_nsi',

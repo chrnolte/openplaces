@@ -494,10 +494,33 @@ def _aggregated_writes(arguments) -> list[str]:
 
 
 def _aggregation_reads(arguments) -> list[str]:
-    """The curated columns `aggregate_from_entities` joins on."""
+    """The curated columns `aggregate_from_entities` joins on, and those
+    that block a fill (`blocked_by`)."""
     key = arguments.get('key')
     keys = [key] if isinstance(key, str) else list(key or ())
-    return [k for k in keys if isinstance(k, str)]
+    blocking = [
+        c
+        for names in (arguments.get('blocked_by') or {}).values()
+        for c in ([names] if isinstance(names, str) else names or ())
+    ]
+    return [k for k in [*keys, *blocking] if isinstance(k, str)]
+
+
+def _blocked_rows(curated: pd.DataFrame, blocked_by: dict | None) -> dict:
+    """Per reduced column, the rows where a blocking column states a value.
+
+    Read before the step writes, so the mask reflects what earlier steps
+    stated (see `blocked_by`). A column whose blocking columns are all
+    absent from the curated table is left out: nothing blocks it.
+    """
+    masks = {}
+    for column, names in (blocked_by or {}).items():
+        if isinstance(names, str):
+            names = [names]
+        present = [n for n in names or () if n in curated.columns]
+        if present:
+            masks[column] = curated[present].notna().any(axis=1).to_numpy(dtype=bool)
+    return masks
 
 
 # Aggregating carries a value; it does not decide one, so nothing is
@@ -527,6 +550,7 @@ def aggregate_from_entities(
     rename: dict | None = None,
     keep: list[str] | None = None,
     order_by: dict | None = None,
+    blocked_by: dict | None = None,
 ) -> CurateState:
     """Reduce a reference entity's rows onto the curated rows they belong to.
 
@@ -669,6 +693,20 @@ def aggregate_from_entities(
         that order. A row missing an ordering value comes last. A column
         the reference does not describe is left out with a warning.
         Default None.
+    blocked_by : dict, optional
+        Per reduced column, curated columns that block its write: on a
+        row where any of them states a value when the step starts, the
+        column is left as it was, whatever *fill_only*, *recover* or
+        *prefer* would do. For a value that must come from one source
+        on one basis: the transaction curate's parcel pass writes
+        `land_value_market` only where the property pass stated no
+        land value on any basis (`land_value_assessed` and the rest),
+        so a sale's land is never the property's assessed figure in one
+        column and the parcel's market figure in its sibling (ruling
+        M40b). The blocking columns are read once, before this step
+        writes anything, so a sibling this same step fills does not
+        block. A blocking column the curated table lacks blocks
+        nothing. Default None.
     """
     curated = state.curated
     all_columns = columns == 'all'
@@ -745,7 +783,7 @@ def aggregate_from_entities(
     # merged row's other source): an empty sidecar means the row's
     # source. Without the row's label a curated value would carry no
     # token at all, so a delivery could withhold it only by the coarser
-    # scope rules (Lake County FL sales: land_value_source on 0.1% of
+    # scope rules (Lake County FL sales: land_value_market_source on 0.1% of
     # rows).
     row_source = ROW_SOURCE_COLUMN if ROW_SOURCE_COLUMN in available else None
     where_column = None
@@ -876,9 +914,14 @@ def aggregate_from_entities(
     recover = set(recover or ())
     prefer = set(prefer or ())
     rename = dict(rename or {})
+    blocked = _blocked_rows(curated, blocked_by)
     for column in reduced.columns:
         incoming = keys.map(reduced[column])
         target = rename.get(column, column)
+        if column in blocked:
+            # A blocked row takes nothing: a missing incoming value
+            # leaves its cell as it was on every branch below.
+            incoming = incoming.where(~blocked[column])
         if column in prefer:
             wrote = incoming.notna()
             if target in curated.columns:
@@ -901,7 +944,10 @@ def aggregate_from_entities(
             curated[target] = existing.where(existing.notna(), incoming)
         else:
             wrote = incoming.notna()
-            curated[target] = incoming
+            if column in blocked and target in curated.columns:
+                curated[target] = incoming.where(~blocked[column], curated[target])
+            else:
+                curated[target] = incoming
         if wrote.any():
             tokens = pd.Series(pd.NA, index=curated.index, dtype=object)
             if column in sidecars:

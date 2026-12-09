@@ -66,14 +66,14 @@ fixed_width:
   - [tax_subclass_code, 4]
   - [filler, 2]
   - [exemption_code, 1]
-  - [total_value, 8]
+  - [total_value_assessed, 8]  # basis inferred
   - [personal_property_value, 8]
   - [filed_late_flag, 1]
   - [filler, 2]
   - [parcel_id_geo, 15]
-  - [land_value, 8]
-  - [special_feature_value, 8]
-  - [improvement_value, 8]
+  - [land_value_assessed, 8]  # basis inferred
+  - [special_feature_value_market, 8]  # basis inferred
+  - [improvement_value_market, 8]  # basis inferred
   - [classified_market_value, 8]
   - [last_sale_year, 2]
   - [last_sale_month, 2]
@@ -226,10 +226,10 @@ transformation_patterns:
     operation: parse_currency
     pattern: "{column}"
     apply_to_columns:
-      - land_value
-      - improvement_value
-      - total_value
-      - special_feature_value
+      - land_value_assessed
+      - improvement_value_market
+      - total_value_assessed
+      - special_feature_value_market
       - personal_property_value
       - classified_market_value
       - last_sale_price
@@ -266,3 +266,10 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_assessed
+  - land_value_assessed
+  - special_feature_value_market
+  - improvement_value_market

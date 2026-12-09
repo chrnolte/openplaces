@@ -40,7 +40,7 @@ def _pick(pairs, value=None, area=None):
     out = dominant_overlaps(
         pairs,
         spine_id_col='building_id',
-        improvement_value=value,
+        improvement_value_market=value,
         ref_area=area,
     )
     return out.set_index('building_id')['parcel_id'].to_dict()
@@ -98,7 +98,7 @@ def test_pick_does_not_depend_on_row_order():
         ranked = rank_overlaps(
             shuffled,
             spine_id_col='building_id',
-            improvement_value=value,
+            improvement_value_market=value,
             ref_area=area,
         )
         order = list(zip(ranked['building_id'], ranked['parcel_id'], strict=True))
@@ -123,8 +123,8 @@ def test_apportioned_address_and_land_value_follow_the_tie_rule():
     ref = pd.DataFrame(
         {
             'address': ['1 TRACT RD', '7 LOT LN'],
-            'land_value': [1000.0, 30_000.0],
-            'improvement_value': [0.0, 90_000.0],
+            'land_value_market': [1000.0, 30_000.0],
+            'improvement_value_market': [0.0, 90_000.0],
         },
         index=pd.Index(['P-OUT', 'P-IN'], name='parcel_id'),
     )
@@ -132,7 +132,7 @@ def test_apportioned_address_and_land_value_follow_the_tie_rule():
         pairs, ref, spine_id_col='building_id', tie_ref_area=AREA
     )
     assert out.loc['B1', 'address'] == '7 LOT LN'
-    assert out.loc['B1', 'land_value'] == 30_000.0
+    assert out.loc['B1', 'land_value_market'] == 30_000.0
 
 
 class _Entity:
@@ -178,7 +178,7 @@ def _nested_ref(outer_value, inner_value):
         {
             'parcel_id_local': ['OUTER', 'INNER'],
             'tax_class_description': ['exempt', 'residential'],
-            'improvement_value': [outer_value, inner_value],
+            'improvement_value_market': [outer_value, inner_value],
             'address': ['1 TRACT RD', '7 LOT LN'],
         },
         geometry=[box(0, 0, 200, 200), box(30, 30, 60, 60)],

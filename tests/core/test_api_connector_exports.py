@@ -34,7 +34,7 @@ def test_registry_exposes_the_aggregation_rule():
     registry = op.get_attribute_registry()
     assert isinstance(registry, pd.DataFrame)
     assert 'aggregation' in registry.columns
-    assert op.get_agg_func('land_value') == 'sum'
+    assert op.get_agg_func('land_value_market') == 'sum'
     assert op.get_agg_func('wetland_share') == 'mean'
 
 

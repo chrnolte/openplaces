@@ -66,8 +66,8 @@ occupancy:
     # but serves only as a tiebreaker when higher-weight sources are present.
     - {column: occupancy_class_from_n_dwellings_overture, label: overture, weight: 0.5}
   columns:                                   # generic attribute -> this recipe's column
-    improvement_value: improvement_value_parcel
-    land_value: land_value_parcel
+    improvement_value_market: improvement_value_market_parcel
+    land_value_market: land_value_market_parcel
     n_dwellings: n_dwellings
   # Each rule names its output class. The numeric cutoffs are anchored
   # (&name) here and aliased (*name) from the vote decisions below, so every
@@ -273,32 +273,44 @@ pipeline:
       occupancy_group_tax_source: occupancy_group_tax_source
 
   # Apportion curated parcel values to footprints:
-  # - improvement_value is split by overlap-area share, or by floor area
+  # - improvement_value_market is split by overlap-area share, or by floor area
   #   where floor_weight below applies. On a residential lot a secondary
   #   structure gets none, and its share passes to the lot's other
   #   footprints; on a non-residential lot every structure keeps its own.
-  # - land_value and total_value go to the principal footprints, divided
+  # - improvement_value_assessed is split as improvement_value_market is,
+  #   land_value_assessed and total_value_assessed as their market
+  #   siblings are, each from the parcel's assessed value alone.
+  # - land_value_market and total_value_market go to the principal footprints, divided
   #   among them by overlap area where a lot has several. A lot that is
   #   no principal footprint's largest overlap divides them among the
   #   non-secondary footprints linked to it.
-  # - imputed land and improvement values are directly mapped to canonical land_value and
+  # - imputed land and improvement values are directly mapped to canonical land_value_market and
   #   structure_value columns without extra reconciliation.
   - step: split_curated_values
     recipe_id: US_parcel-openplaces-2026
     columns:
-      improvement_value: improvement_value_parcel
-      land_value: land_value_parcel
-      # Whole on the principal footprint, like land_value: this is the
+      improvement_value_market: improvement_value_market_parcel
+      land_value_market: land_value_market_parcel
+      # Whole on the principal footprint, like land_value_market: this is the
       # parcel's land+structure total, so it must never be repeated across
       # a parcel's footprints -- summing the column region-wide has to
       # return the region's assessed value, not a multiple of it. It is
       # the only value six of these counties publish at all, their rolls
       # carrying no land/building split, so without it those counties
       # reach the footprints with no value evidence whatsoever.
-      total_value: total_value_parcel
+      total_value_market: total_value_market_parcel
+      # The same three values as taxed (ruling M40b), each split as its
+      # market sibling is, into columns of their own: a county whose
+      # roll states assessed values only reaches the footprints with
+      # these and no market value. The evidence tests below read them
+      # where a lot states no market value (core.value_basis);
+      # structure_value stays market only.
+      improvement_value_assessed: improvement_value_assessed_parcel
+      land_value_assessed: land_value_assessed_parcel
+      total_value_assessed: total_value_assessed_parcel
       year_built: year_built_parcel
-      land_value_imputed: land_value
-      improvement_value_imputed: structure_value
+      land_value_market_imputed: land_value_market
+      improvement_value_market_imputed: structure_value
       # The roll's dwelling count, split over the lot's footprints by
       # the weights the improvement value uses (floor area or overlap,
       # dwelling-point suppression, none on a secondary, whose share
@@ -356,8 +368,8 @@ pipeline:
   #
   # It has to be pulled AFTER split_curated_values, under names that
   # step does not write. The `copy_from_curated_entity` above already maps the
-  # parcel's undivided improvement_value/land_value, but onto
-  # `improvement_value_parcel`/`land_value_parcel` -- the very names
+  # parcel's undivided improvement_value_market/land_value_market, but onto
+  # `improvement_value_market_parcel`/`land_value_market_parcel` -- the very names
   # apportionment then overwrites with each building's apportioned share.
   # Reading those for a parcel-level denominator therefore silently gets
   # the apportioned value instead.
@@ -385,12 +397,16 @@ pipeline:
     recipe_id: US_parcel-openplaces-2026
     allow_missing: true
     columns:
-      improvement_value: improvement_value_parcel_whole
-      land_value: land_value_parcel_whole
+      improvement_value_market: improvement_value_market_parcel_whole
+      land_value_market: land_value_market_parcel_whole
+      # Their assessed counterparts, undivided, for a lot whose roll
+      # states assessed values only (core.value_basis).
+      improvement_value_assessed: improvement_value_assessed_parcel_whole
+      land_value_assessed: land_value_assessed_parcel_whole
       # The figures structure_value is apportioned from, undivided: the
       # no_improvement_value signal reads its share against them.
-      improvement_value_imputed: improvement_value_imputed_parcel_whole
-      land_value_imputed: land_value_imputed_parcel_whole
+      improvement_value_market_imputed: improvement_value_market_imputed_parcel_whole
+      land_value_market_imputed: land_value_market_imputed_parcel_whole
       # The lot's own dwelling count, undivided: decide_dwellings
       # holds a stated 0 by it. The apportioned share cannot tell a
       # stated 0 from no statement, as both pass 0 to the buildings.
@@ -559,7 +575,7 @@ pipeline:
       - {type: numeric_at_most, column: n_dwellings_parcel, max: 0.5}
 
   # Reconcile remaining per-row values from competing sources:
-  # - land_value is pre-written by apportionment and needs no reconciliation.
+  # - land_value_market is pre-written by apportionment and needs no reconciliation.
   # - structure_value is the apportioned roll value, not reconciled.
   # - n_dwellings_preliminary: the roll's count, apportioned above,
   #   ahead of Overture's address points and NSI. One Overture point per
@@ -1192,7 +1208,10 @@ pipeline:
                 type: all_of
                 indicators:
                   - {type: equals, column: land_use_class_parcel, value: RV Park}
-                  - {type: equals, column: land_use_class_source_parcel, value: rule}
+                  # `rule`, also with a bracket (`rule (assessed values)`).
+                  - type: keyword
+                    column: land_use_class_source_parcel
+                    pattern: '^rule(?: \(|$)'
               - &one_rv_unit_on_roll
                 type: all_of
                 indicators:
@@ -1425,7 +1444,7 @@ pipeline:
           # than hidden in a share option.
           #
           # Both readings are taken on the figure structure_value carries
-          # (the parcel's improvement_value_imputed, apportioned by the
+          # (the parcel's improvement_value_market_imputed, apportioned by the
           # same rule), wherever it has one, and on the roll's own
           # improvement value only where it has none. A county patch that
           # derives the improvement from the total (Northampton NC,
@@ -1449,8 +1468,8 @@ pipeline:
                       - type: value_share_below
                         value: structure_value
                         total:
-                          - improvement_value_imputed_parcel_whole
-                          - land_value_imputed_parcel_whole
+                          - improvement_value_market_imputed_parcel_whole
+                          - land_value_market_imputed_parcel_whole
                         max_ratio: &mh_value_share_max 0.025
                         include_zero: true
                       - type: all_of
@@ -1463,16 +1482,16 @@ pipeline:
                   - type: any_of
                     indicators:
                       - type: value_share_below
-                        value: improvement_value_parcel
+                        value: improvement_value_market_parcel
                         total:
-                          - improvement_value_parcel_whole
-                          - land_value_parcel_whole
+                          - improvement_value_market_parcel_whole
+                          - land_value_market_parcel_whole
                         max_ratio: *mh_value_share_max
                         include_zero: true
                       - type: all_of
                         indicators:
                           - type: numeric_at_most
-                            column: improvement_value_parcel
+                            column: improvement_value_market_parcel
                             max: 0
                           - {type: not_null, column: parcel_id}
           # The parcel lane's park classification, restricted to its rule
@@ -1490,7 +1509,10 @@ pipeline:
               - type: equals
                 column: land_use_class_parcel
                 value: Manufactured Home Park
-              - {type: equals, column: land_use_class_source_parcel, value: rule}
+              # `rule`, also with a bracket (`rule (assessed values)`).
+              - type: keyword
+                column: land_use_class_source_parcel
+                pattern: '^rule(?: \(|$)'
           # A habitable-size structure on a manufactured-home-community
           # parcel is one of the community's homes, not an accessory
           # building. Weight 2 rests on the pair holding together: the
@@ -2110,4 +2132,4 @@ pipeline:
       - postal_city_unacceptable
       - postal_city_source
       # Redundant with the canonical, reconciled structure_value_per_area.
-      - improvement_value_parcel_per_area
+      - improvement_value_market_parcel_per_area

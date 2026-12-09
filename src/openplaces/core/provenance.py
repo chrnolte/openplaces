@@ -26,7 +26,14 @@ Every method, its phrase and its one-line definition are one list,
 and is the only writer of the word `imputed`.
 
 A label of an observed value is unchanged (`fldor`, `parcel.massgis`,
-`nsi/fema/parcel`). Files curated or exported before 2026-11-27 carry
+`nsi/fema/parcel`), except that it may carry a bracket of phrases from
+the same list: `wiscedu (basis inferred)`, `parcel.nconemap (basis
+inferred)` (ruling M42, :func:`mark_basis_inferred`). Readers find the
+source before the bracket exactly as without one, and read the bracket
+items as a filled cell's: phrases are details, an item without a space
+a source. A filled cell whose route is such a label keeps its phrases
+as bracket items (`imputed from account total (wiscedu, basis
+inferred)`). Files curated or exported before 2026-11-27 carry
 the earlier form, the marker as the last `+` part
 (`fldor+imputed`, `<version>+open+imputed`, a bare `imputed`).
 :func:`is_imputed` and :func:`read_label` read both forms, by one rule:
@@ -50,6 +57,7 @@ import numpy as np
 import pandas as pd
 
 from openplaces.core.bracket_phrases import check_bracket_phrase
+from openplaces.core.value_basis import BASIS_INFERRED
 
 # The marker word, and the separator of the earlier form's parts, which
 # also joins whole labels in a union of several rows.
@@ -118,6 +126,8 @@ class ImputationMethod(StrEnum):
     TOTAL_MINUS_IMPROVEMENT = 'total_minus_improvement'
     TOTAL_MINUS_LAND = 'total_minus_land'
     SUM_OF_PARTS = 'sum_of_parts'
+    ASSESSMENT_RATIO = 'assessment_ratio'
+    CLASSIFIED_USE = 'classified_use'
     OTHER_YEAR = 'other_year'
     NEXT_YEAR = 'next_year'
     PLACE_LOOKUP = 'place_lookup'
@@ -154,8 +164,8 @@ class MethodText:
 #: is added here before any step writes it; :func:`mark_imputed` raises
 #: on a name that is not a key. Phrases ruled by the maintainer on
 #: 2026-11-27 (the column rule's generic form on 2026-11-28), except
-#: those of group_statistic and override, which are proposed and
-#: await the ruling.
+#: those of group_statistic, override and classified_use, which are
+#: proposed and await the ruling.
 IMPUTATION_METHODS: dict[ImputationMethod, MethodText] = {
     ImputationMethod.CLASS_LOOKUP: MethodText(
         'from class',
@@ -191,6 +201,16 @@ IMPUTATION_METHODS: dict[ImputationMethod, MethodText] = {
     ImputationMethod.SUM_OF_PARTS: MethodText(
         'from account total',
         "The sum of the account's stated parts, where it states no total.",
+    ),
+    ImputationMethod.ASSESSMENT_RATIO: MethodText(
+        'from assessment ratio',
+        "A market part: the record's assessed part divided by its own "
+        'assessment ratio, its stated market total over its assessed total.',
+    ),
+    ImputationMethod.CLASSIFIED_USE: MethodText(
+        'from classified use value',
+        "Market land: the record's land value with its classified-use part "
+        'replaced by the stated market value of that classified land.',
     ),
     ImputationMethod.OTHER_YEAR: MethodText(
         'from different year',
@@ -338,11 +358,43 @@ def _unique(items) -> tuple:
     return tuple(dict.fromkeys(i for i in items if i))
 
 
+def _split_bracket(text: str) -> tuple[str, str]:
+    """A label part's text before its bracket, and the bracket's items."""
+    if text.endswith(')') and ' (' in text:
+        head, items = text[:-1].split(' (', 1)
+        return head, items
+    return text, ''
+
+
+class _Items(NamedTuple):
+    sources: tuple[str, ...]
+    details: tuple[str, ...]
+    lanes: tuple[str, ...]
+    open: bool
+    clipped: bool
+
+
+def _read_items(items: str) -> _Items:
+    """A bracket's items: sources, phrases, lanes and the qualifiers."""
+    sources, details, lanes = [], [], []
+    is_open = clipped = False
+    for item in (i.strip() for i in items.split(',')) if items else ():
+        if item == _OPEN_ITEM:
+            is_open = True
+        elif item == _CLIPPED_ITEM:
+            clipped = True
+        elif item.startswith(_VIA):
+            lanes.append(item[len(_VIA) :])
+        elif ' ' in item:
+            details.append(item)
+        elif item:
+            sources.append(item)
+    return _Items(tuple(sources), tuple(details), tuple(lanes), is_open, clipped)
+
+
 def _read_new(part: str) -> ProvenanceLabel:
     """One label of the form `imputed <phrase>[ (<items>)]`."""
-    head, items = part[len(LABEL_PREFIX) :], ''
-    if head.endswith(')') and ' (' in head:
-        head, items = head[:-1].split(' (', 1)
+    head, items = _split_bracket(part[len(LABEL_PREFIX) :])
     methods, columns, preposition = [], [], ''
     for phrase in head.split(' and '):
         first = phrase.split(' ', 1)[0]
@@ -356,33 +408,37 @@ def _read_new(part: str) -> ProvenanceLabel:
             # Any other `from <words>` names the column a rule read.
             methods.append(str(ImputationMethod.COLUMN_RULE))
             columns.append(phrase[len('from ') :])
-    sources, details, lanes = [], [], []
-    is_open = clipped = False
-    for item in (i.strip() for i in items.split(',')) if items else ():
-        if item == _OPEN_ITEM:
-            is_open = True
-        elif item == _CLIPPED_ITEM:
-            clipped = True
-        elif item.startswith(_VIA):
-            lanes.append(item[len(_VIA) :])
-        elif ' ' in item:
-            details.append(item)
-        else:
-            sources.append(item)
+    read = _read_items(items)
     return ProvenanceLabel(
         True,
         _unique(methods),
-        tuple(sources),
-        tuple(details),
-        tuple(lanes),
-        is_open,
-        clipped,
+        read.sources,
+        read.details,
+        read.lanes,
+        read.open,
+        read.clipped,
         tuple(columns),
     )
 
 
 def _read_old(part: str) -> ProvenanceLabel:
-    """One `+` part of the earlier form."""
+    """One `+` part of the earlier form, or an observed label.
+
+    An observed label's bracket (`wiscedu (basis inferred)`) is read as
+    a filled cell's; the text before it as without one.
+    """
+    head, items = _split_bracket(part)
+    if items:
+        base = _read_old(head)
+        read = _read_items(items)
+        return replace(
+            base,
+            sources=_unique([*base.sources, *read.sources]),
+            details=_unique([*base.details, *read.details]),
+            lanes=_unique([*base.lanes, *read.lanes]),
+            open=base.open or read.open,
+            clipped=base.clipped or read.clipped,
+        )
     if part == IMPUTED_MARKER:
         return ProvenanceLabel(imputed=True)
     if part == OPEN_MARKER:
@@ -446,7 +502,9 @@ def label_parts(label) -> frozenset[str]:
     has `zipcodes`), its lanes (`parcel`), and `open` and `clipped`.
     An earlier-form label gives its parts split on `+`, `.` and `/`,
     exactly as before, so a test such as "names this source" or "is
-    marked open" reads both forms alike.
+    marked open" reads both forms alike. An observed label's bracket
+    is read as a filled cell's, its phrases left out:
+    `wiscedu (basis inferred)` gives `wiscedu`.
 
     Parameters
     ----------
@@ -462,18 +520,101 @@ def label_parts(label) -> frozenset[str]:
     out: set[str] = set()
     for part in (p for p in str(label).split(TOKEN_SEPARATOR) if p):
         if not part.startswith(LABEL_PREFIX):
-            out.update(t for t in _OLD_PART_SEPARATORS.split(part) if t)
-            continue
-        read = _read_new(part)
-        out.add(IMPUTED_MARKER)
-        out.update(read.methods, read.sources, read.lanes)
-        for method in read.methods:
-            out.update(IMPUTATION_METHODS[ImputationMethod(method)].implied_sources)
+            head, items = _split_bracket(part)
+            out.update(t for t in _OLD_PART_SEPARATORS.split(head) if t)
+            read = _read_items(items)
+            out.update(read.sources, read.lanes)
+        else:
+            read = _read_new(part)
+            out.add(IMPUTED_MARKER)
+            out.update(read.methods, read.sources, read.lanes)
+            for method in read.methods:
+                text = IMPUTATION_METHODS[ImputationMethod(method)]
+                out.update(text.implied_sources)
         if read.open:
             out.add(OPEN_MARKER)
         if read.clipped:
             out.add(CLIPPED_MARKER)
     return frozenset(out)
+
+
+def find_route_tokens(label) -> list[str]:
+    """Return the tokens a label names its sources by, part by part.
+
+    Per `+` part: an observed part's text before its bracket, as
+    written (`parcel.massgis` in `parcel.massgis (basis inferred)`),
+    and a filled part's bracket sources (`wiscedu` in `imputed from
+    account total (wiscedu)`). A marker part (`imputed`, `open`) is
+    kept as written, as before. For readers that compare a label's
+    tokens with known source ids, so a bracket of phrases never hides
+    the source.
+
+    Parameters
+    ----------
+    label : str or None
+        A provenance label.
+
+    Returns
+    -------
+    list of str
+        In label order, each once; empty for a missing label.
+    """
+    if label is None or (not isinstance(label, str) and pd.isna(label)):
+        return []
+    tokens: list[str] = []
+    for part in (p for p in str(label).split(TOKEN_SEPARATOR) if p):
+        if part.startswith(LABEL_PREFIX):
+            tokens.extend(_read_new(part).sources)
+        else:
+            tokens.append(_split_bracket(part)[0])
+    return list(dict.fromkeys(tokens))
+
+
+# Parts of a union that name no source, left as they are by
+# mark_basis_inferred.
+_NOT_SOURCE_PARTS = frozenset(
+    {IMPUTED_MARKER, OPEN_MARKER, CLIPPED_MARKER, NOT_ON_ROLL}
+)
+
+
+def mark_basis_inferred(label):
+    """Return *label* with the phrase `basis inferred` in its bracket.
+
+    Ruling M42: where a source does not state a value's basis (market,
+    assessed or taxable), the likeliest one is mapped and the value's
+    `_source` label says so, without a new column. Each `+` part that
+    names a source gets the phrase as a bracket item, appended to a
+    bracket it has (`wiscedu` reads `wiscedu (basis inferred)`,
+    `imputed from account total (wiscedu)` reads `imputed from account
+    total (wiscedu, basis inferred)`). Marking twice changes nothing.
+
+    Parameters
+    ----------
+    label : str or None
+        A provenance label.
+
+    Returns
+    -------
+    str or None
+        The marked label; a missing or empty label unchanged.
+    """
+    phrase = check_bracket_phrase(BASIS_INFERRED)
+    if label is None or (not isinstance(label, str) and pd.isna(label)):
+        return label
+    text = str(label)
+    if not text:
+        return label
+    marked = []
+    for part in text.split(TOKEN_SEPARATOR):
+        if not part or part in _NOT_SOURCE_PARTS or part in _METHOD_NAMES:
+            marked.append(part)
+            continue
+        head, items = _split_bracket(part)
+        listed = [i.strip() for i in items.split(',')] if items else []
+        if phrase not in listed:
+            listed.append(phrase)
+        marked.append(f'{head} ({", ".join(listed)})')
+    return TOKEN_SEPARATOR.join(marked)
 
 
 def find_imputation_methods(label) -> list[str]:

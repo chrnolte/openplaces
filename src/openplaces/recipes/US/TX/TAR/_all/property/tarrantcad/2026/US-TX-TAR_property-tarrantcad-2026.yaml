@@ -195,7 +195,7 @@ columns:
   postal_code: situs_zip
   legal_description: legal_desc
   land_area_ac: legal_acreage
-  total_value: market_value
+  total_value_market: market_value
   tax_year: prop_val_yr
 
 columns_to_categorical:

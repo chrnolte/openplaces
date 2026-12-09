@@ -17,7 +17,7 @@ def _spine() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(
         {
             'admin3_id': ['XX-AA-BBB'] * 3,
-            'land_value': [100.0, None, None],
+            'land_value_market': [100.0, None, None],
         }
     )
 
@@ -52,7 +52,7 @@ def test_column_with_one_filled_cell_keeps_its_source_column():
     spine = _spine()
     _write_prioritized(
         spine,
-        'land_value',
+        'land_value_market',
         pd.Series([None, 250.0, None]),
         provenance_token='src_b',
     )
@@ -62,17 +62,17 @@ def test_column_with_one_filled_cell_keeps_its_source_column():
         pd.Series([None, None, 1.0]),
         provenance_token=pd.Series([None, None, 'src_c'], dtype=object),
     )
-    assert spine['land_value_source'].tolist() == [pd.NA, 'src_b', pd.NA]
+    assert spine['land_value_market_source'].tolist() == [pd.NA, 'src_b', pd.NA]
     assert spine['stories_source'].tolist() == [pd.NA, pd.NA, 'src_c']
 
 
 def test_existing_source_column_stays_when_a_later_source_fills_nothing():
     spine = _spine()
-    spine['land_value_source'] = pd.Series(['src_a', pd.NA, pd.NA], dtype=object)
+    spine['land_value_market_source'] = pd.Series(['src_a', pd.NA, pd.NA], dtype=object)
     _write_prioritized(
         spine,
-        'land_value',
+        'land_value_market',
         pd.Series([None] * 3),
         provenance_token='src_b',
     )
-    assert spine['land_value_source'].tolist() == ['src_a', pd.NA, pd.NA]
+    assert spine['land_value_market_source'].tolist() == ['src_a', pd.NA, pd.NA]

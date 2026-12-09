@@ -63,9 +63,9 @@ columns:
   owner_city: PSTLCITY
   owner_admin2_id_admin1: PSTLSTATE
   owner_postal_code: PSTLZIP5
-  land_value: LANDFMV
-  improvement_value: IMPROVEMNT
-  total_value: APPRVAL
+  land_value_market: LANDFMV  # basis inferred
+  improvement_value_market: IMPROVEMNT  # basis inferred
+  total_value_market: APPRVAL  # basis inferred
   year_built: YEARBUILT
   living_area_sqft: SQRFT
   land_area_ac: ACERAGE
@@ -96,3 +96,9 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

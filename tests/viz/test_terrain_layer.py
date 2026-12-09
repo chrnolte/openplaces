@@ -21,7 +21,7 @@ def sample_imperfect_gdf():
 
     return gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 50.0, 20.0, None],  # one missing value
+            'land_value_market_imputed': [100.0, 50.0, 20.0, None],  # one missing value
             'area_m2': [100.0, 0.0, 10.0, 100.0],
         },
         geometry=[poly1, poly2, line1, poly3],
@@ -41,7 +41,7 @@ def test_show_value_terrain_layer_silent_false(sample_imperfect_gdf):
             show_value_terrain_layer(
                 recipe='dummy_recipe',
                 admin_id='US-MA-SU',
-                value_column='land_value_imputed',
+                value_column='land_value_market_imputed',
                 area_m2_column='area_m2',
                 silent=False,
             )
@@ -50,7 +50,9 @@ def test_show_value_terrain_layer_silent_false(sample_imperfect_gdf):
         warning_messages = [str(r.message) for r in record]
         assert any('non-polygon geometry' in msg for msg in warning_messages)
         assert any('zero/missing area' in msg for msg in warning_messages)
-        assert any("missing 'land_value_imputed'" in msg for msg in warning_messages)
+        assert any(
+            "missing 'land_value_market_imputed'" in msg for msg in warning_messages
+        )
 
 
 def test_show_value_terrain_layer_silent_true(sample_imperfect_gdf):
@@ -63,7 +65,7 @@ def test_show_value_terrain_layer_silent_true(sample_imperfect_gdf):
             show_value_terrain_layer(
                 recipe='dummy_recipe',
                 admin_id='US-MA-SU',
-                value_column='land_value_imputed',
+                value_column='land_value_market_imputed',
                 area_m2_column='area_m2',
                 silent=True,
             )
@@ -78,7 +80,7 @@ def test_show_value_terrain_layer_height_clip_value():
     poly2 = Polygon([(1, 1), (2, 1), (2, 2), (1, 2)])
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 500.0],
+            'land_value_market_imputed': [100.0, 500.0],
             'area_m2': [10.0, 10.0],  # rates: 10.0, 50.0 $/m2
         },
         geometry=[poly1, poly2],
@@ -90,7 +92,7 @@ def test_show_value_terrain_layer_height_clip_value():
         terrain_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             height_clip_value=25.0,  # 25.0 $/m2
             elevation_scale=1.0,
@@ -107,7 +109,7 @@ def test_show_value_terrain_layer_zero_values_grey():
     poly3 = Polygon([(2, 2), (3, 2), (3, 3), (2, 3)])
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [
+            'land_value_market_imputed': [
                 100.0,
                 0.0,
                 None,
@@ -122,7 +124,7 @@ def test_show_value_terrain_layer_zero_values_grey():
         terrain_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             alpha=0.8,
             silent=True,
@@ -147,7 +149,7 @@ def test_show_value_terrain_layer_elevation_column_sets_base_z():
     poly2 = Polygon([(1, 1), (2, 1), (2, 2), (1, 2)])
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 500.0],
+            'land_value_market_imputed': [100.0, 500.0],
             'area_m2': [10.0, 10.0],  # rates: 10.0, 50.0 $/m2
             'elevation': [30.0, None],  # one real, one missing -> 0
         },
@@ -160,7 +162,7 @@ def test_show_value_terrain_layer_elevation_column_sets_base_z():
             terrain_layer = show_value_terrain_layer(
                 recipe='dummy_recipe',
                 admin_id='US-MA-SU',
-                value_column='land_value_imputed',
+                value_column='land_value_market_imputed',
                 area_m2_column='area_m2',
                 elevation_column='elevation',
                 elevation_scale=1.0,
@@ -183,7 +185,7 @@ def test_show_value_terrain_layer_elevation_column_missing_silent():
     poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0],
+            'land_value_market_imputed': [100.0],
             'area_m2': [10.0],
             'elevation': [None],
         },
@@ -197,7 +199,7 @@ def test_show_value_terrain_layer_elevation_column_missing_silent():
             show_value_terrain_layer(
                 recipe='dummy_recipe',
                 admin_id='US-MA-SU',
-                value_column='land_value_imputed',
+                value_column='land_value_market_imputed',
                 area_m2_column='area_m2',
                 elevation_column='elevation',
                 silent=True,
@@ -213,7 +215,7 @@ def test_show_value_terrain_layer_stack_on_uses_total_elevation():
     poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
     base_gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0],
+            'land_value_market_imputed': [100.0],
             'area_m2': [10.0],  # rate: 10.0 $/m2
             'elevation': [50.0],
         },
@@ -221,7 +223,7 @@ def test_show_value_terrain_layer_stack_on_uses_total_elevation():
         crs='EPSG:4326',
     )
     top_gdf = gpd.GeoDataFrame(
-        {'land_value_imputed': [200.0], 'area_m2': [10.0]},  # rate: 20.0 $/m2
+        {'land_value_market_imputed': [200.0], 'area_m2': [10.0]},  # rate: 20.0 $/m2
         geometry=[poly],
         crs='EPSG:4326',
     )
@@ -230,7 +232,7 @@ def test_show_value_terrain_layer_stack_on_uses_total_elevation():
         base_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_column='elevation',
             elevation_scale=1.0,
@@ -244,7 +246,7 @@ def test_show_value_terrain_layer_stack_on_uses_total_elevation():
         top_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_scale=1.0,
             stack_on=base_layer,
@@ -261,7 +263,7 @@ def test_show_value_terrain_layer_stack_on_uses_total_elevation():
 def test_show_value_terrain_layer_elevation_recipe_drape_mode():
     poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
     gdf = gpd.GeoDataFrame(
-        {'land_value_imputed': [100.0], 'area_m2': [10.0]},  # rate: 10.0 $/m2
+        {'land_value_market_imputed': [100.0], 'area_m2': [10.0]},  # rate: 10.0 $/m2
         geometry=[poly],
         crs='EPSG:4326',
     )
@@ -284,7 +286,7 @@ def test_show_value_terrain_layer_elevation_recipe_drape_mode():
         terrain_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_recipe='dummy_dem_recipe',
             elevation_mode='drape',
@@ -305,7 +307,7 @@ def test_show_value_terrain_layer_elevation_recipe_drape_mode():
 def test_show_value_terrain_layer_terrain_exaggeration_scales_drape_and_mean():
     poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
     gdf = gpd.GeoDataFrame(
-        {'land_value_imputed': [100.0], 'area_m2': [10.0]},  # rate: 10.0 $/m2
+        {'land_value_market_imputed': [100.0], 'area_m2': [10.0]},  # rate: 10.0 $/m2
         geometry=[poly],
         crs='EPSG:4326',
     )
@@ -326,7 +328,7 @@ def test_show_value_terrain_layer_terrain_exaggeration_scales_drape_and_mean():
         terrain_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_recipe='dummy_dem_recipe',
             elevation_mode='drape',
@@ -349,7 +351,7 @@ def test_show_value_terrain_layer_stack_on_avoids_double_counting_ground():
     poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
     base_gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0],
+            'land_value_market_imputed': [100.0],
             'area_m2': [10.0],  # rate: 10.0 $/m2
             'elevation': [50.0],
         },
@@ -357,7 +359,7 @@ def test_show_value_terrain_layer_stack_on_avoids_double_counting_ground():
         crs='EPSG:4326',
     )
     top_gdf = gpd.GeoDataFrame(
-        {'land_value_imputed': [200.0], 'area_m2': [10.0]},  # rate: 20.0 $/m2
+        {'land_value_market_imputed': [200.0], 'area_m2': [10.0]},  # rate: 20.0 $/m2
         geometry=[poly],
         crs='EPSG:4326',
     )
@@ -366,7 +368,7 @@ def test_show_value_terrain_layer_stack_on_avoids_double_counting_ground():
         base_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_column='elevation',
             elevation_scale=1.0,
@@ -384,7 +386,7 @@ def test_show_value_terrain_layer_stack_on_avoids_double_counting_ground():
         top_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_recipe='dummy_dem_recipe',
             elevation_mode='flat',
@@ -409,7 +411,7 @@ def _missing_value_gdf():
     ]
     return gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 200.0, 0.0, None],
+            'land_value_market_imputed': [100.0, 200.0, 0.0, None],
             'area_m2': [10.0, 10.0, 10.0, 10.0],
         },
         geometry=polys,
@@ -423,7 +425,7 @@ def test_missing_value_render_keeps_every_row():
         layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             silent=True,
         )
@@ -439,14 +441,14 @@ def test_missing_value_drop_removes_null_and_zero():
         layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             missing_value='drop',
             silent=True,
         )
     assert len(layer.layer.table) == 2
     assert layer.ghost_layer is None
-    assert layer.gdf['land_value_imputed'].tolist() == [100.0, 200.0]
+    assert layer.gdf['land_value_market_imputed'].tolist() == [100.0, 200.0]
 
 
 def test_missing_value_ghost_splits_rows_between_layers():
@@ -455,7 +457,7 @@ def test_missing_value_ghost_splits_rows_between_layers():
         layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             missing_value='ghost',
             ghost_rgba=(255, 255, 255, 140),
@@ -494,7 +496,7 @@ def test_missing_value_ghost_floats_above_its_base():
         layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_column='ground_m',
             missing_value='ghost',
@@ -503,7 +505,7 @@ def test_missing_value_ghost_floats_above_its_base():
         )
 
     # Every row's base sits at its 5 m ground elevation ...
-    ghosted = layer.gdf[layer.gdf['land_value_imputed'].fillna(0) == 0]
+    ghosted = layer.gdf[layer.gdf['land_value_market_imputed'].fillna(0) == 0]
     assert _base_z(ghosted.geometry.to_numpy()) == 5.0
     # ... and the ring uploaded for the ghosts sits ghost_offset above it.
     assert _base_z(captured[-1].geometry.to_numpy()) == 7.0
@@ -515,7 +517,7 @@ def test_missing_value_ghost_excludes_ghosts_from_value_range():
         ghosted = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             missing_value='ghost',
             silent=True,
@@ -523,7 +525,7 @@ def test_missing_value_ghost_excludes_ghosts_from_value_range():
         rendered = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             silent=True,
         )
@@ -540,7 +542,7 @@ def test_missing_value_invalid_mode_raises():
             show_value_terrain_layer(
                 recipe='dummy_recipe',
                 admin_id='US-MA-SU',
-                value_column='land_value_imputed',
+                value_column='land_value_market_imputed',
                 area_m2_column='area_m2',
                 missing_value='hide',
                 silent=True,
@@ -559,7 +561,7 @@ def test_drop_corridors_removes_road_shaped_polygons():
 
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 200.0],
+            'land_value_market_imputed': [100.0, 200.0],
             'area_m2': [50_000.0, 40_000.0],
         },
         geometry=[strip(200, 200), strip(5000, 10, offset=0.05)],
@@ -570,14 +572,14 @@ def test_drop_corridors_removes_road_shaped_polygons():
         kept = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             silent=True,
         )
         dropped = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             drop_corridors=True,
             silent=True,
@@ -586,7 +588,7 @@ def test_drop_corridors_removes_road_shaped_polygons():
     # no missing_value mode would have caught it.
     assert len(kept.layer.table) == 2
     assert len(dropped.layer.table) == 1
-    assert dropped.gdf['land_value_imputed'].tolist() == [100.0]
+    assert dropped.gdf['land_value_market_imputed'].tolist() == [100.0]
 
 
 def test_drop_corridors_accepts_threshold_overrides():
@@ -595,7 +597,7 @@ def test_drop_corridors_accepts_threshold_overrides():
     deg_x = deg_y / np.cos(np.radians(lat))
     dx, dy = 2000 * deg_x, 40 * deg_y  # elongation ~50: under the default
     gdf = gpd.GeoDataFrame(
-        {'land_value_imputed': [100.0], 'area_m2': [80_000.0]},
+        {'land_value_market_imputed': [100.0], 'area_m2': [80_000.0]},
         geometry=[Polygon([(0, lat), (dx, lat), (dx, lat + dy), (0, lat + dy)])],
         crs='EPSG:4326',
     )
@@ -604,7 +606,7 @@ def test_drop_corridors_accepts_threshold_overrides():
         default = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             drop_corridors=True,
             silent=True,
@@ -616,7 +618,7 @@ def test_drop_corridors_accepts_threshold_overrides():
             show_value_terrain_layer(
                 recipe='dummy_recipe',
                 admin_id='US-MA-SU',
-                value_column='land_value_imputed',
+                value_column='land_value_market_imputed',
                 area_m2_column='area_m2',
                 drop_corridors={'max_elongation': 25},
                 silent=True,
@@ -636,7 +638,7 @@ def test_show_value_terrain_layer_elevation_column_honors_the_datum():
     poly2 = Polygon([(1, 1), (2, 1), (2, 2), (1, 2)])
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 500.0],
+            'land_value_market_imputed': [100.0, 500.0],
             'area_m2': [10.0, 10.0],
             # One above the datum, one below it (clamped to the plane).
             'elevation': [400.0, 300.0],
@@ -649,7 +651,7 @@ def test_show_value_terrain_layer_elevation_column_honors_the_datum():
         terrain_layer = show_value_terrain_layer(
             recipe='dummy_recipe',
             admin_id='US-MA-SU',
-            value_column='land_value_imputed',
+            value_column='land_value_market_imputed',
             area_m2_column='area_m2',
             elevation_column='elevation',
             elevation_datum=345.0,

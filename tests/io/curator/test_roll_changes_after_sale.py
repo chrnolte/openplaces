@@ -38,7 +38,7 @@ def _roll():
         columns=[
             'account',
             'tax_year',
-            'improvement_value',
+            'improvement_value_market',
             'living_area_sqft',
             'year_built',
             'deletion_value',
@@ -59,7 +59,12 @@ def _sales():
     )
 
 
-COLUMNS = ['improvement_value', 'living_area_sqft', 'year_built', 'deletion_value']
+COLUMNS = [
+    'improvement_value_market',
+    'living_area_sqft',
+    'year_built',
+    'deletion_value',
+]
 
 
 @pytest.fixture
@@ -93,14 +98,14 @@ def test_before_and_window_facts(patched):
     a1 = out.loc['t1']
     assert a1['roll_year_before_sale'] == 2015
     assert a1['n_roll_years_after_sale'] == 2
-    assert a1['improvement_value_before_sale'] == 92000.0
-    assert a1['improvement_value_min_after_sale'] == 0.0
-    assert a1['improvement_value_max_after_sale'] == 310000.0
+    assert a1['improvement_value_market_before_sale'] == 92000.0
+    assert a1['improvement_value_market_min_after_sale'] == 0.0
+    assert a1['improvement_value_market_max_after_sale'] == 310000.0
     assert a1['living_area_sqft_min_after_sale'] == 0.0
     assert a1['year_built_max_after_sale'] == 2016.0
     assert a1['deletion_value_max_after_sale'] == 88000.0
     a2 = out.loc['t2']
-    assert a2['improvement_value_min_after_sale'] == 125000.0
+    assert a2['improvement_value_market_min_after_sale'] == 125000.0
     assert a2['deletion_value_max_after_sale'] == 0.0
 
 
@@ -108,7 +113,7 @@ def test_missing_is_never_zero(patched):
     out = _run()
     # A3: the roll holds the property but no year after the sale.
     assert out.loc['t3', 'n_roll_years_after_sale'] == 0
-    assert pd.isna(out.loc['t3', 'improvement_value_min_after_sale'])
+    assert pd.isna(out.loc['t3', 'improvement_value_market_min_after_sale'])
     # A9: the roll does not hold the property; t5 states no key.
     for row in ('t4', 't5'):
         assert pd.isna(out.loc[row, 'n_roll_years_after_sale'])
@@ -137,7 +142,7 @@ def test_before_is_one_whole_roll_row(monkeypatch):
     monkeypatch.setattr(roll_changes, 'get_entities', lambda *a, **k: roll)
     out = _run()
     assert pd.isna(out.loc['t1', 'living_area_sqft_before_sale'])
-    assert out.loc['t1', 'improvement_value_before_sale'] == 92000.0
+    assert out.loc['t1', 'improvement_value_market_before_sale'] == 92000.0
 
 
 def test_vintage_offset_dates_the_roll(patched):
@@ -146,7 +151,7 @@ def test_vintage_offset_dates_the_roll(patched):
     # Tax year 2016 values the property on January 1, 2015: before
     # the sale.
     assert out.loc['t1', 'roll_year_before_sale'] == 2015
-    assert out.loc['t1', 'improvement_value_before_sale'] == 0.0
+    assert out.loc['t1', 'improvement_value_market_before_sale'] == 0.0
     assert out.loc['t1', 'n_roll_years_after_sale'] == 1
 
 
@@ -175,13 +180,13 @@ def test_every_kind_when_none_is_named(patched):
 def test_a_later_release_of_a_roll_year_stands(monkeypatch):
     roll = _roll()
     again = roll[(roll['account'] == 'A2') & (roll['tax_year'] == 2016)].copy()
-    again['improvement_value'] = 0.0
+    again['improvement_value_market'] = 0.0
     roll['release'] = 'R1'
     again['release'] = 'R2'
     both = pd.concat([again, roll], ignore_index=True)
     monkeypatch.setattr(roll_changes, 'get_entities', lambda *a, **k: both)
     out = _run(release_column='release')
-    assert out.loc['t2', 'improvement_value_min_after_sale'] == 0.0
+    assert out.loc['t2', 'improvement_value_market_min_after_sale'] == 0.0
 
 
 def test_window_must_be_whole_years(patched):

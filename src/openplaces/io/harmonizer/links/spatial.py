@@ -21,6 +21,7 @@ from openplaces.core.tax_class import (
     TAX_SUBCLASS_PARTS,
     coalesce_tax_class,
 )
+from openplaces.core.value_basis import name_basis
 from openplaces.diagnostics import find_recipes
 from openplaces.geo.ids import (
     get_geo_ids,
@@ -47,6 +48,7 @@ from openplaces.io.harmonizer.links.sidecars import (
     _write_link_sidecar,
     empty_overlay,
 )
+from openplaces.io.harmonizer.source_outputs import refuse_stale_value_columns
 from openplaces.io.readers import entity_outputs_exist, get_entities
 from openplaces.recipe import (
     find_reference_recipe_id,
@@ -311,6 +313,7 @@ def reference_rows(
             rows, config = kept
             if set(config['sources']) != {recipe_id}:
                 return rows, config
+    refuse_stale_value_columns(recipe_id, admin_id, 'link_to_reference')
     return get_entities(recipe_id, admin_id, geom=True, missing='warn'), None
 
 
@@ -424,7 +427,12 @@ def _prepare_reference(
     exactly the reference table the overlay was computed against: geo_id
     deduplication, numeric coercion, combined land-use labels, areas,
     per-geo_id aggregation with collision renames, and the derived
-    improvement_value_per_ha.
+    improvement value per hectare.
+
+    The density is derived per basis, each from its own column
+    (`improvement_value_market_per_ha`, `improvement_value_assessed_per_ha`);
+    a reader of it chooses the basis per row
+    (:func:`openplaces.core.value_basis.read_value_parts_on_one_basis`).
 
     Returns the aggregated reference indexed by ``parcel_id`` (the geo_id
     under the crosswalk's reference-level name).
@@ -511,6 +519,18 @@ def _prepare_reference(
         list_columns=list_columns,
     )
     if ref_agg is not None:
+        # A summed value no row of the group states is missing, not 0:
+        # a unit whose roll states only assessed values would otherwise
+        # read 0 on the market basis, and an evidence reader takes a
+        # stated market value before any assessed one (rule 1 of the
+        # round-3 ruling, plan vacancy-evidence-and-value-units 10.8).
+        valued = [c for c in ref_agg.columns if name_basis(c) is not None and c in ref]
+        if valued:
+            stated = ref[['geo_id', *valued]].groupby('geo_id').count()
+            for column in valued:
+                ref_agg[column] = ref_agg[column].where(
+                    stated[column].reindex(ref_agg.index).gt(0)
+                )
         ref_agg['n_parcels'] = ref.groupby('geo_id').size()
         collision_cols = [
             c for c in ref_polys.columns if c in ref_agg.columns and c != 'geo_id'
@@ -529,10 +549,11 @@ def _prepare_reference(
     area_ha_col = next(
         (c for c in ('area_ha', 'area_ha_geometry') if c in ref_polys.columns), None
     )
-    if 'improvement_value' in ref_polys.columns and area_ha_col is not None:
-        ref_polys['improvement_value_per_ha'] = (
-            ref_polys['improvement_value'] / ref_polys[area_ha_col]
-        )
+    # One density per basis, each from its own column; a reader picks
+    # the basis per row (core.value_basis).
+    for column in ('improvement_value_market', 'improvement_value_assessed'):
+        if column in ref_polys.columns and area_ha_col is not None:
+            ref_polys[f'{column}_per_ha'] = ref_polys[column] / ref_polys[area_ha_col]
     return ref_polys
 
 
