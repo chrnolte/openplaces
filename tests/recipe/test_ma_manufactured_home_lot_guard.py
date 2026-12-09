@@ -16,22 +16,25 @@ def _guard(admin):
     steps = recipe['pipeline']
     votes = [i for i, s in enumerate(steps) if s['step'] == 'resolve_by_vote']
     guard = [
-        i for i in votes if any(d.get('source') == GUARD for d in steps[i]['decisions'])
+        i
+        for i in votes
+        if any(d.get('source') == GUARD for d in steps[i].get('guards') or [])
     ]
     return steps, votes, guard
 
 
-def test_guard_follows_the_occupancy_vote_in_massachusetts_only():
+def test_guard_is_a_parameter_of_the_occupancy_decider_in_massachusetts_only():
     steps, votes, guard = _guard('US-MA-SOM')
-    assert guard == [votes[3]]  # right after the third vote
-    assert steps[votes[2]]['base_output'] == 'occupancy_type_prevote'
+    assert guard == [votes[2]]  # a guard of the third vote, the decider
+    assert steps[votes[2]]['base_column'] == 'occupancy_type_prevote'
     _, _, none = _guard('US-NC-NHA')
     assert none == []
 
 
 def test_guard_on_fabricated_outlines():
     steps, _, guard = _guard('US-MA-SOM')
-    params = {k: v for k, v in steps[guard[0]].items() if k != 'step'}
+    # The guard alone, as the decider applies it after its own vote.
+    params = {'target': 'occupancy_type', 'decisions': steps[guard[0]]['guards']}
     mh = 'Manufactured Home'
     frame = pd.DataFrame(
         {

@@ -58,16 +58,21 @@ may declare two deciders of one column (`tests/flow/test_lineage.py`).
 `pick_first_value`, `split_curated_values`, `divide_account_values`,
 `impute_from_group_statistic`, `classify_occupancy_by_source_vote`,
 `flag_manufactured_home_communities`, `decide_dwellings` and a
-`resolve_by_vote` with `preserve_base: false` (its target and
-`flag_column`) decide. A step that keeps rows it does not claim only
-writes: a vote that keeps the base class, a fill (`impute_n_dwellings`,
-`reconcile_land_use`), a translation table (`translate_descriptions`),
-a gate (`empty_selected_cells`) and a reviewed correction
-(`apply_reviewed_corrections`, which declares `*` because its sidecar
-names the columns). So the building class is decided once, by
-`classify_occupancy_by_source_vote`, and the steps after it
-(`override_occupancy_by_keywords`, the main vote, the second pass, the
-height bands) are writers of it.
+`resolve_by_vote` with `preserve_base: false` or a `base_column` (its
+target and `flag_column`) decide. A step that keeps rows it does not
+claim only writes: a vote that keeps the base class, a fill
+(`impute_n_dwellings`, `reconcile_land_use`), a translation table
+(`translate_descriptions`), a gate (`empty_selected_cells`) and a
+reviewed correction (`apply_reviewed_corrections`, which declares `*`
+because its sidecar names the columns). So the building class is
+decided once, by the main `resolve_by_vote`: it starts from the
+evidence column `occupancy_type_prevote` (`base_column`), which
+`classify_occupancy_by_source_vote` writes and
+`override_occupancy_by_keywords` corrects from reviewed roll keywords,
+then votes, then applies a state patch's `guards` (MA) and its
+`refine` decisions (the height bands), all in one step. The only later
+writers are the named second pass and a unit's reviewed corrections
+(US-MA-CAM); `tests/flow/test_lineage.py` pins that list.
 Where a state patch puts a translation table in place of the cohort
 statistic (`occupancy_group_tax` in MA, WI and NC), that column has no
 declared decider in the patched recipe. A translation table's stop row

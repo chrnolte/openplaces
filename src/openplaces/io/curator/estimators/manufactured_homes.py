@@ -683,7 +683,7 @@ def _classifier_writes(args) -> list[str]:
     'classify_manufactured_homes',
     phase='infer',
     reads=[
-        'occupancy_type',
+        '{class_column}',
         'area_m2',
         *_flat_names(PARCEL_USE_COLUMNS),
         'damage_category',
@@ -699,6 +699,7 @@ def classify_manufactured_homes(
     plausible_aspect_min: float = 1.8,
     plausible_area_max_m2: float = 250.0,
     update_occupancy: bool = False,
+    class_column: str = 'occupancy_type',
 ) -> CurateState:
     """Estimate manufactured vs single-family probability from a 3-tier model.
 
@@ -747,6 +748,11 @@ def classify_manufactured_homes(
     update_occupancy : bool, optional
         If True, also writes the manufactured/single-family call straight into
         ``occupancy_type``. Default False: leave that to ``resolve_by_vote``.
+    class_column : str, optional
+        Class column whose known non-residential classes leave a row out
+        of the estimate (default `occupancy_type`). The building curate
+        runs this step before its class is decided and names the class
+        its sources give (`occupancy_type_prevote`).
     """
 
     from openplaces.io.curator.occupancy import (
@@ -802,8 +808,8 @@ def classify_manufactured_homes(
     )
     area_vals = pd.to_numeric(curated['area_m2'], errors='coerce')
     is_small = area_vals <= plausible_area_max_m2
-    if 'occupancy_type' in curated.columns and residential_classes:
-        occ = curated['occupancy_type'].astype(object)
+    if class_column in curated.columns and residential_classes:
+        occ = curated[class_column].astype(object)
         # Unknown occupancy is kept (cannot be ruled out); only a known class
         # outside the residential/secondary set is excluded.
         not_nonresidential = occ.isna() | occ.isin(keep_classes)
