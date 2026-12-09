@@ -732,6 +732,104 @@ def get_polygon_xy(geom):
     return [xy_ext] + xy_int_list
 
 
+#: The methods `measure_length_and_width` knows, each with the plain
+#: phrase a provenance label names it by.
+LENGTH_WIDTH_METHODS = {
+    'minimum_rotated_rectangle': 'minimum rotated rectangle',
+}
+
+
+def measure_rectangle(rectangle) -> tuple[float, float, float]:
+    """Return the bearing and the two sides of a rotated rectangle.
+
+    Parameters
+    ----------
+    rectangle : shapely.Polygon or None
+        A rectangle, as `shapely.oriented_envelope` returns it.
+
+    Returns
+    -------
+    tuple of float
+        `(angle, length, width)`: the long side's angle in degrees,
+        counterclockwise from the x axis, modulo 180, then the long and
+        the short side in the rectangle's units. All zeros where
+        *rectangle* is missing, empty or not a polygon (the envelope of
+        a point or a straight line), which has no corners to measure.
+    """
+    if rectangle is None or rectangle.is_empty or not hasattr(rectangle, 'exterior'):
+        return 0.0, 0.0, 0.0
+    coords = np.array(rectangle.exterior.coords)[:-1]  # 4 corners
+    d0 = coords[1] - coords[0]
+    d1 = coords[2] - coords[1]
+    l0, l1 = float(np.linalg.norm(d0)), float(np.linalg.norm(d1))
+    if l0 >= l1:
+        return float(np.degrees(np.arctan2(d0[1], d0[0])) % 180), l0, l1
+    return float(np.degrees(np.arctan2(d1[1], d1[0])) % 180), l1, l0
+
+
+def measure_length_and_width(
+    geometries, method: str = 'minimum_rotated_rectangle'
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the length and width of each polygon, by a named method.
+
+    The length is never shorter than the width. Both are in the
+    geometries' own units, so the caller projects them to a metric CRS
+    first (`local_metric_crs`): on longitude and latitude the x axis is
+    compressed by the cosine of the latitude.
+
+    Methods (`LENGTH_WIDTH_METHODS`):
+
+    - `minimum_rotated_rectangle`: the long and short side of the
+      smallest rectangle, at any angle, that contains the polygon
+      (`shapely.oriented_envelope`). On an L-shaped outline that is the
+      rectangle around both wings, not either wing. It is the rectangle
+      the curate's `aspect_ratio` and `long_axis_bearing` are measured
+      on, so the three agree. It was chosen first because it is defined
+      for every polygon and needs no parameter; a width taken along the
+      long axis (the most common one, say) would describe a building
+      with wings better and is a second method, not a change to this one.
+
+    Parameters
+    ----------
+    geometries : array-like of shapely geometries
+        The outlines, in a metric CRS. A missing or empty geometry, one
+        that is not a polygon or multipolygon, and one whose rectangle
+        has no area (a degenerate sliver) get missing values.
+    method : str, default 'minimum_rotated_rectangle'
+        A key of `LENGTH_WIDTH_METHODS`.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        Lengths and widths, float, NaN where not measured.
+
+    Raises
+    ------
+    ValueError
+        If *method* is not a key of `LENGTH_WIDTH_METHODS`.
+    """
+    if method not in LENGTH_WIDTH_METHODS:
+        raise ValueError(
+            f'Unknown length and width method {method!r}; expected one of '
+            f'{sorted(LENGTH_WIDTH_METHODS)}.'
+        )
+    geoms = np.asarray(geometries, dtype=object)
+    length = np.full(len(geoms), np.nan)
+    width = np.full(len(geoms), np.nan)
+    # get_type_id is -1 for a missing geometry; 3 and 6 are Polygon
+    # and MultiPolygon.
+    polygonal = np.isin(shapely.get_type_id(geoms), (3, 6))
+    polygonal[polygonal] = ~shapely.is_empty(geoms[polygonal])
+    positions = np.flatnonzero(polygonal)
+    if method == 'minimum_rotated_rectangle':
+        rectangles = shapely.oriented_envelope(geoms[positions])
+        for position, rectangle in zip(positions, rectangles, strict=True):
+            _, long_side, short_side = measure_rectangle(rectangle)
+            if short_side > 0:
+                length[position], width[position] = long_side, short_side
+    return length, width
+
+
 def add_geometry_derivatives(gdf, timer=None, area_unit='ha', area_mask=None):
     """Add centroid lat/long and this entity's own area to the geodataframe, once.
 

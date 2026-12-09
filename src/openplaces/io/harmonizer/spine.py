@@ -21,7 +21,12 @@ from openplaces.core.constants import ALL_VERSIONS_ENTITY_TYPES
 from openplaces.core.held_recipes import is_undiscoverable
 from openplaces.core.schema import AdminId, admin_scope_covers
 from openplaces.diagnostics import find_recipes
-from openplaces.geo.polygon import get_areas, overlay_polygons, points_from_coords
+from openplaces.geo.polygon import (
+    get_areas,
+    measure_rectangle,
+    overlay_polygons,
+    points_from_coords,
+)
 from openplaces.io.harmonizer import (
     HarmonizeState,
     _mark_source_label,
@@ -436,19 +441,13 @@ def get_oriented_dims_of(geoms) -> list[tuple[float, float, float]]:
 
 
 def _rectangle_dims(obb) -> tuple[float, float, float]:
-    """`(angle_deg % 180, length, width)` of a bounding rectangle."""
-    if obb is None or obb.is_empty or not hasattr(obb, 'exterior'):
-        # A degenerate polygon (a point, or a zero-area sliver) has a
-        # rectangle that is not itself a polygon, so it has no corners
-        # to measure.
-        return 0.0, 0.0, 0.0
-    coords = np.array(obb.exterior.coords)[:-1]  # 4 corners
-    d0 = coords[1] - coords[0]
-    d1 = coords[2] - coords[1]
-    l0, l1 = float(np.linalg.norm(d0)), float(np.linalg.norm(d1))
-    if l0 >= l1:
-        return float(np.degrees(np.arctan2(d0[1], d0[0])) % 180), l0, l1
-    return float(np.degrees(np.arctan2(d1[1], d1[0])) % 180), l1, l0
+    """`(angle_deg % 180, length, width)` of a bounding rectangle.
+
+    The one measurement of a rotated rectangle,
+    `openplaces.geo.polygon.measure_rectangle`, which the curate's
+    delivered `length` and `width` read too.
+    """
+    return measure_rectangle(obb)
 
 
 def project_onto_axis(geom, cos_a: float, sin_a: float) -> tuple[float, float]:
