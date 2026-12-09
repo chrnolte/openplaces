@@ -1,20 +1,17 @@
 # Patch: Halifax County's roll states no building type, so the
-# Manufactured Home vote's shape guard does not read it as one.
+# overture_count house guard does not read it as one.
 #
-# The national shape guard (occupancy block,
-# shape_insufficient_alone) asks a partner of footprint shape and a
-# zero improvement value where the roll and NSI both name a site-built
-# class. Halifax's use group has one residential code, "Residential",
-# and its improvement value is 0 on every parcel. The parcel curate
-# fills occupancy_group_tax on those parcels with NSI's most common group for
+# Halifax's use group has one residential code, "Residential", and its
+# improvement value is 0 on every parcel. The parcel curate filled
+# occupancy_group_tax on those parcels with NSI's most common group for
 # that code (impute_from_group_statistic), which is Single Family, so
-# occupancy_type_parcel there is NSI restated, and the guard would
-# read NSI agreeing with itself. Here the roll's statement is
-# withdrawn on "Residential" parcels for that guard and for the
-# overture_count house guard, which reads the same column; every
-# other reading of occupancy_type_parcel in the vote is unchanged.
-#
-# Measured 2026-10-31 on US-NC-HAL: without this patch the shape guard with no_improvement_value takes the class from 25 surveyed manufactured homes (survey Manufactured Home F1 -0.042); with it, no surveyed building changes class.
+# occupancy_type_parcel there was NSI restated. Here the roll's
+# statement is withdrawn on "Residential" parcels for the
+# overture_count house guard, which reads occupancy_statement_parcel;
+# every other reading of occupancy_type_parcel in the vote is
+# unchanged. It was written for the Manufactured Home shape guard,
+# which ruling OC2 (2026-12-09) replaced by the national stated-source
+# guard; that guard does not read this column.
 #
 # Why a patch and not a national rule: occupancy_group_tax is filled from
 # NSI's modal group in every county (occupancy_group_tax_source reads

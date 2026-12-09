@@ -69,7 +69,8 @@ decided once, by the main `resolve_by_vote`: it starts from the
 evidence column `occupancy_type_prevote` (`base_column`), which
 `classify_occupancy_by_source_vote` writes and
 `override_occupancy_by_keywords` corrects from reviewed roll keywords,
-then votes, then applies a state patch's `guards` (MA) and its
+then votes, then applies its `guards` (Manufactured Home only where a
+source states it) and its
 `refine` decisions (the height bands), all in one step. The only later
 writers are the named second pass and a unit's reviewed corrections
 (US-MA-CAM); `tests/flow/test_lineage.py` pins that list.
@@ -194,15 +195,13 @@ Steps are organized by the nature of the transformation:
   is why a `{col}_source` can still read as a synonym of the value beside
   it until its indicators are labeled. A decision's `insufficient_alone`
   names labeled indicators that may support it but not carry it alone
-  where a context indicator holds: the building recipe's Manufactured
-  Home decision needs a partner for footprint shape and
-  `p_manufactured_home` where the roll and NSI both name Single-Family
-  or Multi-Family (maintainer, 2026-10-22). It may be a list of guards,
-  each with its own labels and context, all applied: the same decision
-  also needs a partner for shape and `no_improvement_value` where the
-  outline shares a wall of at least 3 m (`shared_wall_m`, a
-  `derive_indicators` value measured by strict intersection only;
-  maintainer, 2026-10-24).
+  where a context indicator holds; it may be a list of guards, each
+  with its own labels and context, all applied. The building recipe
+  uses none: its Manufactured Home class stands only where a source
+  states it (the roll's group or keyword, NSI, FEMA, a park or
+  community lot), through the deciding vote's `guards`, in every state
+  (ruling OC2, 2026-12-09). Shape, `p_manufactured_home` and a missing
+  improvement value add score there and never decide alone.
 - `reconcilers.py` — resolve conflicts between competing source columns
   (`pick_first_value` priority selection; `override_occupancy_by_keywords`
   reviewed keyword corrections;

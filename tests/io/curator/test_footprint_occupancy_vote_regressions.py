@@ -354,12 +354,12 @@ def test_one_dwelling_alone_resolves_to_single_family(recipe):
 
 def test_manufactured_evidence_claims_a_single_dwelling_building(recipe):
     # The separation the split buys: the same dwelling count supports both
-    # classes at question 1, and question 2 is decided by shape, which is 90%
-    # precise once restricted to single-dwelling footprints.
-    result = _classify(
-        recipe, [{'n_dwellings_overture': 1, 'length_m': 18.0, 'width_m': 5.0}]
-    )
-    assert result.iloc[0] == 'Manufactured Home'
+    # classes at question 1, and question 2 is decided by a stating
+    # source, with shape adding its score (ruling OC2, 2026-12-09).
+    shape = {'n_dwellings_overture': 1, 'length_m': 18.0, 'width_m': 5.0}
+    stated = {**shape, 'occupancy_type_building_nsi': 'Manufactured Home'}
+    result = _classify(recipe, [shape, stated])
+    assert result.tolist() == ['Single-Family', 'Manufactured Home']
 
 
 _ROW_UNIT = {
@@ -402,26 +402,33 @@ def test_shape_alone_cannot_overrule_a_roll_and_nsi_naming_site_built(
 @pytest.mark.parametrize(
     'context',
     [
-        # NSI silent: no agreement, shape decides as before.
+        # NSI silent.
         {'occupancy_type_parcel': 'Single-Family'},
         # Roll silent.
         {'occupancy_type_building_nsi': 'Single Family, 1 story'},
-        # Both speak, and a non-shape source names a manufactured
-        # home: shape adds its weight beside it.
-        {
-            'occupancy_type_parcel': 'Single-Family',
-            'occupancy_type_building_nsi': 'Single Family, 1 story',
-            'occupancy_group_footprint_fema': 'Manufactured Home',
-        },
         # A zero improvement value with the roll silent.
         {
             'occupancy_type_building_nsi': 'Single Family, 1 story',
             'improvement_value_market_parcel': 0.0,
         },
+        # Nobody speaks.
+        {},
     ],
-    ids=['nsi-silent', 'roll-silent', 'fema-partner', 'no-value-roll-silent'],
+    ids=['nsi-silent', 'roll-silent', 'no-value-roll-silent', 'all-silent'],
 )
-def test_shape_still_decides_without_agreement_or_beside_a_partner(recipe, context):
+def test_shape_never_decides_without_a_stating_source(recipe, context):
+    # Ruling OC2 (2026-12-09): shape, its probability and a missing
+    # value add score but the class stands only where a source states it.
+    out = _run(recipe, [{**_ROW_UNIT, **context}])
+    assert out['occupancy_type'].astype(object).iloc[0] == 'Single-Family'
+
+
+def test_shape_adds_its_weight_beside_a_stating_source(recipe):
+    context = {
+        'occupancy_type_parcel': 'Single-Family',
+        'occupancy_type_building_nsi': 'Single Family, 1 story',
+        'occupancy_group_footprint_fema': 'Manufactured Home',
+    }
     out = _run(recipe, [{**_ROW_UNIT, **context}])
     assert out['occupancy_type'].astype(object).iloc[0] == 'Manufactured Home'
 
@@ -443,14 +450,14 @@ def test_a_zero_value_is_no_partner_where_roll_and_nsi_name_site_built(recipe):
     assert out['occupancy_type'].astype(object).iloc[0] == 'Single-Family'
 
 
-def test_halifax_roll_is_no_site_built_statement(recipe):
-    # Halifax's "Residential" carries NSI's modal group, not a reading
-    # of the roll; its patch withdraws that from the shape guard, so
-    # shape and a zero value decide there as before.
+def test_halifax_shape_and_a_zero_value_do_not_decide_either(recipe):
+    # Halifax's patch withdraws its "Residential" statement from the
+    # overture_count house guard. Shape and a zero value state nothing
+    # there either (ruling OC2), so the house stays Single-Family.
     patched, applied = apply_recipe_patches(recipe, 'US-NC-HAL')
     assert applied == ['US-NC-HAL_building-openplaces-2026']
     out = _run(patched, [_SITE_BUILT_NO_VALUE])
-    assert out['occupancy_type'].astype(object).iloc[0] == 'Manufactured Home'
+    assert out['occupancy_type'].astype(object).iloc[0] == 'Single-Family'
     # The roll's class itself is untouched for the rest of the vote.
     assert out['occupancy_type_parcel'].astype(object).iloc[0] == 'Single-Family'
 
@@ -471,7 +478,9 @@ def _outline(x0, y0, x1, y1, lon=-77.0, lat=36.0):
 
 class TestSharedWallGuard:
     """Shape and value cannot make a Manufactured Home of a wall-sharing
-    outline alone (maintainer, 2026-10-24). All geometries fabricated."""
+    outline alone (maintainer, 2026-10-24), nor since ruling OC2
+    (2026-12-09) of any outline; shared_wall_m is still measured. All
+    geometries fabricated."""
 
     # A narrow row unit drawn one per outline: 5.5 m by 15 m is aspect
     # 2.7 and 82 m2, a single-wide's shape. Its morphology score is
@@ -490,17 +499,17 @@ class TestSharedWallGuard:
         ]
 
     def test_a_rowhouse_row_is_not_manufactured_on_shape_alone(self, recipe):
-        # Neither the roll nor NSI speaks, so the site-built guard is
-        # out of context; the shared walls alone hold the shape back.
+        # Neither the roll nor NSI speaks: no source states a
+        # manufactured home, so the row stays Single-Family.
         out = _run(recipe, self._row(3))
         # The degree conversion in _outline is approximate.
         assert out['shared_wall_m'].tolist() == pytest.approx([15.0] * 3, rel=0.02)
         classes = out['occupancy_type'].astype(object).tolist()
         assert classes == ['Single-Family'] * 3
-        # The same outline standing alone is still a manufactured home.
+        # The same outline standing alone states nothing either.
         alone = _run(recipe, self._row(1))
         assert alone['shared_wall_m'].iloc[0] == 0.0
-        assert alone['occupancy_type'].astype(object).iloc[0] == 'Manufactured Home'
+        assert alone['occupancy_type'].astype(object).iloc[0] == 'Single-Family'
 
     def test_a_parcel_without_improvement_value_is_no_partner(self, recipe):
         out = _run(
@@ -516,8 +525,12 @@ class TestSharedWallGuard:
     def test_a_single_wide_with_a_porch_drawn_beside_it_still_is(self, recipe):
         # Home A, 20 m by 4.5 m, with a 2.5 m porch drawn on its end
         # (11 m2, under the 20 m2 partner floor); home B with a 2.8 m
-        # by 8 m deck (22 m2) against its long side, a 2.8 m run.
-        home = {'n_dwellings_overture': 1}
+        # by 8 m deck (22 m2) against its long side, a 2.8 m run. NSI
+        # states both homes.
+        home = {
+            'n_dwellings_overture': 1,
+            'occupancy_type_building_nsi': 'Manufactured Home',
+        }
         porch = {'priority_on_parcel': 'secondary'}
         out = _run(
             recipe,
@@ -1535,7 +1548,13 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
     pass reads sees exactly the footprints the case lists.
     """
 
-    def test_shape_path_flips_under_40(self, recipe):
+    @pytest.mark.parametrize(('length_m', 'width_m'), [(10.0, 3.5), (12.0, 4.0)])
+    def test_a_shape_only_secondary_is_secondary_at_any_size(
+        self, recipe, length_m, width_m
+    ):
+        # Ruling OC2 (2026-12-09): no source states a manufactured home
+        # here, so the decider's stated-source guard makes it Secondary
+        # before the second pass reads it, under 40 m2 or not.
         out = _run(
             recipe,
             [
@@ -1544,31 +1563,14 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
                     'parcel_id': 'a',
                     'priority_on_parcel': 'secondary',
                     'n_dwellings_overture': 1,
-                    'length_m': 10.0,
-                    'width_m': 3.5,
+                    'length_m': length_m,
+                    'width_m': width_m,
                 },
             ],
         )
         assert _cls(out, 0) == 'Single-Family'
         assert _cls(out, 1) == 'Secondary'
-        assert _src(out, 1) == 'priority+small_shape'
         assert 'imputed' not in _src(out, 1)
-
-    def test_shape_path_keeps_40_and_above(self, recipe):
-        out = _run(
-            recipe,
-            [
-                {**_HOUSE, 'parcel_id': 'a'},
-                {
-                    'parcel_id': 'a',
-                    'priority_on_parcel': 'secondary',
-                    'n_dwellings_overture': 1,
-                    'length_m': 12.0,
-                    'width_m': 4.0,
-                },
-            ],
-        )
-        assert _cls(out, 1) == 'Manufactured Home'
 
     def test_label_path_needs_a_primary_manufactured_home(self, recipe):
         out = _run(
@@ -1650,7 +1652,10 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
         # A record listing buildings but no mobile home keeps none.
         assert _cls(out, 3) == 'Secondary'
 
-    def test_keep_applies_to_the_shape_path_too(self, recipe):
+    def test_a_unit_count_alone_does_not_keep_a_shape_only_home(self, recipe):
+        # The roll's count of manufactured homes on the lot is not one
+        # of the stating sources of ruling OC2 (group, keyword, NSI,
+        # FEMA, park, community), so shape beside it does not decide.
         out = _run(
             recipe,
             [
@@ -1665,9 +1670,7 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
                 },
             ],
         )
-        # The house is not Manufactured Home, so the small one is rank 1
-        # and holds the one home the record lists.
-        assert _cls(out, 1) == 'Manufactured Home'
+        assert _cls(out, 1) == 'Secondary'
 
     def test_nsi_on_the_structure_never_flips(self, recipe):
         out = _run(
@@ -1694,6 +1697,7 @@ class TestSecondPassOnSmallSecondaryManufacturedHomes:
                 {
                     'parcel_id': 'a',
                     'n_dwellings_overture': 1,
+                    'occupancy_type_building_nsi': 'Manufactured Home',
                     'length_m': 10.0,
                     'width_m': 3.5,
                 }
