@@ -51,8 +51,8 @@ def _rows(spec):
     ids, sources, land, improvement, area = zip(*spec, strict=True)
     frame = pd.DataFrame(
         {
-            'land_value': land,
-            'improvement_value': improvement,
+            'land_value_market': land,
+            'improvement_value_market': improvement,
             'area_ha': area,
             'footprint_area_m2_in_parcel': 150.0,
             'land_use_class': 'Single-Family',
@@ -61,7 +61,7 @@ def _rows(spec):
         },
         index=pd.Index(ids, name='parcel_id'),
     )
-    for column in ('land_value', 'improvement_value'):
+    for column in ('land_value_market', 'improvement_value_market'):
         frame[f'{column}_source'] = pd.Series(sources, index=frame.index, dtype=object)
     return frame
 
@@ -99,37 +99,41 @@ def test_a_restricted_donor_is_never_used():
     result = _impute(_rows(DONORS + CANDIDATES), open_only=True)
 
     # The open donors' rate alone: 100,000 per ha over 0.5 ha.
-    assert result.loc['open_candidate', 'land_value_imputed'] == pytest.approx(50_000)
-    assert result.loc['open_candidate', 'improvement_value_imputed'] == pytest.approx(
-        450_000
+    assert result.loc['open_candidate', 'land_value_market_imputed'] == pytest.approx(
+        50_000
     )
+    assert result.loc[
+        'open_candidate', 'improvement_value_market_imputed'
+    ] == pytest.approx(450_000)
     # With every donor the restricted rate dominates the median.
     pooled = _impute(_rows(DONORS + CANDIDATES), open_only=False)
-    assert pooled.loc['open_candidate', 'land_value_imputed'] == pytest.approx(
+    assert pooled.loc['open_candidate', 'land_value_market_imputed'] == pytest.approx(
         5_000_000
     )
 
 
 def test_an_open_estimate_carries_the_open_token_and_survives_redaction():
     result = _impute(_rows(DONORS + CANDIDATES), open_only=True)
-    token = result.loc['open_candidate', 'land_value_imputed_source']
+    token = result.loc['open_candidate', 'land_value_market_imputed_source']
     assert token.endswith(', open values only)')
     assert read_label(token).open
 
     frame = pd.DataFrame(result)
     frame['admin3_id'] = UNIT
     shipped, _ = redaction.withhold(frame, [SOURCE], 'admin3_id', KNOWN)
-    assert shipped.loc['open_candidate', 'land_value_imputed'] == pytest.approx(50_000)
-    assert shipped.loc['open_candidate', 'improvement_value_imputed'] == pytest.approx(
-        450_000
+    assert shipped.loc['open_candidate', 'land_value_market_imputed'] == pytest.approx(
+        50_000
     )
+    assert shipped.loc[
+        'open_candidate', 'improvement_value_market_imputed'
+    ] == pytest.approx(450_000)
 
     # The same row estimated from every donor is withheld (rule 5).
     pooled = pd.DataFrame(_impute(_rows(DONORS + CANDIDATES), open_only=False))
     pooled['admin3_id'] = UNIT
     redacted, _ = redaction.withhold(pooled, [SOURCE], 'admin3_id', KNOWN)
-    assert pd.isna(redacted.loc['open_candidate', 'land_value_imputed'])
-    assert redacted.loc['open_candidate', 'land_value_imputed_source'] == (
+    assert pd.isna(redacted.loc['open_candidate', 'land_value_market_imputed'])
+    assert redacted.loc['open_candidate', 'land_value_market_imputed_source'] == (
         redaction.WITHHELD
     )
 
@@ -138,19 +142,19 @@ def test_a_cell_with_no_open_donor_stays_missing():
     restricted_only = [d for d in DONORS if d[1] == RESTRICTED]
     result = _impute(_rows(restricted_only + CANDIDATES), open_only=True)
     for row in ('open_candidate', 'restricted_candidate'):
-        assert pd.isna(result.loc[row, 'land_value_imputed'])
-        assert pd.isna(result.loc[row, 'land_value_imputed_source'])
+        assert pd.isna(result.loc[row, 'land_value_market_imputed'])
+        assert pd.isna(result.loc[row, 'land_value_market_imputed_source'])
     # Recorded values still pass through, under their own token.
-    assert result.loc['r0', 'land_value_imputed'] == pytest.approx(10_000_000)
-    assert result.loc['r0', 'land_value_imputed_source'] == RESTRICTED
+    assert result.loc['r0', 'land_value_market_imputed'] == pytest.approx(10_000_000)
+    assert result.loc['r0', 'land_value_market_imputed_source'] == RESTRICTED
 
 
 def test_a_restricted_candidate_is_not_estimated_from_open_donors():
     result = _impute(_rows(DONORS + CANDIDATES), open_only=True)
-    assert pd.isna(result.loc['restricted_candidate', 'land_value_imputed'])
+    assert pd.isna(result.loc['restricted_candidate', 'land_value_market_imputed'])
     # Its own recorded improvement figure still passes through.
     assert result.loc[
-        'restricted_candidate', 'improvement_value_imputed'
+        'restricted_candidate', 'improvement_value_market_imputed'
     ] == pytest.approx(500_000)
 
 
@@ -165,8 +169,8 @@ def test_the_open_token_survives_apportionment_only_when_every_estimate_is_open(
     ref = pd.DataFrame(
         {
             'parcel_id': ['p1', 'p2'],
-            'improvement_value_imputed': [10.0, 20.0],
-            'improvement_value_imputed_source': [
+            'improvement_value_market_imputed': [10.0, 20.0],
+            'improvement_value_market_imputed_source': [
                 'city__is_residential+open+imputed',
                 'city__is_residential+imputed',
             ],
@@ -177,10 +181,10 @@ def test_the_open_token_survives_apportionment_only_when_every_estimate_is_open(
         pairs,
         ref,
         'parcel_id',
-        ['improvement_value_imputed'],
+        ['improvement_value_market_imputed'],
         'footprint_id',
         index,
-    )['improvement_value_imputed']
+    )['improvement_value_market_imputed']
 
     # f1 draws on the open estimate alone; f2's sum also holds one
     # learned from restricted values, so it is not open.
@@ -202,8 +206,8 @@ def test_the_open_label_survives_apportionment_in_words():
     ref = pd.DataFrame(
         {
             'parcel_id': ['p1', 'p2'],
-            'improvement_value_imputed': [10.0, 20.0],
-            'improvement_value_imputed_source': [
+            'improvement_value_market_imputed': [10.0, 20.0],
+            'improvement_value_market_imputed_source': [
                 'imputed from area rate (peers by city, open values only)',
                 'imputed from value share (peers by city)',
             ],
@@ -214,10 +218,10 @@ def test_the_open_label_survives_apportionment_in_words():
         pairs,
         ref,
         'parcel_id',
-        ['improvement_value_imputed'],
+        ['improvement_value_market_imputed'],
         'footprint_id',
         index,
-    )['improvement_value_imputed']
+    )['improvement_value_market_imputed']
 
     assert tokens.tolist() == [
         'imputed from area rate (peers by city, via parcel, open values only)',

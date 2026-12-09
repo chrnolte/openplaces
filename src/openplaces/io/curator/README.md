@@ -36,6 +36,21 @@ rows. A separate assemble stage for the gather phase was measured and
 rejected on 2026-09-29: gathering is 7% to 35% of a county's curate time
 (Galveston footprints 21 of 99 s, Lake transactions 8 of 111 s).
 
+**One value column holds one basis, and its name says which** (rulings
+M40b and M42, 2026-12-03; `core.value_basis`). A roll value is
+`{part}_value_{basis}`: `_market` is the assessor's estimate of fair
+market value, `_assessed` the value as taxed before exemptions,
+`_taxable` that value net of exemptions, `_exempt` the exempt amount,
+and `land_value_use` land under a use-value program. A step that adds,
+divides or compares values (`impute_land_value`,
+`divide_account_values`, `split_curated_values`, `derive_metrics`, the
+sale-price ratio of `derive_indicators`) reads `_market` only, so a
+unit whose roll states no market value gets no ratio, residual or
+apportioned structure value from it. Sums over linked rows keep each
+basis in its own column, and the parcel recipe divides the assessed
+columns in a `divide_account_values` call of their own; no step
+combines two bases into one column.
+
 **A step decides a column only where it rebuilds every row of it.**
 A registered step may declare the columns it reads, writes and decides
 (`io/steps`, read by `python -m openplaces.flow.lineage`), and no recipe
@@ -224,7 +239,8 @@ Steps are organized by the nature of the transformation:
   sum now named `gross_floor_area_sqft`), so a county
   whose geospine predates the change loses nothing. An all-missing group
   reduces to missing, not to pandas' zero sum. A column named under
-  `recover` (the parcel recipe names `improvement_value`) is the one
+  `recover` (the parcel recipe names `improvement_value_market` and
+  `improvement_value_assessed`, each read on its own) is the one
   departure from fill-only: a stacked lot keeps only what its units
   agree on, so its improvement is missing or zero while the units
   record it, and the units' positive sum replaces that. Nothing is
@@ -240,6 +256,12 @@ Steps are organized by the nature of the transformation:
   value wherever it states one. The Massachusetts parcel patch uses
   all three to count a condominium lot's dwellings from its 102 unit
   accounts, each at least one, ahead of the master record's count.
+  `blocked_by` names, per column, curated columns that block its write
+  on any row where one of them already states a value: the
+  transaction curate's parcel pass writes a part's `_market` value
+  only where the property pass stated that part on no basis, so one
+  sale's land never mixes the property's assessed figure with the
+  parcel's market one (ruling M40b).
   Each written cell's `{column}_source` names the rows its value came
   from: for `max`, `min`, `first` and `last` the row holding it (rows of
   several sources tied on it are joined by `+`), for every other rule
@@ -596,7 +618,12 @@ and total value go to the principal footprints, divided by overlap area.
 A parcel that is no principal footprint's largest overlap (a lot of a
 townhome row drawn as one outline, a unit lot under a condominium
 cluster) divides its land and total among the footprints linked to it
-that are neither secondary nor dwelling-suppressed. The footprint curate
+that are neither secondary nor dwelling-suppressed. The values as taxed
+are split the same way into columns of their own
+(`improvement_value_assessed_parcel`, `land_value_assessed_parcel`,
+`total_value_assessed_parcel`, ruling M40b); the step refuses a mapping
+that writes one basis into a column named for another, and
+`structure_value` stays market only. The footprint curate
 carries these values onto the outlines (`aggregate_from_entities`). Building
 and footprint sums still fall short of parcel sums, by the parcels with no
 footprint or only secondary ones; read regional totals from curated parcels.

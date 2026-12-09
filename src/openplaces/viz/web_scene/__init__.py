@@ -325,7 +325,7 @@ class ModelView:
     aoa_column : str, optional
         Area of applicability index; inside where at most 1.
     scale_column : str
-        The recorded value the scale is taken from (`land_value`, as
+        The recorded value the scale is taken from (`land_value_market`, as
         the assessor recorded it). Unused where `per` is 'lot'.
     per : str
         'area' (the default) or 'lot'.
@@ -335,7 +335,7 @@ class ModelView:
     label: str
     log_column: str
     aoa_column: str | None = None
-    scale_column: str = 'land_value'
+    scale_column: str = 'land_value_market'
     per: str = 'area'
 
     def __post_init__(self):
@@ -619,7 +619,7 @@ def lots_from_model_file(path, layer) -> tuple[gpd.GeoDataFrame, SceneLayer]:
     ----------
     path : str or Path, or a list of them
         The GeoParquet(s), one per unit, each with `parcel_id`,
-        `admin3_id` and `land_value` (Prince George's and Washington DC
+        `admin3_id` and `land_value_market` (Prince George's and Washington DC
         on one page; maintainer, 2026-10-19).
     layer : SceneLayer
         The lots' layer of `VALUE_SCENE_LAYERS`.
@@ -630,7 +630,7 @@ def lots_from_model_file(path, layer) -> tuple[gpd.GeoDataFrame, SceneLayer]:
     """
     gdf = _read_given_files(path, 'parcel_id')
     if layer.value_column not in gdf.columns:
-        gdf[layer.value_column] = gdf['land_value']
+        gdf[layer.value_column] = gdf['land_value_market']
     return _fit_given_layer(gdf, layer)
 
 
@@ -775,7 +775,9 @@ RESIDENTIAL_USE = (
     r'|\bmfg\b|\bmh\b|\bres\b|\bsfr\b'
 )
 # An improvement value at or below this is no building in the roll's
-# eyes (Massachusetts records $200 on exempt open land).
+# eyes (Massachusetts records $200 on exempt open land). Read on
+# `improvement_value_market` only (ruling M40b): a lot without a market
+# value never meets this test.
 NO_BUILDING_VALUE = 1_000.0
 # Public owners of protected open space (`protected_open_space_owner_type`)
 # and the least share of a lot under such land that makes it no home
@@ -953,7 +955,7 @@ VALUE_SCENE_LAYERS = (
         name='parcels',
         label='Land value',
         recipe='US_parcel-openplaces-2026',
-        value_column='land_value_imputed',
+        value_column='land_value_market_imputed',
         area_unit='ac',
         vmin=50_000,
         vmax=50_000_000,
@@ -963,25 +965,25 @@ VALUE_SCENE_LAYERS = (
             TooltipField('address', 'Address'),
             TooltipField(TAX_CLASS_COLUMN, 'Land use'),
             TooltipField(
-                'land_value_imputed',
+                'land_value_market_imputed',
                 'Land value',
                 'money',
-                imputed_from='land_value_imputed_source',
+                imputed_from='land_value_market_imputed_source',
             ),
             TooltipField(
-                'land_value_imputed_per_ac',
+                'land_value_market_imputed_per_ac',
                 'Land value per acre',
                 'money_per_area',
-                imputed_from='land_value_imputed_source',
+                imputed_from='land_value_market_imputed_source',
             ),
             # Visitors read "home" (one house, apartment or condo); the
             # data's term stays "dwelling" (maintainer, 2026-10-17).
             TooltipField('n_dwellings', 'Homes', 'count'),
             TooltipField(
-                'land_value_imputed_per_dwelling',
+                'land_value_market_imputed_per_dwelling',
                 'Land value per home',
                 'money',
-                imputed_from='land_value_imputed_source',
+                imputed_from='land_value_market_imputed_source',
             ),
             # Shown only when several records share the outline
             # (`merge_identical_outlines`).
@@ -1043,7 +1045,7 @@ VALUE_SCENE_LAYERS = (
         # without the land estimate subtracted: a condo's whole value
         # (maintainer, 2026-10-16: 131-135 Willow Ave vanished in the
         # assessment view though the roll values it).
-        recorded_column='improvement_value_parcel',
+        recorded_column='improvement_value_market_parcel',
         imputed_columns=('structure_value',),
         # A building whose height was capped keeps its color: the
         # notebook's translucent magenta marker read as a pink wash
@@ -3315,13 +3317,17 @@ def type_codes(classes) -> np.ndarray:
 
 def lot_total_value(gdf, value_column) -> np.ndarray:
     """Each lot's whole value, land and buildings, for choosing tour
-    stops: the roll's `total_value` where it has one, else land plus
+    stops: the roll's `total_value_market` where it has one, else land plus
     improvement value where both are known, else `value_column`.
 
-    A roll may leave `total_value` empty throughout.
+    A roll may leave `total_value_market` empty throughout.
     Measured 2026-10-18 on US-MA-NTC: 0 of 13,803 lots carry it, against 97% with a land
     value; the tour then summed nothing and its stops fell arbitrarily
     on the island's west end.
+
+    The roll's figures are read on the market basis only (the `_market`
+    columns, ruling M40b): a lot without market values gets no roll
+    value from it, only `value_column`.
     """
 
     def column(name):
@@ -3329,8 +3335,8 @@ def lot_total_value(gdf, value_column) -> np.ndarray:
             return np.full(len(gdf), np.nan)
         return gdf[name].to_numpy(dtype=float)
 
-    total = column('total_value')
-    parts = column('land_value') + column('improvement_value')
+    total = column('total_value_market')
+    parts = column('land_value_market') + column('improvement_value_market')
     total = np.where(total > 0, total, parts)
     return np.where(total > 0, total, column(value_column))
 
@@ -4118,7 +4124,7 @@ def residential_lots(lots) -> np.ndarray:
     lots : pandas.DataFrame
         `n_dwellings`, and where present `land_use_class`, the
         assessor's class and subclass (`with_tax_class_text`),
-        `improvement_value`, `area_ha`,
+        `improvement_value_market`, `area_ha`,
         `protected_open_space_share`, `protected_open_space_owner_type`
         and the roll's own count (`ROLL_DWELLINGS`).
 
@@ -4217,13 +4223,16 @@ def _home_lot_tests(lots) -> dict:
         & ~park
     )
     no_building = (
-        (pd.to_numeric(lots['improvement_value'], errors='coerce') <= NO_BUILDING_VALUE)
+        (
+            pd.to_numeric(lots['improvement_value_market'], errors='coerce')
+            <= NO_BUILDING_VALUE
+        )
         .fillna(False)
         .to_numpy()
         & ~names_home
         & ~new_home
         & ~park
-        if 'improvement_value' in lots
+        if 'improvement_value_market' in lots
         else np.zeros(len(lots), dtype=bool)
     )
     own_class = land_use.isin(SINGLE_HOME_LAND_USE).fillna(False).to_numpy() & ~(
@@ -4253,10 +4262,13 @@ def _home_lot_tests(lots) -> dict:
         else empty
     )
     without_building = (
-        (pd.to_numeric(lots['improvement_value'], errors='coerce') <= NO_BUILDING_VALUE)
+        (
+            pd.to_numeric(lots['improvement_value_market'], errors='coerce')
+            <= NO_BUILDING_VALUE
+        )
         .fillna(False)
         .to_numpy()
-        if 'improvement_value' in lots
+        if 'improvement_value_market' in lots
         else np.zeros(len(lots), dtype=bool)
     )
     bare_land = (

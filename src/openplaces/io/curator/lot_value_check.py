@@ -27,6 +27,11 @@ from __future__ import annotations
 
 import pandas as pd
 
+from openplaces.core.value_basis import (
+    EVIDENCE_BASES,
+    read_value_parts_on_one_basis,
+    swap_value_basis,
+)
 from openplaces.io.curator import CurateState, _register
 
 #: File the counts are written to, in the unit's building cache folder.
@@ -38,7 +43,7 @@ def lot_value_sharing_counts(
     lot_column: str = 'parcel_id',
     value_column: str = 'structure_value',
     source_column: str = 'structure_value_source',
-    lot_value_column: str = 'improvement_value_parcel',
+    lot_value_column: str = 'improvement_value_market_parcel',
     occupancy_column: str = 'occupancy_type',
     area_column: str = 'area_m2',
     roll_source_prefix: str = 'parcel',
@@ -63,7 +68,8 @@ def lot_value_sharing_counts(
     value_column, source_column : str
         The building's value and its provenance.
     lot_value_column : str
-        The lot's improvement value as the roll states it.
+        The lot's improvement value as the roll states it, read as a
+        presence test: market where the lot states it, else assessed.
     occupancy_column, area_column : str
         Occupancy class and outline area (m2).
     roll_source_prefix : str
@@ -122,8 +128,11 @@ def lot_value_sharing_counts(
     # Unshared: the valued large buildings cover under half of the
     # lot's large-building outline area. Half, not "any unvalued":
     # a complex whose clubhouse goes unvalued is shared well enough.
-    if lot_value_column in frame.columns:
-        lot_value = pd.to_numeric(frame[lot_value_column], errors='coerce')
+    names = [swap_value_basis(lot_value_column, b) for b in EVIDENCE_BASES]
+    if any(name in frame.columns for name in [lot_value_column, *names]):
+        read, _basis = read_value_parts_on_one_basis(frame, [lot_value_column])
+        # A presence test: market where the lot states it, else assessed.
+        lot_value = read[lot_value_column]
         lot_value_positive = lot_value.groupby(lot).transform('max').gt(0)
     else:
         lot_value_positive = lot_holds_roll

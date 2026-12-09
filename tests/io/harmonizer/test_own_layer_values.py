@@ -45,16 +45,16 @@ def _refs():
         STATE: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'improvement_value': [900.0, 800.0, 500.0],
-                'total_value': [1900.0, 1800.0, 1500.0],
+                'improvement_value_market': [900.0, 800.0, 500.0],
+                'total_value_market': [1900.0, 1800.0, 1500.0],
                 'tax_class_description': ['', '', 'Residential'],
             }
         ),
         COUNTY: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B'],
-                'improvement_value': [100.0, 200.0],
-                'total_value': [1100.0, None],
+                'improvement_value_market': [100.0, 200.0],
+                'total_value_market': [1100.0, None],
                 'tax_class_description': ['Residential', 'Commercial'],
             }
         ),
@@ -67,7 +67,7 @@ def _spine():
     return pd.DataFrame(
         {
             'parcel_id_local': ['A', 'B', 'S'],
-            'improvement_value': [100.0, None, 500.0],
+            'improvement_value_market': [100.0, None, 500.0],
             'tax_class_description': ['Residential', 'Commercial', 'Residential'],
             'geometry_source': [COUNTY, COUNTY, STATE],
         },
@@ -93,15 +93,23 @@ def _run(monkeypatch, matches, refs=None, entity_type='parcel', spine=None):
     )
     state.metadata['spine_source_recipe_ids'] = {STATE, COUNTY}
     state.metadata['spine_keep_columns'] = {
-        'improvement_value',
+        'improvement_value_market',
         'tax_class_description',
     }
     state = links.link_by_id(
         state,
         auto_discover=True,
         entity_type=entity_type,
-        columns=['improvement_value', 'total_value', 'tax_class_description'],
-        track_provenance=['improvement_value', 'total_value', 'tax_class_description'],
+        columns=[
+            'improvement_value_market',
+            'total_value_market',
+            'tax_class_description',
+        ],
+        track_provenance=[
+            'improvement_value_market',
+            'total_value_market',
+            'tax_class_description',
+        ],
     )
     return state.spine
 
@@ -112,32 +120,34 @@ def test_a_coarser_parcel_layer_only_fills_the_lots_another_layer_draws(
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY)])
     # The county's own values stand on its lots, the statewide layer
     # covers every lot and still does not replace them.
-    assert spine.loc['c1', 'improvement_value'] == 100.0
+    assert spine.loc['c1', 'improvement_value_market'] == 100.0
     # An empty cell is filled from the other layer.
-    assert spine.loc['c2', 'improvement_value'] == 800.0
-    assert spine.loc['c2', 'improvement_value_source'] == STATE
-    assert spine.loc['c2', 'total_value'] == 1800.0
+    assert spine.loc['c2', 'improvement_value_market'] == 800.0
+    assert spine.loc['c2', 'improvement_value_market_source'] == STATE
+    assert spine.loc['c2', 'total_value_market'] == 1800.0
     # The statewide layer's lot keeps its own value.
-    assert spine.loc['s1', 'improvement_value'] == 500.0
-    assert spine.loc['s1', 'total_value'] == 1500.0
+    assert spine.loc['s1', 'improvement_value_market'] == 500.0
+    assert spine.loc['s1', 'total_value_market'] == 1500.0
 
 
 def test_one_lot_takes_every_column_from_its_own_layer(monkeypatch):
     # Before the rule, c1 read the statewide improvement (900) beside
     # the county total (1100).
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY)])
-    assert spine.loc['c1', ['improvement_value', 'total_value']].tolist() == [
+    assert spine.loc[
+        'c1', ['improvement_value_market', 'total_value_market']
+    ].tolist() == [
         100.0,
         1100.0,
     ]
-    assert spine.loc['c1', 'total_value_source'] == COUNTY
+    assert spine.loc['c1', 'total_value_market_source'] == COUNTY
 
 
 def test_the_order_of_the_layers_does_not_decide(monkeypatch):
     spine = _run(monkeypatch, [_match(COUNTY), _match(STATE)])
-    assert spine.loc['c1', 'improvement_value'] == 100.0
-    assert spine.loc['c1', 'total_value'] == 1100.0
-    assert spine.loc['s1', 'total_value'] == 1500.0
+    assert spine.loc['c1', 'improvement_value_market'] == 100.0
+    assert spine.loc['c1', 'total_value_market'] == 1100.0
+    assert spine.loc['s1', 'total_value_market'] == 1500.0
 
 
 def test_an_empty_label_does_not_replace_the_own_layer_label(monkeypatch):
@@ -148,14 +158,14 @@ def test_an_empty_label_does_not_replace_the_own_layer_label(monkeypatch):
 
 def test_values_outdated_lets_the_other_layer_replace_the_values(monkeypatch):
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY, outdated=True)])
-    assert spine.loc['c1', 'improvement_value'] == 900.0
-    assert spine.loc['c1', 'improvement_value_source'] == STATE
-    assert spine.loc['c1', 'total_value'] == 1900.0
-    assert spine.loc['c1', 'total_value_source'] == STATE
+    assert spine.loc['c1', 'improvement_value_market'] == 900.0
+    assert spine.loc['c1', 'improvement_value_market_source'] == STATE
+    assert spine.loc['c1', 'total_value_market'] == 1900.0
+    assert spine.loc['c1', 'total_value_market_source'] == STATE
     # The statewide layer states no label (an empty string), so the
     # county's stays.
     assert spine.loc['c1', 'tax_class_description'] == 'Residential'
-    assert spine.loc['s1', 'total_value'] == 1500.0
+    assert spine.loc['s1', 'total_value_market'] == 1500.0
 
 
 def test_a_roll_still_overwrites_a_parcel_layer(monkeypatch):
@@ -163,12 +173,12 @@ def test_a_roll_still_overwrites_a_parcel_layer(monkeypatch):
         'countyroll': pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'improvement_value': [150.0, 250.0, 550.0],
+                'improvement_value_market': [150.0, 250.0, 550.0],
             }
         )
     }
     spine = _spine()
-    spine['total_value'] = [1100.0, None, 1500.0]
+    spine['total_value_market'] = [1100.0, None, 1500.0]
     out = _run(
         monkeypatch,
         [_match('countyroll')],
@@ -176,7 +186,7 @@ def test_a_roll_still_overwrites_a_parcel_layer(monkeypatch):
         entity_type='property',
         spine=spine,
     )
-    assert out['improvement_value'].tolist() == [150.0, 250.0, 550.0]
+    assert out['improvement_value_market'].tolist() == [150.0, 250.0, 550.0]
 
 
 def test_a_bundled_property_layer_keeps_the_coverage_rule(monkeypatch):
@@ -184,12 +194,12 @@ def test_a_bundled_property_layer_keeps_the_coverage_rule(monkeypatch):
         STATE: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'improvement_value': [150.0, 250.0, 550.0],
+                'improvement_value_market': [150.0, 250.0, 550.0],
             }
         )
     }
     out = _run(monkeypatch, [_match(STATE, layer='property')], refs=refs)
-    assert out['improvement_value'].tolist() == [150.0, 250.0, 550.0]
+    assert out['improvement_value_market'].tolist() == [150.0, 250.0, 550.0]
 
 
 @pytest.mark.filterwarnings('ignore:link_by_id. stateunits matched')
@@ -202,14 +212,16 @@ def test_a_filling_layer_decides_a_cell_a_property_copy_occupied(monkeypatch):
         STATE: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'total_value': [1900.0, 1800.0, None],
+                'total_value_market': [1900.0, 1800.0, None],
             }
         ),
-        'stateunits': pd.DataFrame({'parcel_id_local': ['S'], 'total_value': [1234.0]}),
+        'stateunits': pd.DataFrame(
+            {'parcel_id_local': ['S'], 'total_value_market': [1234.0]}
+        ),
         COUNTY: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'total_value': [1100.0, None, 1700.0],
+                'total_value_market': [1100.0, None, 1700.0],
             }
         ),
     }
@@ -233,15 +245,15 @@ def test_a_filling_layer_decides_a_cell_a_property_copy_occupied(monkeypatch):
     state = links.link_by_id(
         state,
         auto_discover=True,
-        columns=['total_value'],
-        track_provenance=['total_value'],
+        columns=['total_value_market'],
+        track_provenance=['total_value_market'],
     )
     # In memory the property's copy stands, as the cut reads it.
-    assert state.spine.loc['s1', 'total_value'] == 1234.0
-    state = withhold_property_values(state, columns=['total_value'])
-    assert state.spine.loc['s1', 'total_value'] == 1700.0
-    assert state.spine.loc['s1', 'total_value_source'] == COUNTY
-    assert state.spine.loc['c1', 'total_value'] == 1100.0
+    assert state.spine.loc['s1', 'total_value_market'] == 1234.0
+    state = withhold_property_values(state, columns=['total_value_market'])
+    assert state.spine.loc['s1', 'total_value_market'] == 1700.0
+    assert state.spine.loc['s1', 'total_value_market_source'] == COUNTY
+    assert state.spine.loc['c1', 'total_value_market'] == 1100.0
 
 
 def test_an_empty_string_made_missing_is_no_property_write():

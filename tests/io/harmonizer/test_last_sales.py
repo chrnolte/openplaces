@@ -383,7 +383,9 @@ def test_the_rule_reads_periods_never_names_or_values(monkeypatch):
     roll = _roll([(2019, 6.0), (2018, 3.0)])
     base = _run_step(monkeypatch, {'layer': ('parcel', roll)}, spine=deeds.copy())
     roll = roll.assign(
-        owner_name='Fabricated Owner', land_value=[1.0, 9e9], improvement_value=5.0
+        owner_name='Fabricated Owner',
+        land_value_market=[1.0, 9e9],
+        improvement_value_market=5.0,
     )
     deeds = deeds.assign(price_index=[0.5, 2.0], grantee='Fabricated Buyer')
     other = _run_step(monkeypatch, {'layer': ('parcel', roll)}, spine=deeds)

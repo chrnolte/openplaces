@@ -62,10 +62,10 @@ columns:
   # is not mapped, nor is DeferredVa (a deferred amount, not a use
   # value). ObxfValue (outbuildings and extra features) is the part of
   # the total that is neither land nor building.
-  land_value: MarketLand
-  improvement_value: BuildingVa
-  special_feature_value: ObxfValue
-  total_value: MarketValu
+  land_value_market: MarketLand
+  improvement_value_market: BuildingVa
+  special_feature_value_market: ObxfValue
+  total_value_market: MarketValu
 
 transformations:
   - type: string

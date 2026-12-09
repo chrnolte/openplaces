@@ -83,9 +83,9 @@ columns:
   legal_description: LEGAL_DESC
   last_sale_date: SALEDATE
   last_sale_price: SALE_AMT
-  land_value: LAND_VAL
-  improvement_value: BLDG_VAL
-  total_value: TOTAL_VAL
+  land_value_market: LAND_VAL
+  improvement_value_market: BLDG_VAL
+  total_value_market: TOTAL_VAL
 
 transformations:
   - type: string

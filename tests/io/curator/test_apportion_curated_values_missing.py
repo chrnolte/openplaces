@@ -49,8 +49,12 @@ def _write_curated_parcels(with_improvement_value: bool):
     parcels = pd.DataFrame(
         {
             'parcel_id': ['P1', 'P2'],
-            'land_value': [100.0, 200.0],
-            **({'improvement_value': [10.0, 20.0]} if with_improvement_value else {}),
+            'land_value_market': [100.0, 200.0],
+            **(
+                {'improvement_value_market': [10.0, 20.0]}
+                if with_improvement_value
+                else {}
+            ),
         }
     )
     ref_recipe = get_recipe_by_id(PARCEL_CURATE)
@@ -79,16 +83,16 @@ def test_missing_ref_column_skipped_not_raised(data_root):
         _state(),
         recipe_id=PARCEL_CURATE,
         columns={
-            'improvement_value': 'improvement_value_parcel',
-            'land_value': 'land_value_parcel',
+            'improvement_value_market': 'improvement_value_market_parcel',
+            'land_value_market': 'land_value_market_parcel',
         },
         link_recipe_id=PARCEL_CURATE,
     )
     # Present column apportions normally.
-    assert state.curated.loc['f1', 'land_value_parcel'] == 100.0
-    assert state.curated.loc['f2', 'land_value_parcel'] == 200.0
+    assert state.curated.loc['f1', 'land_value_market_parcel'] == 100.0
+    assert state.curated.loc['f2', 'land_value_market_parcel'] == 200.0
     # Missing column is left null rather than raising.
-    assert state.curated['improvement_value_parcel'].isna().all()
+    assert state.curated['improvement_value_market_parcel'].isna().all()
 
 
 def test_present_columns_still_apportion(data_root):
@@ -98,10 +102,10 @@ def test_present_columns_still_apportion(data_root):
         _state(),
         recipe_id=PARCEL_CURATE,
         columns={
-            'improvement_value': 'improvement_value_parcel',
-            'land_value': 'land_value_parcel',
+            'improvement_value_market': 'improvement_value_market_parcel',
+            'land_value_market': 'land_value_market_parcel',
         },
         link_recipe_id=PARCEL_CURATE,
     )
-    assert state.curated.loc['f1', 'improvement_value_parcel'] == 10.0
-    assert state.curated.loc['f2', 'improvement_value_parcel'] == 20.0
+    assert state.curated.loc['f1', 'improvement_value_market_parcel'] == 10.0
+    assert state.curated.loc['f2', 'improvement_value_market_parcel'] == 20.0

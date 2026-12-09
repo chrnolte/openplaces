@@ -131,7 +131,7 @@ columns:
   # apportionment read. Mapped to `market_value` before, which nothing
   # downstream consumes, leaving this county with no value evidence.
   # Deliberately not `appraised_val`, the homestead-capped figure.
-  total_value: market_value
+  total_value_market: market_value
   tax_year: prop_val_yr
 
 columns_to_categorical:

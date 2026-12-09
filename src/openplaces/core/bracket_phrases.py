@@ -1,7 +1,9 @@
 """The phrases a provenance label's bracket may hold.
 
 A filled cell's label reads `imputed <phrase> (<items>)`
-(:mod:`openplaces.core.provenance`). An item without a space is a
+(:mod:`openplaces.core.provenance`); an observed value's label may
+carry a bracket of phrases too (`wiscedu (basis inferred)`). An item
+without a space is a
 source (`fldor`, `openplaces-valuation:et_v2`); every other item is a
 phrase from :data:`BRACKET_PHRASES`, the one list of them, each with a
 one-line meaning (ruling M35, 2026-11-30). A fixed list keeps the
@@ -78,6 +80,16 @@ BRACKET_PHRASES: tuple[BracketPhrase, ...] = (
     BracketPhrase(
         'clipped to bound',
         "The estimate was held to the delivery's bound for its class.",
+    ),
+    BracketPhrase(
+        'basis inferred',
+        'The source does not state whether the value is market, assessed or '
+        'taxable; the likeliest basis was inferred (ruling M42).',
+    ),
+    BracketPhrase(
+        'assessed values',
+        'The evidence test read the assessed values, the record stating no '
+        'market values for it (core.value_basis.read_value_parts_on_one_basis).',
     ),
 )
 

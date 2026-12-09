@@ -94,9 +94,9 @@ columns:
   land_area_ac: gross_acre
   address: site_addre
   postal_code: site_csz
-  land_value: non_farm_l
-  improvement_value: non_farm_b
-  land_value_preferential: farm_land
+  land_value_assessed: non_farm_l
+  improvement_value_assessed: non_farm_b
+  land_value_use: farm_land
 
 transformations:
   # Blank strings stand for "no CAMA record" on 245 polygons.
@@ -133,16 +133,16 @@ transformations:
   # Totals before the land and building sums overwrite their inputs.
   - type: aggregate
     operation: sum
-    inputs: [land_value, improvement_value, land_value_preferential, farm_build]
-    output: total_value
+    inputs: [land_value_assessed, improvement_value_assessed, land_value_use, farm_build]
+    output: total_value_assessed
   - type: aggregate
     operation: sum
-    inputs: [land_value, land_value_preferential]
-    output: land_value
+    inputs: [land_value_assessed, land_value_use]
+    output: land_value_assessed
   - type: aggregate
     operation: sum
-    inputs: [improvement_value, farm_build]
-    output: improvement_value
+    inputs: [improvement_value_assessed, farm_build]
+    output: improvement_value_assessed
 
 columns_to_categorical:
   - tax_class_code

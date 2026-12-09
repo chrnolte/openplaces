@@ -83,18 +83,18 @@ process_by:
 
 columns:
   property_id_assessor: ACCOUNTNO
-  land_value: LAND_CYR
-  improvement_value: IMP_CYR
-  total_value: TOT_CYR
+  land_value_market: LAND_CYR  # basis inferred
+  improvement_value_market: IMP_CYR  # basis inferred
+  total_value_market: TOT_CYR  # basis inferred
 
 # An account drawn as several polygons repeats with the same values;
 # see the header.
 drop_duplicates: [property_id_assessor]
 
 aggregation_function:
-  land_value: max
-  improvement_value: max
-  total_value: max
+  land_value_market: max
+  improvement_value_market: max
+  total_value_market: max
 
 supplements: US-VA-AL_property-alexgis-2026
 # The roll's parcel_id_local is built from PID_RE, which this layer
@@ -104,3 +104,9 @@ supplements_key: property_id_assessor
 save_to:
   data_dir: cache
   filename: values
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

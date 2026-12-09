@@ -83,7 +83,7 @@ def test_a_personal_tooltip_column_is_refused():
         name='parcels',
         label='Land value',
         recipe='any',
-        value_column='land_value',
+        value_column='land_value_market',
         area_unit='ac',
         vmin=1,
         vmax=10,
@@ -144,12 +144,12 @@ def test_terrain_layer_renders_a_given_geodataframe():
     from openplaces.viz.terrain import show_value_terrain_layer
 
     gdf = gpd.GeoDataFrame(
-        {'land_value': [1000.0, 2000.0]},
+        {'land_value_market': [1000.0, 2000.0]},
         geometry=[box(0, 0, 100, 100), box(100, 0, 200, 100)],
         crs='EPSG:26986',
     )
     terrain = show_value_terrain_layer(
-        gdf, None, value_column='land_value', area_unit='m2', silent=True
+        gdf, None, value_column='land_value_market', area_unit='m2', silent=True
     )
     assert terrain.fill_color.shape == (2, 4)
     assert terrain.rendered_elevation[1] > terrain.rendered_elevation[0]
@@ -164,8 +164,8 @@ def test_build_writes_only_the_allowed_fields(tmp_path, monkeypatch):
             'address': ['1 Example St', '2 Sample Ave'],
             'tax_class_description': ['residential', 'commercial'],
             'land_use_class': ['Single-Family', 'Recreation'],
-            'land_value_imputed': [50_000.0, 80_000.0],
-            'land_value_imputed_source': ['assessor', 'imputed'],
+            'land_value_market_imputed': [50_000.0, 80_000.0],
+            'land_value_market_imputed_source': ['assessor', 'imputed'],
             'owner_name': ['fabricated', 'fabricated'],
         },
         geometry=[
@@ -258,7 +258,7 @@ def test_build_writes_only_the_allowed_fields(tmp_path, monkeypatch):
         f'{tip.column}__imputed' for tip in layers[0].tooltip if tip.imputed_from
     }
     assert 'owner_name' not in json.dumps(values)
-    assert values['land_value_imputed__imputed'] == [1]
+    assert values['land_value_market_imputed__imputed'] == [1]
 
     geometry_path = out / manifest['layers'][1]['files']['US-XX-AAA']['geometry']
     header, arrays = decode_scene_file(gzip.decompress(geometry_path.read_bytes()))
@@ -365,12 +365,12 @@ def test_tour_starts_at_the_densest_center_and_skips_lone_parcels():
     rows.append(('US-XX-AAA', 1e10))
     geometry.append(box(240_000, 900_000, 240_300, 900_300))
     gdf = gpd.GeoDataFrame(
-        pd.DataFrame(rows, columns=['admin3_id', 'total_value']),
+        pd.DataFrame(rows, columns=['admin3_id', 'total_value_market']),
         geometry=geometry,
         crs='EPSG:26986',
     )
     foci = web_scene.tour_foci(
-        gdf, 'total_value', {'US-XX-AAA': 'Aaa', 'US-XX-BBB': 'Bbb'}
+        gdf, 'total_value_market', {'US-XX-AAA': 'Aaa', 'US-XX-BBB': 'Bbb'}
     )
     assert [f['name'] for f in foci] == ['Aaa', 'Bbb']
 
@@ -532,13 +532,13 @@ def test_lot_total_value_falls_back_to_land_and_improvement():
     # land alone; nothing.
     lots = pd.DataFrame(
         {
-            'total_value': [500.0, np.nan, np.nan, np.nan],
-            'land_value': [100.0, 200.0, 300.0, np.nan],
-            'improvement_value': [400.0, 50.0, np.nan, np.nan],
-            'land_value_imputed': [100.0, 200.0, 300.0, 7.0],
+            'total_value_market': [500.0, np.nan, np.nan, np.nan],
+            'land_value_market': [100.0, 200.0, 300.0, np.nan],
+            'improvement_value_market': [400.0, 50.0, np.nan, np.nan],
+            'land_value_market_imputed': [100.0, 200.0, 300.0, 7.0],
         }
     )
-    total = web_scene.lot_total_value(lots, 'land_value_imputed')
+    total = web_scene.lot_total_value(lots, 'land_value_market_imputed')
     assert list(total) == [500.0, 250.0, 300.0, 7.0]
 
 
@@ -650,10 +650,10 @@ def test_contrast_focus_lies_between_the_dearest_and_cheapest_nearby_homes():
             lots.append(box(x, y, x + 10, y + 10))
             values.append(value)
     gdf = gpd.GeoDataFrame(
-        {'land_value_per_dwelling': values}, geometry=lots, crs='EPSG:26986'
+        {'land_value_market_per_dwelling': values}, geometry=lots, crs='EPSG:26986'
     )
     focus = web_scene.contrast_focus(
-        gdf, 'land_value_per_dwelling', cell_m=500, radius_m=1200, min_homes=40
+        gdf, 'land_value_market_per_dwelling', cell_m=500, radius_m=1200, min_homes=40
     )
     assert focus['ratio'] == pytest.approx(8.0)
     x, y = (
@@ -675,7 +675,7 @@ def test_contrast_focus_lies_between_the_dearest_and_cheapest_nearby_homes():
     )
     focus = web_scene.contrast_focus(
         gdf,
-        'land_value_per_dwelling',
+        'land_value_market_per_dwelling',
         cell_m=500,
         radius_m=1200,
         min_homes=40,
@@ -688,7 +688,7 @@ def test_contrast_focus_lies_between_the_dearest_and_cheapest_nearby_homes():
     agree = gdf.assign(land=np.where(np.array(values) > 1e6, 90_000.0, 30_000.0))
     focus = web_scene.contrast_focus(
         agree,
-        'land_value_per_dwelling',
+        'land_value_market_per_dwelling',
         cell_m=500,
         radius_m=1200,
         min_homes=40,
@@ -702,7 +702,7 @@ def test_contrast_focus_lies_between_the_dearest_and_cheapest_nearby_homes():
     reverse = agree.assign(land=120_000 - agree['land'])
     focus = web_scene.contrast_focus(
         reverse,
-        'land_value_per_dwelling',
+        'land_value_market_per_dwelling',
         cell_m=500,
         radius_m=1200,
         min_homes=40,
@@ -711,16 +711,19 @@ def test_contrast_focus_lies_between_the_dearest_and_cheapest_nearby_homes():
     assert not focus['claim']
     # Too small a gap to say aloud.
     close = gdf.assign(
-        land_value_per_dwelling=np.where(np.array(values) > 1e6, 500_000, 200_000)
+        land_value_market_per_dwelling=np.where(
+            np.array(values) > 1e6, 500_000, 200_000
+        )
     )
     focus = web_scene.contrast_focus(
-        close, 'land_value_per_dwelling', cell_m=500, radius_m=1200, min_homes=40
+        close, 'land_value_market_per_dwelling', cell_m=500, radius_m=1200, min_homes=40
     )
     assert focus['ratio'] < web_scene.CONTRAST_CLAIM_RATIO and not focus['claim']
     # Homes only: no per-dwelling values, no stop.
     assert (
         web_scene.contrast_focus(
-            gdf.assign(land_value_per_dwelling=np.nan), 'land_value_per_dwelling'
+            gdf.assign(land_value_market_per_dwelling=np.nan),
+            'land_value_market_per_dwelling',
         )
         is None
     )
@@ -1134,7 +1137,7 @@ def test_residential_lots_follow_the_roll_where_it_names_no_home():
         columns=[
             'land_use_class',
             'tax_class_description',
-            'improvement_value',
+            'improvement_value_market',
             'area_ha',
             'n_dwellings',
         ],
@@ -1189,7 +1192,7 @@ def test_residential_lots_drop_public_open_space_and_bare_residential_land():
             'land_use_class',
             'tax_class_description',
             'tax_subclass_description',
-            'improvement_value',
+            'improvement_value_market',
             'protected_open_space_share',
             'protected_open_space_owner_type',
             web_scene.ROLL_DWELLINGS,
@@ -1233,7 +1236,7 @@ def test_buildings_on_lots_whose_record_holds_no_home_are_not_homes():
         {
             'land_use_class': ['Single-Family'] * 3,
             'tax_class_description': [None, 'residential', 'Use Value | Agricultural'],
-            'improvement_value': [200.0, 3e5, 1.5e5],
+            'improvement_value_market': [200.0, 3e5, 1.5e5],
             'n_dwellings': [np.nan] * 3,
         },
         geometry=[box(0, 0, 100, 100), box(200, 0, 300, 100), box(400, 0, 500, 100)],
@@ -1474,12 +1477,12 @@ def test_tiny_lots_carrying_an_accounts_value_are_land_ghosts(monkeypatch):
         box(0, 5_000, 1_000, 6_000),
     ]
     values += [5e6, 200.0, 5e6 / 20 * 1e6]
-    lots = gpd.GeoDataFrame({'land_value': values}, geometry=geoms, crs=5070)
+    lots = gpd.GeoDataFrame({'land_value_market': values}, geometry=geoms, crs=5070)
     layer = web_scene.SceneLayer(
         name='parcels',
         label='Land',
         recipe='land',
-        value_column='land_value',
+        value_column='land_value_market',
         area_unit='ac',
         vmin=1.0,
         vmax=10.0,
@@ -1635,7 +1638,7 @@ def test_lots_from_a_model_file_refuse_personal_columns(tmp_path):
         {
             'parcel_id': ['p1', 'p2'],
             'admin3_id': ['US-XX-A', 'US-XX-A'],
-            'land_value': [1000.0, 2000.0],
+            'land_value_market': [1000.0, 2000.0],
         },
         geometry=[box(0, 0, 0.001, 0.001), box(0.002, 0, 0.003, 0.001)],
         crs='EPSG:4326',
@@ -1683,7 +1686,7 @@ def test_model_views_scale_to_the_assessment_and_carry_the_aoa():
         {
             'log_v': np.log([10_000.0, 20_000.0, 40_000.0, np.nan]),
             'aoa_v': [0.5, 1.0, 3.0, np.nan],
-            'land_value': [20_000.0, 40_000.0, 80_000.0, 5_000.0],
+            'land_value_market': [20_000.0, 40_000.0, 80_000.0, 5_000.0],
             'v': [90_000.0, 90_000.0, 90_000.0, 90_000.0],
         },
         geometry=[box(1000 * k, 0, 1000 * k + 100, 100) for k in range(4)],
@@ -1727,7 +1730,9 @@ def test_model_views_scale_to_the_assessment_and_carry_the_aoa():
     empty = lots.assign(log_v=np.nan)
     assert web_scene.model_view_arrays(empty, layer) == ({}, {})
     # No recorded value to scale on: no view either.
-    assert web_scene.model_view_arrays(lots.drop(columns='land_value'), layer) == (
+    assert web_scene.model_view_arrays(
+        lots.drop(columns='land_value_market'), layer
+    ) == (
         {},
         {},
     )
@@ -2026,15 +2031,15 @@ def test_withheld_cells_are_filled_only_in_the_units_named(monkeypatch):
     part = pd.DataFrame(
         {
             'admin3_id': ['US-XX-AAA', 'US-XX-AAA', 'US-XX-BBB'],
-            'land_value': [np.nan, 5.0, np.nan],
-            'land_value_source': ['withheld', 'parcel.roll', 'withheld'],
+            'land_value_market': [np.nan, 5.0, np.nan],
+            'land_value_market_source': ['withheld', 'parcel.roll', 'withheld'],
         },
         index=pd.Index(['a', 'b', 'c'], name='parcel_id'),
     )
     curated = pd.DataFrame(
         {
-            'land_value': [100.0, 7.0],
-            'land_value_source': ['parcel.restricted', 'parcel.restricted'],
+            'land_value_market': [100.0, 7.0],
+            'land_value_market_source': ['parcel.restricted', 'parcel.restricted'],
         },
         index=pd.Index(['a', 'b'], name='parcel_id'),
     )
@@ -2049,15 +2054,15 @@ def test_withheld_cells_are_filled_only_in_the_units_named(monkeypatch):
     monkeypatch.setattr(readers, 'get_entities', fake_get_entities)
     out, filled = web_scene.fill_withheld_values(part, 'recipe', ['US-XX-AAA'])
     assert filled == 1 and asked == [['US-XX-AAA']]
-    assert out['land_value'].tolist()[:2] == [100.0, 5.0]
-    assert np.isnan(out['land_value'].iloc[2])
-    assert out['land_value_source'].tolist() == [
+    assert out['land_value_market'].tolist()[:2] == [100.0, 5.0]
+    assert np.isnan(out['land_value_market'].iloc[2])
+    assert out['land_value_market_source'].tolist() == [
         'parcel.restricted',
         'parcel.roll',
         'withheld',
     ]
     # The bundle's frame is not changed, and no unit means no read.
-    assert np.isnan(part['land_value'].iloc[0])
+    assert np.isnan(part['land_value_market'].iloc[0])
     assert web_scene.fill_withheld_values(part, 'recipe', []) == (part, 0)
 
 
@@ -2092,8 +2097,12 @@ def test_identical_outlines_merge_into_one_feature():
     lot = box(0, 0, 10, 10)
     gdf = gpd.GeoDataFrame(
         {
-            'land_value_imputed': [100.0, 50.0, 7.0],
-            'land_value_imputed_source': ['assessor', 'assessor+imputed', 'assessor'],
+            'land_value_market_imputed': [100.0, 50.0, 7.0],
+            'land_value_market_imputed_source': [
+                'assessor',
+                'assessor+imputed',
+                'assessor',
+            ],
         },
         geometry=[
             lot,
@@ -2105,9 +2114,9 @@ def test_identical_outlines_merge_into_one_feature():
     out = web_scene.merge_identical_outlines(gdf, layer)
     assert len(out) == 2
     merged = out.iloc[0]
-    assert merged['land_value_imputed'] == 150.0
+    assert merged['land_value_market_imputed'] == 150.0
     assert merged[web_scene.RECORDS_COLUMN] == 2
-    assert 'imputed' in merged['land_value_imputed_source']
+    assert 'imputed' in merged['land_value_market_imputed_source']
     assert pd.isna(out.iloc[1][web_scene.RECORDS_COLUMN])
 
 

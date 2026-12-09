@@ -25,8 +25,8 @@ def _recipe():
     return {
         'admin_id': 'US-XX',
         'entity': Entity('property', 'fabricated', 'panel'),
-        'columns': {'parcel_id_admin2': 'nparno', 'total_value': 'parval'},
-        'drop_duplicates': ['parcel_id_admin2', 'total_value'],
+        'columns': {'parcel_id_admin2': 'nparno', 'total_value_market': 'parval'},
+        'drop_duplicates': ['parcel_id_admin2', 'total_value_market'],
     }
 
 

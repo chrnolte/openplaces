@@ -404,9 +404,9 @@ columns:
   water_source: PFUW
   sewer_type: PFUS
   frontage_ft: WIDTH
-  land_value: NFMLNDVL
-  improvement_value: NFMIMPVL
-  total_value: NFMTTLVL
+  land_value_market: NFMLNDVL
+  improvement_value_market: NFMIMPVL
+  total_value_market: NFMTTLVL
   last_sale_price: CONSIDR1
   last_sale_date: TRADATE
   # The plat key (see the header note on common areas).

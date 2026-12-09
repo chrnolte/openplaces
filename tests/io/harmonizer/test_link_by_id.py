@@ -25,16 +25,16 @@ def _state(spine, entity_type=None):
 
 def test_attributes_mode_joins_columns(monkeypatch):
     spine = pd.DataFrame({'parcel_id_local': ['A', 'B', 'C']})
-    ref = pd.DataFrame({'parcel_id_local': ['A', 'B'], 'land_value': [100, 200]})
+    ref = pd.DataFrame({'parcel_id_local': ['A', 'B'], 'land_value_market': [100, 200]})
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     state = links.link_by_id(
-        _state(spine), 'ref', mode='attributes', columns=['land_value']
+        _state(spine), 'ref', mode='attributes', columns=['land_value_market']
     )
 
-    assert state.spine['land_value'].iloc[0] == 100
-    assert state.spine['land_value'].iloc[1] == 200
-    assert pd.isna(state.spine['land_value'].iloc[2])
+    assert state.spine['land_value_market'].iloc[0] == 100
+    assert state.spine['land_value_market'].iloc[1] == 200
+    assert pd.isna(state.spine['land_value_market'].iloc[2])
 
 
 def test_count_mode_flags_transacted_parcels(monkeypatch):
@@ -61,7 +61,7 @@ def test_aggregate_mode_reduces_many_to_one(monkeypatch):
     ref = pd.DataFrame(
         {
             'parcel_id_admin2': ['A', 'A', 'B'],
-            'land_value': [100.0, 100.0, 50.0],
+            'land_value_market': [100.0, 100.0, 50.0],
             'n_dwellings': [1.0, 1.0, 1.0],
             'usecode': ['102', '102', '101'],
         }
@@ -74,15 +74,15 @@ def test_aggregate_mode_reduces_many_to_one(monkeypatch):
         mode='aggregate',
         spine_key='parcel_id_admin2',
         ref_key='parcel_id_admin2',
-        columns=['land_value', 'n_dwellings', 'usecode'],
+        columns=['land_value_market', 'n_dwellings', 'usecode'],
     )
     out = state.spine
 
-    # Registry aggregations: land_value and n_dwellings sum across the records.
-    assert out['land_value'].iloc[0] == 200.0
-    assert out['land_value'].iloc[1] == 50.0
+    # Registry aggregations: land_value_market and n_dwellings sum across the records.
+    assert out['land_value_market'].iloc[0] == 200.0
+    assert out['land_value_market'].iloc[1] == 50.0
     assert out['n_dwellings'].iloc[0] == 2.0  # two condo units summed
-    assert pd.isna(out['land_value'].iloc[2])  # C unmatched
+    assert pd.isna(out['land_value_market'].iloc[2])  # C unmatched
     # usecode has no registry rule -> first value per parcel.
     assert out['usecode'].iloc[0] == '102'
     # Per-key record count (default name when count_as left at its count default).
@@ -92,7 +92,7 @@ def test_aggregate_mode_reduces_many_to_one(monkeypatch):
 def test_aggregate_mode_custom_count_name(monkeypatch):
     spine = pd.DataFrame({'parcel_id_admin2': ['A', 'B']})
     ref = pd.DataFrame(
-        {'parcel_id_admin2': ['A', 'A', 'B'], 'land_value': [10.0, 20.0, 5.0]}
+        {'parcel_id_admin2': ['A', 'A', 'B'], 'land_value_market': [10.0, 20.0, 5.0]}
     )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
@@ -102,11 +102,11 @@ def test_aggregate_mode_custom_count_name(monkeypatch):
         mode='aggregate',
         spine_key='parcel_id_admin2',
         ref_key='parcel_id_admin2',
-        columns=['land_value'],
+        columns=['land_value_market'],
         count_as='n_properties_per_parcel',
     )
     assert state.spine['n_properties_per_parcel'].tolist() == [2, 1]
-    assert state.spine['land_value'].iloc[0] == 30.0
+    assert state.spine['land_value_market'].iloc[0] == 30.0
 
 
 def test_unknown_mode_raises(monkeypatch):
@@ -130,9 +130,9 @@ def test_missing_reference_data_skips(monkeypatch):
         mode='aggregate',
         spine_key='parcel_id_admin2',
         ref_key='parcel_id_admin2',
-        columns=['land_value'],
+        columns=['land_value_market'],
     )
-    assert 'land_value' not in state.spine.columns
+    assert 'land_value_market' not in state.spine.columns
 
 
 def test_duplicate_spine_key_warns_but_does_not_change_result(monkeypatch):
@@ -141,15 +141,17 @@ def test_duplicate_spine_key_warns_but_does_not_change_result(monkeypatch):
     # (broadcasting the same matched value to both), but the risk must be
     # surfaced, not silent.
     spine = pd.DataFrame({'parcel_id_local': ['DUP', 'DUP', 'C']})
-    ref = pd.DataFrame({'parcel_id_local': ['DUP', 'C'], 'land_value': [100, 300]})
+    ref = pd.DataFrame(
+        {'parcel_id_local': ['DUP', 'C'], 'land_value_market': [100, 300]}
+    )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     with pytest.warns(UserWarning, match="'parcel_id_local' is not unique"):
         state = links.link_by_id(
-            _state(spine), 'ref', mode='attributes', columns=['land_value']
+            _state(spine), 'ref', mode='attributes', columns=['land_value_market']
         )
 
-    assert state.spine['land_value'].tolist() == [100, 100, 300]
+    assert state.spine['land_value_market'].tolist() == [100, 100, 300]
 
 
 def test_duplicate_foreign_spine_key_does_not_warn(recwarn, monkeypatch):
@@ -157,14 +159,16 @@ def test_duplicate_foreign_spine_key_does_not_warn(recwarn, monkeypatch):
     # from parcel -- many transactions can share one parcel (sold more
     # than once), so this must not warn.
     spine = pd.DataFrame({'parcel_id_local': ['DUP', 'DUP', 'C']})
-    ref = pd.DataFrame({'parcel_id_local': ['DUP', 'C'], 'land_value': [100, 300]})
+    ref = pd.DataFrame(
+        {'parcel_id_local': ['DUP', 'C'], 'land_value_market': [100, 300]}
+    )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     links.link_by_id(
         _state(spine, entity_type='transaction'),
         'ref',
         mode='attributes',
-        columns=['land_value'],
+        columns=['land_value_market'],
     )
 
     assert not any('is not unique' in str(w.message) for w in recwarn.list)
@@ -175,7 +179,9 @@ def test_duplicate_own_spine_key_still_warns(monkeypatch):
     # duplicate here means two parcel-spine rows collide on one key, a
     # real anomaly, so this must still warn.
     spine = pd.DataFrame({'parcel_id_local': ['DUP', 'DUP', 'C']})
-    ref = pd.DataFrame({'parcel_id_local': ['DUP', 'C'], 'land_value': [100, 300]})
+    ref = pd.DataFrame(
+        {'parcel_id_local': ['DUP', 'C'], 'land_value_market': [100, 300]}
+    )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     with pytest.warns(UserWarning, match="'parcel_id_local' is not unique"):
@@ -183,7 +189,7 @@ def test_duplicate_own_spine_key_still_warns(monkeypatch):
             _state(spine, entity_type='parcel'),
             'ref',
             mode='attributes',
-            columns=['land_value'],
+            columns=['land_value_market'],
         )
 
 
@@ -191,24 +197,26 @@ def test_duplicate_attributes_ref_key_warns(monkeypatch):
     # 'attributes' mode keeps an arbitrary first match per key -- no
     # aggregation -- so a duplicated ref_key must be flagged.
     spine = pd.DataFrame({'parcel_id_local': ['A']})
-    ref = pd.DataFrame({'parcel_id_local': ['A', 'A'], 'land_value': [100, 200]})
+    ref = pd.DataFrame({'parcel_id_local': ['A', 'A'], 'land_value_market': [100, 200]})
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
     with pytest.warns(UserWarning, match='reference key'):
         state = links.link_by_id(
-            _state(spine), 'ref', mode='attributes', columns=['land_value']
+            _state(spine), 'ref', mode='attributes', columns=['land_value_market']
         )
 
     # Behavior unchanged: still keeps the first match (100), just now warned.
-    assert state.spine['land_value'].iloc[0] == 100
+    assert state.spine['land_value_market'].iloc[0] == 100
 
 
 def test_unique_key_emits_no_duplicate_warning(recwarn, monkeypatch):
     spine = pd.DataFrame({'parcel_id_local': ['A', 'B']})
-    ref = pd.DataFrame({'parcel_id_local': ['A', 'B'], 'land_value': [100, 200]})
+    ref = pd.DataFrame({'parcel_id_local': ['A', 'B'], 'land_value_market': [100, 200]})
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
 
-    links.link_by_id(_state(spine), 'ref', mode='attributes', columns=['land_value'])
+    links.link_by_id(
+        _state(spine), 'ref', mode='attributes', columns=['land_value_market']
+    )
 
     assert not any('is not unique' in str(w.message) for w in recwarn.list)
 
@@ -314,7 +322,9 @@ def test_aggregate_mode_duplicate_spine_key_warns_and_keeps_an_unsummed_value(
     # test pinned the withholding on both, which lost every parcel
     # value on Lake County FL's 597,666 sales (2026-09-12).
     spine = pd.DataFrame({'parcel_id_admin2': ['A', 'A', 'B']})
-    ref = pd.DataFrame({'parcel_id_admin2': ['A', 'B'], 'land_value': [100.0, 50.0]})
+    ref = pd.DataFrame(
+        {'parcel_id_admin2': ['A', 'B'], 'land_value_market': [100.0, 50.0]}
+    )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: ref)
     with pytest.warns(UserWarning, match="'parcel_id_admin2' is not unique"):
         state = links.link_by_id(
@@ -323,9 +333,9 @@ def test_aggregate_mode_duplicate_spine_key_warns_and_keeps_an_unsummed_value(
             mode='aggregate',
             spine_key='parcel_id_admin2',
             ref_key='parcel_id_admin2',
-            columns=['land_value'],
+            columns=['land_value_market'],
         )
-    assert state.spine['land_value'].tolist() == [100.0, 100.0, 50.0]
+    assert state.spine['land_value_market'].tolist() == [100.0, 100.0, 50.0]
 
 
 def test_count_mode_accumulates_across_sources(monkeypatch):
@@ -352,15 +362,19 @@ def test_count_mode_accumulates_across_sources(monkeypatch):
 def test_aggregate_mode_accumulates_record_counts(monkeypatch):
     spine = pd.DataFrame({'parcel_id_local': ['A', 'B', 'C']})
     first = pd.DataFrame(
-        {'parcel_id_local': ['A', 'A', 'B'], 'land_value': [1.0, 2.0, 3.0]}
+        {'parcel_id_local': ['A', 'A', 'B'], 'land_value_market': [1.0, 2.0, 3.0]}
     )
-    second = pd.DataFrame({'parcel_id_local': ['C'], 'land_value': [4.0]})
+    second = pd.DataFrame({'parcel_id_local': ['C'], 'land_value_market': [4.0]})
     state = _state(spine)
 
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: first)
-    state = links.link_by_id(state, 'roll_a', mode='aggregate', columns=['land_value'])
+    state = links.link_by_id(
+        state, 'roll_a', mode='aggregate', columns=['land_value_market']
+    )
     patch_links(monkeypatch, 'get_entities', lambda *a, **k: second)
-    state = links.link_by_id(state, 'roll_b', mode='aggregate', columns=['land_value'])
+    state = links.link_by_id(
+        state, 'roll_b', mode='aggregate', columns=['land_value_market']
+    )
 
     assert state.spine['n_records_per_key'].tolist() == [2, 1, 1]
 

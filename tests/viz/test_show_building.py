@@ -64,7 +64,7 @@ def _close_figures():
 def test_parcel_label_box_tolerates_missing_values(parcels):
     """A NaN float is truthy, so a null read as present and .title() raised.
 
-    year_built, value, improvement_value, land_value and
+    year_built, value, improvement_value_market, land_value_market and
     legal_description are absent from many parcel layers, four of them
     with no presence guard at all, so the box raised after the map had
     already been drawn.

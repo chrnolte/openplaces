@@ -26,11 +26,15 @@ def _recipe(**extra):
         'entity': Entity('property', 'fabricated', 'panel'),
         'columns': {
             'parcel_id_admin2': 'nparno',
-            'total_value': 'parval',
-            'improvement_value': 'improvval',
+            'total_value_market': 'parval',
+            'improvement_value_market': 'improvval',
         },
         'partition_id_column': 'source_release',
-        'drop_duplicates': ['parcel_id_admin2', 'total_value', 'improvement_value'],
+        'drop_duplicates': [
+            'parcel_id_admin2',
+            'total_value_market',
+            'improvement_value_market',
+        ],
         **extra,
     }
 
@@ -60,7 +64,7 @@ def test_an_upper_case_release_ingests_to_the_same_columns():
     recipe = _recipe(case_insensitive_headers=True)
     lower = _run(recipe, _rows('lower'), '11-23-2026')
     upper = _run(recipe, _rows('upper'), '03-04-2022')
-    mapped = ['parcel_id_admin2', 'total_value', 'improvement_value']
+    mapped = ['parcel_id_admin2', 'total_value_market', 'improvement_value_market']
     assert list(lower.columns) == list(upper.columns)
     pd.testing.assert_frame_equal(
         lower[mapped].reset_index(drop=True), upper[mapped].reset_index(drop=True)

@@ -33,9 +33,11 @@ from openplaces.core.tax_class import (
     TAX_SUBCLASS_PARTS,
     coalesce_tax_class,
 )
+from openplaces.core.value_basis import read_value_parts_on_one_basis
 from openplaces.geo.link import get_entity_link_path, get_link_owner_recipe_id
 from openplaces.io import to_parquet
 from openplaces.io.harmonizer import HarmonizeState, _register
+from openplaces.io.harmonizer.source_outputs import refuse_stale_value_columns
 from openplaces.io.harmonizer.written import note_written
 from openplaces.io.readers import get_entities
 from openplaces.recipe import (
@@ -625,6 +627,7 @@ def link_entities_by_id(
     other = get_recipe_by_id(recipe_id)
     path = get_entity_link_path(recipe_id, own_owner_id, state.admin_id)
 
+    refuse_stale_value_columns(recipe_id, state.admin_id, 'link_entities_by_id')
     try:
         ref = get_entities(recipe_id, state.admin_id)
     except (FileNotFoundError, OSError, KeyError, ValueError):
@@ -730,9 +733,11 @@ COMMON_AREA_ID = 'common_area_parcel_id'
 
 
 def _positive(frame: pd.DataFrame, column: str) -> pd.Series:
-    if column not in frame.columns:
-        return pd.Series(False, index=frame.index)
-    return pd.to_numeric(frame[column], errors='coerce').gt(0).fillna(False)
+    """Whether a row states a positive *column*, a presence test: the
+    market value where the row states one, else the assessed value
+    (`read_value_parts_on_one_basis`)."""
+    read, _basis = read_value_parts_on_one_basis(frame, [column])
+    return read[column].gt(0).fillna(False)
 
 
 def plat_common_area_links(
@@ -742,8 +747,11 @@ def plat_common_area_links(
     subdivision_column: str = 'subdivision_code',
     plat_column: str = 'plat_id_local',
     flag_column: str = 'is_common_area',
-    lot_value_column: str = 'land_value',
-    common_value_columns: tuple[str, ...] = ('land_value', 'improvement_value'),
+    lot_value_column: str = 'land_value_market',
+    common_value_columns: tuple[str, ...] = (
+        'land_value_market',
+        'improvement_value_market',
+    ),
     source_column: str | None = 'geometry_source',
 ) -> pd.DataFrame:
     """Pair each lot of a townhouse or condominium plat with its common areas.
@@ -770,6 +778,9 @@ def plat_common_area_links(
       `lot_use_values` in `lot_use_column` (Maryland's `TH` town house
       and `U` condominium unit), so single-family subdivisions with
       open space are left unlinked (maintainer, 2026-10-24).
+
+    Each value is read as a presence test: the market value where the
+    row states one, else the assessed value.
 
     Parameters
     ----------
@@ -859,18 +870,21 @@ CONTIGUITY_METHOD = 'common area contiguity'
 
 
 def _parcel_value(parcels: pd.DataFrame) -> pd.Series:
-    """Total value where recorded, else land plus improvement."""
-    total = (
-        pd.to_numeric(parcels['total_value'], errors='coerce')
-        if 'total_value' in parcels.columns
-        else pd.Series(float('nan'), index=parcels.index)
+    """Total value where recorded, else land plus improvement.
+
+    Read for a threshold test on one basis per parcel
+    (`read_value_parts_on_one_basis`): the market values where the
+    parcel states any, else the assessed ones; a parcel stating neither
+    gets no value (missing).
+    """
+    total_column = 'total_value_market'
+    parts = ['land_value_market', 'improvement_value_market']
+    read, _basis = read_value_parts_on_one_basis(
+        parcels, [total_column, *parts], stated='any'
     )
-    parts = [c for c in ('land_value', 'improvement_value') if c in parcels.columns]
-    if not parts:
-        return total
-    summed = sum(pd.to_numeric(parcels[c], errors='coerce').fillna(0) for c in parts)
-    stated = parcels[parts].notna().any(axis=1)
-    return total.where(total.notna(), summed.where(stated))
+    total = read[total_column]
+    summed = read[parts].fillna(0).sum(axis=1)
+    return total.where(total.notna(), summed.where(read[parts].notna().any(axis=1)))
 
 
 def contiguity_common_area_links(

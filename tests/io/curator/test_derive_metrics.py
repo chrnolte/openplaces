@@ -23,30 +23,35 @@ def _state(n_rows=1, **columns):
 
 
 def test_derive_metrics_builds_total_value_per_area():
-    state = _state(total_value=[500.0])
+    state = _state(total_value_market=[500.0])
     state = derive_metrics(state)
     assert state.curated['area_m2'].iloc[0] == 100.0
-    assert state.curated['total_value_per_area'].iloc[0] == 5.0
+    assert state.curated['total_value_market_per_area'].iloc[0] == 5.0
 
 
 def test_derive_metrics_does_not_touch_total_value_source():
-    # 'total_value_source' is a provenance sidecar pick_first_value writes;
-    # it must not be mistaken for the 'total_value' column via a prefix
+    # 'total_value_market_source' is a provenance sidecar pick_first_value writes;
+    # it must not be mistaken for the 'total_value_market' column via a prefix
     # match.
-    state = _state(total_value=[500.0], total_value_source=['improvement_value_parcel'])
+    state = _state(
+        total_value_market=[500.0],
+        total_value_market_source=['improvement_value_market_parcel'],
+    )
     state = derive_metrics(state)
-    assert 'total_value_source_per_area' not in state.curated.columns
+    assert 'total_value_market_source_per_area' not in state.curated.columns
 
 
 def test_derive_metrics_does_not_touch_improvement_value_source():
-    # improvement_value_source (a pick_first_value provenance sidecar for a
-    # bare 'improvement_value' column) starts with 'improvement_value' and
+    # improvement_value_market_source (a pick_first_value provenance sidecar for a
+    # bare 'improvement_value_market' column) starts with 'improvement_value_market' and
     # would otherwise be swept up by the prefix match and divided as if it
     # were numeric, raising a TypeError (str / float).
-    state = _state(improvement_value=[500.0], improvement_value_source=['imputed'])
+    state = _state(
+        improvement_value_market=[500.0], improvement_value_market_source=['imputed']
+    )
     state = derive_metrics(state)
-    assert state.curated['improvement_value_per_area'].iloc[0] == 5.0
-    assert 'improvement_value_source_per_area' not in state.curated.columns
+    assert state.curated['improvement_value_market_per_area'].iloc[0] == 5.0
+    assert 'improvement_value_market_source_per_area' not in state.curated.columns
 
 
 def test_derive_metrics_does_not_touch_structure_value_source():
@@ -60,10 +65,10 @@ def test_derive_metrics_does_not_touch_structure_value_source():
 
 def test_derive_metrics_still_builds_evidence_per_area_columns():
     state = _state(
-        improvement_value_parcel=[200.0], structure_value_building_nsi=[300.0]
+        improvement_value_market_parcel=[200.0], structure_value_building_nsi=[300.0]
     )
     state = derive_metrics(state)
-    assert state.curated['improvement_value_parcel_per_area'].iloc[0] == 2.0
+    assert state.curated['improvement_value_market_parcel_per_area'].iloc[0] == 2.0
     assert state.curated['structure_value_building_nsi_per_area'].iloc[0] == 3.0
 
 
@@ -75,19 +80,19 @@ def test_m2_missing_on_synthetic_reference_derived_rows():
     state = _state(
         n_rows=2,
         geometry_source=['obm', 'parcel.spine'],
-        improvement_value_parcel=[200.0, 200.0],
+        improvement_value_market_parcel=[200.0, 200.0],
     )
     state = derive_metrics(state)
     assert state.curated['area_m2'].iloc[0] == 100.0
     assert pd.isna(state.curated['area_m2'].iloc[1])
-    assert state.curated['improvement_value_parcel_per_area'].iloc[0] == 2.0
-    assert pd.isna(state.curated['improvement_value_parcel_per_area'].iloc[1])
+    assert state.curated['improvement_value_market_parcel_per_area'].iloc[0] == 2.0
+    assert pd.isna(state.curated['improvement_value_market_parcel_per_area'].iloc[1])
 
 
 def test_m2_kept_when_geometry_source_absent():
     # Entities without a geometry_source column (e.g. a parcel curate lane)
     # keep their computed area everywhere.
-    state = _state(total_value=[500.0])
+    state = _state(total_value_market=[500.0])
     state = derive_metrics(state)
     assert state.curated['area_m2'].iloc[0] == 100.0
 

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from openplaces.core.constants import M2_TO_SQFT
+from openplaces.core.value_basis import name_basis
 from openplaces.geo.link import get_entity_link_path, get_link_owner_recipe_id
 from openplaces.io import read_parquet
 from openplaces.io.curator import CurateState, _register
@@ -237,7 +238,7 @@ def _apportioned_sources(
     ranked = rank_overlaps(
         pairs,
         spine_id_col=spine_id_col,
-        improvement_value=tie_value,
+        improvement_value_market=tie_value,
         ref_area=tie_area,
     )
     dominant = ranked.drop_duplicates(spine_id_col).set_index(spine_id_col)['parcel_id']
@@ -914,6 +915,40 @@ def _secondary_pairs_off_complexes(
     return {p for p in secondary_pairs if (str(p[0]), str(p[1])) not in lifted}
 
 
+def _refuse_mixed_value_basis(columns: dict) -> None:
+    """Raise where a split would write one value basis into another's column.
+
+    An `_assessed` reference column must land in a column whose name
+    states the assessed basis, and an entity column that states a
+    basis must state the one its reference column does (ruling M40b).
+    A market column may still land in a column that states no basis
+    (`structure_value`), which reads the market basis only.
+
+    Parameters
+    ----------
+    columns : dict
+        The step's `{ref_column: entity_column}` mapping.
+
+    Raises
+    ------
+    ValueError
+        Naming each pair whose bases differ.
+    """
+    mixed = []
+    for ref_col, entity_col in columns.items():
+        ref_basis = name_basis(str(ref_col))
+        entity_basis = name_basis(str(entity_col))
+        if entity_basis is not None and entity_basis != ref_basis:
+            mixed.append(f'{ref_col} -> {entity_col}')
+        elif ref_basis == 'assessed' and entity_basis != 'assessed':
+            mixed.append(f'{ref_col} -> {entity_col}')
+    if mixed:
+        raise ValueError(
+            'split_curated_values: one column holds one value basis '
+            f'(ruling M40b); these mappings mix two: {", ".join(mixed)}.'
+        )
+
+
 # The per-building heights of floor_weight come from the recipe its
 # nested recipe_id names; reads_from takes a top-level parameter only,
 # so that read is not declared.
@@ -970,9 +1005,19 @@ def split_curated_values(
     (:func:`~openplaces.io.harmonizer.apportion.apportion_reference_values`)
     to distribute the *curated* reference's values exactly the way the
     harmonize stage distributes raw reference values: overlap-area shares
-    for ``improvement_value``/``n_dwellings``, dwelling-linked suppression,
-    ``land_value``/``address`` whole on the dominant reference of principal
+    for ``improvement_value_market``/``n_dwellings``, dwelling-linked suppression,
+    ``land_value_market``/``address`` whole on the dominant reference of principal
     entities only, ``year_built`` as the linked references' mean.
+
+    It splits each basis (ruling M40b) into columns of its own: the
+    `_market` columns from the reference's market values, the
+    `_assessed` columns (`improvement_value_assessed` split as its
+    market sibling is, `land_value_assessed` and `total_value_assessed`
+    whole on the principal entities) from its assessed values. A
+    reference stating assessed values only gives its rows assessed
+    shares and no market ones, and no structure value is apportioned
+    from an assessed value: map an `_assessed` column to an `_assessed`
+    entity column only.
 
     Synthetic reference-derived fallback geometries (``geometry_source``
     starting with ``'{entity_type}.'``, added by ``infer_spine_additions``
@@ -1023,8 +1068,8 @@ def split_curated_values(
         -- every entity linked to one of these references keeps its full
         overlap-area share of
         :data:`~openplaces.io.harmonizer.apportion.PROPORTIONAL_SPLIT_COLUMNS`
-        (``improvement_value``, ``land_value_imputed``,
-        ``improvement_value_imputed``), instead of the residential
+        (``improvement_value_market``, ``land_value_market_imputed``,
+        ``improvement_value_market_imputed``), instead of the residential
         dwelling-linked/secondary-structure exclusions: a warehouse plus its
         loading dock, or a retail strip's several units, are all real
         value-bearing structures with no single dwelling to anchor a
@@ -1101,6 +1146,10 @@ def split_curated_values(
     FileNotFoundError
         When the sidecar is missing: curation cannot recompute the overlay,
         so re-run harmonize with ``save_link: true`` first.
+    ValueError
+        When a mapping in *columns* writes one value basis into a column
+        named for another, or an `_assessed` column into one that states
+        no basis.
     """
     unknown = [c for c in columns if c not in APPORTIONED_VALUE_COLUMNS]
     if unknown:
@@ -1109,6 +1158,7 @@ def split_curated_values(
             f'{unknown}; supported: {list(APPORTIONED_VALUE_COLUMNS)}. '
             'Use copy_from_curated_entity for dominant-reference attributes.'
         )
+    _refuse_mixed_value_basis(columns)
 
     ref = read_curated_reference(recipe_id, state.admin_id, ref_key)
     if len(ref) == 0:
@@ -1122,7 +1172,7 @@ def split_curated_values(
             print(f'  split_curated_values: {recipe_id} has no rows; skipped.')
         return state
     # A ref column can be legitimately absent when its source never provided
-    # that attribute (e.g. a parcel source with no improvement_value split);
+    # that attribute (e.g. a parcel source with no improvement_value_market split);
     # skip it -- apportion_reference_values already only produces columns
     # present in ref_values, and the final assignment loop below already
     # defaults an unapportioned column to missing.

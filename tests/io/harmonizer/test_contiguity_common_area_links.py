@@ -41,7 +41,7 @@ def _parcels(
         {
             'tax_class_description': [r[2].split(' | ')[0] for r in rows],
             'tax_subclass_description': [r[2].split(' | ')[1] for r in rows],
-            'total_value': [float(r[3]) for r in rows],
+            'total_value_market': [float(r[3]) for r in rows],
             'geometry_source': 'exampleroll',
         },
         geometry=[r[1] for r in rows],

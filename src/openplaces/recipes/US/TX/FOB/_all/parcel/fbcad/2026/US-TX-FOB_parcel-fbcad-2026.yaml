@@ -100,13 +100,13 @@ columns:
   # land_area_ac in acres instead.
   living_area_sqft: TOTSQFTLVG
   land_area_ac: LANDSIZEAC
-  land_value: LANDVALUE
-  improvement_value: IMPVALUE
+  land_value_market: LANDVALUE  # basis inferred
+  improvement_value_market: IMPVALUE  # basis inferred
   # The source names this column TOTALVALUE, and it holds exactly that:
   # LANDVALUE + IMPVALUE to the dollar on 100% of Fort Bend parcels. It
   # is `total_value`, not a separate market appraisal -- mapped to
   # `market_value` before, which nothing downstream reads.
-  total_value: TOTALVALUE
+  total_value_market: TOTALVALUE  # basis inferred
   address: SITUS
   address_number: SITUSSNO
   address_street: SITUSSNM
@@ -128,3 +128,9 @@ parcel_id_local:
 
 save_to:
   data_dir: cache
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

@@ -75,9 +75,9 @@ columns:
   owner_postal_code: ZIP
   last_sale_date: DATE
   last_sale_price: SALE_PRICE
-  land_value: LAND_VALUE
-  improvement_value: BUILDING_VALUE
-  total_value: TOTAL_VALUE
+  land_value_market: LAND_VALUE
+  improvement_value_market: BUILDING_VALUE
+  total_value_assessed: TOTAL_VALUE
   subdivision: SUBDIVISION
   zoning_code: ZONE
   living_area_sqft: HEAT_SQ_FT
@@ -89,6 +89,18 @@ transformations:
     args:
       sep: "-"
     output: last_sale_book_page
+  # Item 6 derived total (M40b): land and improvement are stated at
+  # market and the total is not, so the market total is their sum,
+  # written only where both are stated.
+  - type: binary
+    operation: add
+    inputs: [land_value_market, improvement_value_market]
+    output: total_value_market
+
+# Columns the transformations derive rather than copy, each with the
+# method its _source label names.
+derived_columns:
+  total_value_market: sum_of_parts
 
 columns_to_categorical:
   - owner_admin2_id_admin1

@@ -125,7 +125,7 @@ def test_auto_discovered_county_sources_are_checked():
     # Where its data can land, for redaction.
     assert edgecombe[0]['entity_type'] == 'parcel'
     assert edgecombe[0]['admin_id'] == 'US-NC-EDG'
-    assert 'improvement_value' in edgecombe[0]['attributes']
+    assert 'improvement_value_market' in edgecombe[0]['attributes']
 
 
 # Which values are the source's (the redaction rules).
@@ -141,7 +141,7 @@ def _frame():
             'address_source': ['parcel', 'dwelling_overture', 'parcel'],
             'address_number': ['1', '2', '3'],
             'address_street_dwelling_overture': ['Rd', 'Rd', 'Rd'],
-            'land_value_parcel': [10.0, 20.0, 30.0],
+            'land_value_market_parcel': [10.0, 20.0, 30.0],
             'structure_value': [100.0, 200.0, 300.0],
             'structure_value_source': ['parcel', 'nsi', 'parcel.closedcounty'],
             'year_built': [1990, 1991, 1992],
@@ -150,7 +150,7 @@ def _frame():
     )
 
 
-CLOSED = _source('closedcounty', 'US-NC-AL', ['address', 'land_value'])
+CLOSED = _source('closedcounty', 'US-NC-AL', ['address', 'land_value_market'])
 
 
 def test_a_row_drawn_from_the_source_is_left_out():
@@ -172,7 +172,7 @@ def test_in_the_county_its_attributes_are_withheld_unless_another_source_says():
     # A parsed component follows its base column's sidecar.
     assert cells['address_number'].tolist() == [True, False, False]
     # The source's entity suffix marks its layer's copy.
-    assert cells['land_value_parcel'].tolist() == [True, True, False]
+    assert cells['land_value_market_parcel'].tolist() == [True, True, False]
     # A column named for another entity's source is not the source's.
     assert 'address_street_dwelling_overture' not in cells
     # Nothing ties year_built to the source.

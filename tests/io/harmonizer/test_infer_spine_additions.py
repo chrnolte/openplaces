@@ -61,7 +61,7 @@ def _parcels(candidate_values, candidate_groups=None, linked_extra=None):
     ids = [f'p{i}' for i in range(len(values))]
     ref = gpd.GeoDataFrame(
         {
-            'improvement_value': values,
+            'improvement_value_market': values,
             'tax_class_description': groups,
             'geometry': geoms,
         },
@@ -69,7 +69,7 @@ def _parcels(candidate_values, candidate_groups=None, linked_extra=None):
         crs='epsg:4326',
     )
     area_ha = ref.geometry.to_crs(ref.estimate_utm_crs()).area / 10_000
-    ref['improvement_value_per_ha'] = ref['improvement_value'] / area_ha
+    ref['improvement_value_market_per_ha'] = ref['improvement_value_market'] / area_ha
     return ref, ids[:n_linked]
 
 
@@ -118,6 +118,20 @@ def test_only_candidates_above_the_floor_are_inferred(with_use_group):
     assert _infer(ref, linked, with_use_group) == {'p20', 'p21'}
 
 
+@pytest.mark.parametrize('with_use_group', [False, True])
+def test_a_reference_stating_assessed_values_only_is_gated_on_them(with_use_group):
+    # A threshold test: market where the lot states it, else assessed,
+    # with the thresholds calibrated on the same reading.
+    ref, linked = _parcels([150_000, 120_000, 0, None, 5_000])
+    ref = ref.rename(
+        columns={
+            'improvement_value_market': 'improvement_value_assessed',
+            'improvement_value_market_per_ha': 'improvement_value_assessed_per_ha',
+        }
+    )
+    assert _infer(ref, linked, with_use_group) == {'p20', 'p21'}
+
+
 def test_zero_valued_candidate_is_dropped_without_a_use_group_column():
     # The bug in isolation: with no group column both gates used to become
     # unconditionally True, so every unlinked parcel was inferred.
@@ -139,18 +153,18 @@ def test_zeros_do_not_drag_a_mixed_group_threshold_down_to_the_floor():
     assert _infer(ref, linked, with_use_group=True) == set()
     # Same parcel above MIX's own threshold is still inferred, so the group
     # is gated, not disabled.
-    ref.loc['p30', 'improvement_value_per_ha'] = 250_000.0
+    ref.loc['p30', 'improvement_value_market_per_ha'] = 250_000.0
     assert _infer(ref, linked, with_use_group=True) == {'p30'}
 
 
 def test_reference_without_any_positive_linked_value_infers_nothing():
-    # A source that maps improvement_value but ships it empty (or folds it
+    # A source that maps improvement_value_market but ships it empty (or folds it
     # into a combined total) gives nothing to calibrate against. Inferring
     # on an uncalibrated threshold is what produced the vacant-land
     # footprints, so the step bails out loudly instead.
     ref, linked = _parcels([250_000, 300_000])
-    ref['improvement_value_per_ha'] = 0.0
-    ref.loc[['p20', 'p21'], 'improvement_value_per_ha'] = [250_000.0, 300_000.0]
+    ref['improvement_value_market_per_ha'] = 0.0
+    ref.loc[['p20', 'p21'], 'improvement_value_market_per_ha'] = [250_000.0, 300_000.0]
 
     with pytest.warns(UserWarning, match='no value threshold can be calibrated'):
         assert _infer(ref, linked, with_use_group=False) == set()
@@ -158,7 +172,7 @@ def test_reference_without_any_positive_linked_value_infers_nothing():
 
 def test_zero_area_parcel_is_not_inferred_from_an_infinite_density():
     ref, linked = _parcels([150_000, 150_000])
-    ref.loc['p20', 'improvement_value_per_ha'] = np.inf
+    ref.loc['p20', 'improvement_value_market_per_ha'] = np.inf
     assert _infer(ref, linked, with_use_group=False) == {'p21'}
 
 
@@ -174,7 +188,7 @@ def _roll_values(monkeypatch, values, uses=None):
     def evidence(state, lots, reference_id, values_recipe, columns=()):
         frame = pd.DataFrame(
             {
-                'improvement_value': pd.Series(values),
+                'improvement_value_market': pd.Series(values),
                 'has_structure': np.nan,
                 'tax_class_description': pd.Series(uses or {}, dtype='object'),
             }
@@ -188,10 +202,14 @@ def _roll_values(monkeypatch, values, uses=None):
 def _cadastre_without_values(candidate_values):
     """The fixture's parcels as a cadastral layer: area, no value."""
     ref, linked = _parcels(candidate_values)
-    roll = ref['improvement_value'].copy()
-    ref['area_ha'] = ref['improvement_value'] / ref['improvement_value_per_ha']
+    roll = ref['improvement_value_market'].copy()
+    ref['area_ha'] = (
+        ref['improvement_value_market'] / ref['improvement_value_market_per_ha']
+    )
     ref['area_ha'] = ref['area_ha'].fillna(ref['area_ha'].median())
-    ref = ref.drop(columns=['improvement_value', 'improvement_value_per_ha'])
+    ref = ref.drop(
+        columns=['improvement_value_market', 'improvement_value_market_per_ha']
+    )
     return ref, linked, roll
 
 
@@ -222,7 +240,7 @@ def test_a_lot_the_replay_values_lower_keeps_the_references(
     # The parcel spine can pick a stale 0 from a lower-ranked layer
     # where the reference values the house; missing is kept likewise.
     ref, linked, roll = _cadastre_without_values([150_000, 150_000])
-    ref['improvement_value'] = roll
+    ref['improvement_value_market'] = roll
     replayed = roll.copy()
     replayed['p21'] = replayed_value
     _roll_values(monkeypatch, replayed.to_dict())
@@ -248,7 +266,7 @@ def test_a_valued_lot_in_a_group_without_footprints_passes_on_value_per_m2(bypas
     # gate refuses both candidates; with the bypass set between their
     # values per m2, the denser one passes and the other stays out.
     ref, linked = _parcels([150_000, 120_000], candidate_groups=['VAC', 'VAC'])
-    per_m2 = ref['improvement_value_per_ha'] / 10_000
+    per_m2 = ref['improvement_value_market_per_ha'] / 10_000
     thresholds = {'n_per_group_min': 0.2, 'value_per_ha_quantile': 0.05}
     if bypass:
         thresholds['group_gate_value_per_m2'] = (per_m2['p20'] + per_m2['p21']) / 2

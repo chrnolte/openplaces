@@ -34,8 +34,8 @@ OCC = {
         {'column': 'occupancy_group_tax', 'label': 'parcel'},
     ],
     'columns': {
-        'improvement_value': 'improvement_value_parcel',
-        'land_value': 'land_value_parcel',
+        'improvement_value_market': 'improvement_value_market_parcel',
+        'land_value_market': 'land_value_market_parcel',
         'n_dwellings': 'n_dwellings',
     },
     'rules': {
@@ -60,7 +60,7 @@ def test_order_bands_with_grouped_sidecars():
     df = pd.DataFrame(
         {
             'occupancy_type_building_nsi': ['x'],
-            'improvement_value_parcel': [1.0],
+            'improvement_value_market_parcel': [1.0],
             'n_parcels_per_footprint': [1],
             'value': [1.0],
             'value_source': ['parcel'],
@@ -68,7 +68,7 @@ def test_order_bands_with_grouped_sidecars():
             'occupancy_type_source': ['nsi'],
             'occupancy_type_conflict': [pd.NA],
             'manufactured_home_community': [False],
-            'improvement_value_parcel_per_area': [0.1],
+            'improvement_value_market_parcel_per_area': [0.1],
             'area_m2': [10.0],
             'priority_on_parcel': ['primary'],
             'geometry_source': ['obm'],
@@ -90,11 +90,13 @@ def test_order_bands_with_grouped_sidecars():
     # the grouped sidecar band precedes the linked-source evidence block
     assert before('value_source', 'n_parcels_per_footprint')
     # counts lead the source block, ahead of inherited evidence
-    assert before('n_parcels_per_footprint', 'improvement_value_parcel')
+    assert before('n_parcels_per_footprint', 'improvement_value_market_parcel')
     assert before('occupancy_type_building_nsi', 'occupancy_type_conflict')
     # flags then viz
     assert before('occupancy_type_conflict', 'manufactured_home_community')
-    assert before('manufactured_home_community', 'improvement_value_parcel_per_area')
+    assert before(
+        'manufactured_home_community', 'improvement_value_market_parcel_per_area'
+    )
     # geometry_source groups with the other {col}_source sidecars (it has no
     # registry rank, so it sorts last among them), ahead of the source block;
     # geometry itself is always the final column.
@@ -227,14 +229,14 @@ def test_order_columns_drops_transient_manufactured_home_inputs():
 def test_reconcile_records_winning_source():
     df = pd.DataFrame(
         {
-            'improvement_value_parcel': [100.0, None],
+            'improvement_value_market_parcel': [100.0, None],
             'structure_value_building_nsi': [200.0, 50.0],
         }
     )
     out = pick_first_value(
         _state(df),
         priority={
-            'value': ['improvement_value_parcel', 'structure_value_building_nsi']
+            'value': ['improvement_value_market_parcel', 'structure_value_building_nsi']
         },
     ).curated
     assert out['value'].tolist() == [100.0, 50.0]
@@ -340,8 +342,8 @@ def _resolve_frame(**overrides):
             'occupancy_group_tax': ['Single Family'],
             'occupancy_type': ['Single-Family'],
             'occupancy_type_building_nsi': ['Single Family, 1 story'],
-            'improvement_value_parcel': [100000.0],
-            'land_value_parcel': [50000.0],
+            'improvement_value_market_parcel': [100000.0],
+            'land_value_market_parcel': [50000.0],
             'n_dwellings': [1.0],
         }
     )
@@ -358,7 +360,7 @@ def test_resolve_correction_tokens(monkeypatch, tmp_path):
     _patch_resolve(monkeypatch, tmp_path, keyword_rules=[])
     out = rec.override_occupancy_by_keywords(
         _state(
-            _resolve_frame(improvement_value_parcel=[0.0]),
+            _resolve_frame(improvement_value_market_parcel=[0.0]),
             recipe={'entity': 'e', 'admin_id': 'US', 'occupancy': OCC},
         ),
         ruleset='kw.csv',

@@ -24,23 +24,23 @@ def test_weighted_mean_column():
 
 
 def test_fraction_weighted_sum_column():
-    # land_value is registered with aggregation='sum'.
+    # land_value_market is registered with aggregation='sum'.
     df = pd.DataFrame(
         {
             'parcel_id_new': ['a', 'b', 'c'],
             'parcel_id_old': ['x', 'x', 'y'],
-            'land_value': [100_000, 100_000, 50_000],
+            'land_value_market': [100_000, 100_000, 50_000],
             'fraction_of_old': [0.5, 0.5, 1.0],
         }
     )
 
     result = aggregate_rows_weighted(df, by='parcel_id_new', wcol='fraction_of_old')
 
-    assert result.loc['a', 'land_value'] == pytest.approx(50_000)
-    assert result.loc['b', 'land_value'] == pytest.approx(50_000)
-    assert result.loc['c', 'land_value'] == pytest.approx(50_000)
+    assert result.loc['a', 'land_value_market'] == pytest.approx(50_000)
+    assert result.loc['b', 'land_value_market'] == pytest.approx(50_000)
+    assert result.loc['c', 'land_value_market'] == pytest.approx(50_000)
     # Mass conservation: apportioned shares recover the source total.
-    assert result.loc[['a', 'b'], 'land_value'].sum() == pytest.approx(100_000)
+    assert result.loc[['a', 'b'], 'land_value_market'].sum() == pytest.approx(100_000)
 
 
 def test_unweighted_kind_passes_through_unchanged():

@@ -59,11 +59,11 @@ columns:
   address: formattedpropertyaddress
   owner_name: name1
   owner_name_2: name2
-  land_value: marketlandvalue
-  improvement_value: totalbuildingvalue
-  special_feature_value: obxfvalue
-  total_value: marketvalue
-  current_use_value: assessedlandvalue
+  land_value_market: marketlandvalue
+  improvement_value_market: totalbuildingvalue
+  special_feature_value_market: obxfvalue
+  total_value_market: marketvalue
+  land_value_use: assessedlandvalue
   last_sale_date: deeddate
   last_sale_price: saleprice
 
@@ -79,7 +79,7 @@ transformations:
   # cell missing on rows outside the present-use program.
   - type: binary
     operation: subtract
-    inputs: [current_use_value, land_value]
+    inputs: [land_value_use, land_value_market]
     output: _use_gap
   - type: unary
     operation: null_if_equal
@@ -88,8 +88,8 @@ transformations:
     output: _use_gap
   - type: binary
     operation: add
-    inputs: [_use_gap, land_value]
-    output: current_use_value
+    inputs: [_use_gap, land_value_market]
+    output: land_value_use
 
 drop_columns:
   - _use_gap

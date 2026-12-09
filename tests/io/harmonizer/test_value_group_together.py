@@ -19,13 +19,13 @@ pytestmark = pytest.mark.filterwarnings('ignore:link_by_id. countylayer matched'
 STATE = 'statelayer'
 COUNTY = 'countylayer'
 GROUP = {
-    'values': ['land_value', 'improvement_value', 'total_value'],
+    'values': ['land_value_market', 'improvement_value_market', 'total_value_market'],
     'year': 'tax_year',
 }
 COLUMNS = [
-    'land_value',
-    'improvement_value',
-    'total_value',
+    'land_value_market',
+    'improvement_value_market',
+    'total_value_market',
     'tax_year',
     'tax_class_description',
 ]
@@ -49,9 +49,9 @@ def _refs():
         STATE: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'land_value': [400.0, 300.0, None],
-                'improvement_value': [900.0, 800.0, None],
-                'total_value': [1300.0, 1100.0, 1500.0],
+                'land_value_market': [400.0, 300.0, None],
+                'improvement_value_market': [900.0, 800.0, None],
+                'total_value_market': [1300.0, 1100.0, 1500.0],
                 'tax_year': [2025.0, 2025.0, 2025.0],
                 'tax_class_description': ['Residential', 'Commercial', 'Residential'],
             }
@@ -59,9 +59,9 @@ def _refs():
         COUNTY: pd.DataFrame(
             {
                 'parcel_id_local': ['A', 'B', 'S'],
-                'land_value': [1000.0, None, 70.0],
-                'improvement_value': [None, None, 80.0],
-                'total_value': [1000.0, None, 150.0],
+                'land_value_market': [1000.0, None, 70.0],
+                'improvement_value_market': [None, None, 80.0],
+                'total_value_market': [1000.0, None, 150.0],
                 'tax_year': [2022.0, 2022.0, 2022.0],
                 'tax_class_description': [None, None, 'Vacant'],
             }
@@ -75,13 +75,15 @@ def _spine():
     spine = pd.DataFrame(
         {
             'parcel_id_local': ['A', 'B', 'S'],
-            'land_value': [1000.0, None, None],
-            'improvement_value': [None, None, None],
+            'land_value_market': [1000.0, None, None],
+            'improvement_value_market': [None, None, None],
             'geometry_source': [COUNTY, COUNTY, STATE],
         },
         index=pd.Index(['c1', 'c2', 's1'], name='parcel_id'),
     )
-    spine['land_value_source'] = pd.Series([COUNTY, None, None], index=spine.index)
+    spine['land_value_market_source'] = pd.Series(
+        [COUNTY, None, None], index=spine.index
+    )
     return spine
 
 
@@ -99,12 +101,19 @@ def _run(monkeypatch, matches, value_group=GROUP, refs=None, spine=None, **kwarg
     )
     state.spine = _spine() if spine is None else spine
     state.metadata['spine_source_recipe_ids'] = {STATE, COUNTY}
-    state.metadata['spine_keep_columns'] = {'land_value', 'improvement_value'}
+    state.metadata['spine_keep_columns'] = {
+        'land_value_market',
+        'improvement_value_market',
+    }
     state = links.link_by_id(
         state,
         auto_discover=True,
         columns=COLUMNS,
-        track_provenance=['land_value', 'improvement_value', 'total_value'],
+        track_provenance=[
+            'land_value_market',
+            'improvement_value_market',
+            'total_value_market',
+        ],
         value_group=value_group,
         **kwargs,
     )
@@ -117,11 +126,11 @@ def test_a_lot_takes_no_value_from_the_other_layer_beside_its_own(monkeypatch, o
     # The county states land and total for lot c1; the statewide
     # improvement does not join them, whichever layer comes first.
     row = spine.loc['c1']
-    assert row['land_value'] == 1000.0
-    assert row['total_value'] == 1000.0
-    assert pd.isna(row['improvement_value'])
-    assert pd.isna(row['improvement_value_source'])
-    assert row['total_value_source'] == COUNTY
+    assert row['land_value_market'] == 1000.0
+    assert row['total_value_market'] == 1000.0
+    assert pd.isna(row['improvement_value_market'])
+    assert pd.isna(row['improvement_value_market_source'])
+    assert row['total_value_market_source'] == COUNTY
     # The year is the county's, the year of the values the lot keeps.
     assert row['tax_year'] == 2022.0
 
@@ -130,12 +139,14 @@ def test_a_lot_takes_no_value_from_the_other_layer_beside_its_own(monkeypatch, o
 def test_the_other_layer_fills_the_whole_group_where_none_is_stated(monkeypatch, order):
     spine = _run(monkeypatch, [_match(r) for r in order])
     row = spine.loc['c2']
-    assert row[['land_value', 'improvement_value', 'total_value']].tolist() == [
+    assert row[
+        ['land_value_market', 'improvement_value_market', 'total_value_market']
+    ].tolist() == [
         300.0,
         800.0,
         1100.0,
     ]
-    assert row['total_value_source'] == STATE
+    assert row['total_value_market_source'] == STATE
     assert row['tax_year'] == 2025.0
 
 
@@ -151,15 +162,15 @@ def test_the_statewide_lot_keeps_its_own_group(monkeypatch):
     # The statewide layer states only a total for s1: the county's
     # land and improvement do not join it.
     row = spine.loc['s1']
-    assert row['total_value'] == 1500.0
-    assert pd.isna(row['land_value'])
-    assert pd.isna(row['improvement_value'])
+    assert row['total_value_market'] == 1500.0
+    assert pd.isna(row['land_value_market'])
+    assert pd.isna(row['improvement_value_market'])
     assert row['tax_year'] == 2025.0
 
 
 def test_without_a_group_the_cells_fill_one_by_one(monkeypatch):
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY)], value_group=None)
-    assert spine.loc['c1', 'improvement_value'] == 900.0
+    assert spine.loc['c1', 'improvement_value_market'] == 900.0
 
 
 def test_an_outdated_layer_does_not_fill_beside_the_other_layers_group(
@@ -168,12 +179,14 @@ def test_an_outdated_layer_does_not_fill_beside_the_other_layers_group(
     spine = _run(monkeypatch, [_match(STATE), _match(COUNTY, outdated=True)])
     # The statewide layer replaces the outdated county's group on c1.
     row = spine.loc['c1']
-    assert row[['land_value', 'improvement_value', 'total_value']].tolist() == [
+    assert row[
+        ['land_value_market', 'improvement_value_market', 'total_value_market']
+    ].tolist() == [
         400.0,
         900.0,
         1300.0,
     ]
-    assert row['land_value_source'] == STATE
+    assert row['land_value_market_source'] == STATE
     assert row['tax_year'] == 2025.0
 
 
@@ -181,12 +194,12 @@ def test_a_lossy_pass_fills_the_group_together(monkeypatch):
     # Only the lossy pass meets the statewide rows here; it may not add
     # an improvement beside the county's land on c1.
     spine = _run(monkeypatch, [_match(STATE)], fill_only=True)
-    assert spine.loc['c1', 'land_value'] == 1000.0
-    assert pd.isna(spine.loc['c1', 'improvement_value'])
-    assert pd.isna(spine.loc['c1', 'total_value'])
+    assert spine.loc['c1', 'land_value_market'] == 1000.0
+    assert pd.isna(spine.loc['c1', 'improvement_value_market'])
+    assert pd.isna(spine.loc['c1', 'total_value_market'])
     # Lot c2 states nothing, so the whole group fills.
-    assert spine.loc['c2', 'improvement_value'] == 800.0
-    assert spine.loc['c2', 'land_value'] == 300.0
+    assert spine.loc['c2', 'improvement_value_market'] == 800.0
+    assert spine.loc['c2', 'land_value_market'] == 300.0
 
 
 def test_a_lossy_pass_never_empties_what_a_precise_pass_wrote(monkeypatch):
@@ -195,20 +208,22 @@ def test_a_lossy_pass_never_empties_what_a_precise_pass_wrote(monkeypatch):
     # holds only the county's own values, so the gap fill leaves the
     # total as it is.
     spine = _run(monkeypatch, [_match(COUNTY)])
-    assert spine.loc['c1', 'total_value'] == 1000.0
+    assert spine.loc['c1', 'total_value_market'] == 1000.0
     lossy = _refs()
-    lossy[COUNTY] = lossy[COUNTY].assign(total_value=None)
+    lossy[COUNTY] = lossy[COUNTY].assign(total_value_market=None)
     spine = _run(monkeypatch, [_match(COUNTY)], refs=lossy, spine=spine, fill_only=True)
-    assert spine.loc['c1', 'total_value'] == 1000.0
-    assert spine.loc['c1', 'land_value'] == 1000.0
+    assert spine.loc['c1', 'total_value_market'] == 1000.0
+    assert spine.loc['c1', 'land_value_market'] == 1000.0
 
 
 def test_value_group_is_validated():
     assert links.parse_value_group(None) is None
-    parsed = links.parse_value_group({'values': ['land_value'], 'year': 'tax_year'})
-    assert parsed == {'values': ('land_value',), 'year': 'tax_year'}
+    parsed = links.parse_value_group(
+        {'values': ['land_value_market'], 'year': 'tax_year'}
+    )
+    assert parsed == {'values': ('land_value_market',), 'year': 'tax_year'}
     with pytest.raises(ValueError, match='unknown key'):
-        links.parse_value_group({'values': ['land_value'], 'weights': [1]})
+        links.parse_value_group({'values': ['land_value_market'], 'weights': [1]})
     with pytest.raises(ValueError, match='at least one column'):
         links.parse_value_group({'values': []})
 

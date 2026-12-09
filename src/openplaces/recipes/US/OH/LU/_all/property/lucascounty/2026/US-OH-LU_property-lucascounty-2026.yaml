@@ -63,9 +63,9 @@ process_by:
 columns:
   parcel_id_assessor: Parcel
   tax_class_code: Landuse
-  land_value: Land
-  improvement_value: Bldg
-  total_value: Total
+  land_value_market: Land
+  improvement_value_market: Bldg
+  total_value_market: Total
   address_number: StreetNumber
   city: City
   postal_code: Zip

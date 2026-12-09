@@ -186,7 +186,7 @@ DIVERGING_COLORMAPS = {
         (0.875, '#c40003'),
         (1.0, '#771010'),
     ],
-    'land_value': [
+    'land_value_market': [
         (0.00, '#203826'),
         (0.18, '#4c6b2f'),
         (0.38, '#8fa34a'),

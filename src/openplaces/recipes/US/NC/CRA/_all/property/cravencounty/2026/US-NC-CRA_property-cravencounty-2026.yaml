@@ -75,9 +75,9 @@ columns:
   address: FULLADD
   last_sale_date: SALE_DATE
   last_sale_price: SALE_PRICE
-  land_value: totlnd
-  improvement_value: totbld
-  total_value: totval
+  land_value_market: totlnd  # basis inferred
+  improvement_value_market: totbld  # basis inferred
+  total_value_market: totval  # basis inferred
   tax_class_description: LUDESC
 
 # Assemble the combined deed book/page reference (registry has no separate
@@ -109,3 +109,9 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

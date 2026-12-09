@@ -23,6 +23,9 @@ from openplaces.io.aggregate import _agg_func_for
 from openplaces.io.harmonizer import (
     _PROVENANCE_SUFFIX,
     HarmonizeState,
+    LabelRules,
+    _mark_source_label,
+    _read_label_rules,
     _register,
     restrict_to_admin_by_name,
 )
@@ -198,7 +201,7 @@ def _neutralize_degenerate_keys(
     arbitrarily for all of them, 'count' reports the whole group's size on
     each, and 'aggregate' **sums** their value columns and writes that sum
     onto every one. Measured consequence before this guard: a quarter-acre
-    Brazoria County lot carrying a $7.5 billion `total_value`, and 152
+    Brazoria County lot carrying a $7.5 billion `total_value_market`, and 152
     eastern-NC footprints holding 62% of the region's entire delivered
     parcel value.
 
@@ -415,7 +418,7 @@ def _move_units_to_lots(
     lot area, which is what land is. Every other additive column goes
     whole to the largest lot and is left empty on the others: a building
     stands on one lot, and dividing an improvement value by land area
-    would put part of a house on a vacant lot. `total_value` therefore
+    would put part of a house on a vacant lot. `total_value_market` therefore
     overstates the largest lot by the other lots' share of the land;
     the property-to-footprint link is what will place improvements
     properly. Exact lookups on issued keys; nothing is scored.
@@ -686,6 +689,9 @@ def _link_attributes(
     ref_unique.index = ref_unique[ref_key].astype('string')
     provenance_cols = _tracked_columns(track_provenance, pairs)
     token = source_id_from_recipe_id(recipe_id) if provenance_cols else None
+    # A column the reference's recipe flags (`basis_inferred`,
+    # `derived_columns`) says so in its label.
+    rules = _read_label_rules(recipe_id) if provenance_cols else LabelRules()
     for col, out_name in pairs:
         name = f'{out_name}{suffix}' if suffix else out_name
         ref_series = ref_unique[col]
@@ -697,7 +703,18 @@ def _link_attributes(
             # A lossy key must only fill what a precise one left.
             majority_coverage=float('inf') if fill_only else 0.5,
             provenance_token=(
-                _upstream_tokens(ref_unique, col, skey, token)
+                _mark_source_label(
+                    rules,
+                    col,
+                    _upstream_tokens(ref_unique, col, skey, token),
+                    # A row condition under `derived_columns` reads
+                    # the reference row each spine row takes.
+                    frame=(
+                        ref_unique.reindex(skey.to_numpy()).set_axis(skey.index)
+                        if col in rules.derived_where
+                        else None
+                    ),
+                )
                 if out_name in provenance_cols
                 else None
             ),
@@ -830,6 +847,11 @@ def _link_aggregate(
         own_geometry_mask = spine['geometry_source'].astype('string') == own_label
     provenance_cols = _tracked_columns(track_provenance, pairs)
     token = source_id_from_recipe_id(recipe_id) if provenance_cols else None
+    # A column the reference's recipe flags (`basis_inferred`,
+    # `derived_columns`) says so in its label; the recipe names the
+    # column as the reference holds it.
+    rules = _read_label_rules(recipe_id) if provenance_cols else LabelRules()
+    ref_names = {out_name: col for col, out_name in pairs}
 
     def aggregated(col: str, out_name: str, warn: bool = True) -> pd.Series:
         """One reference column reduced per key and aligned to the spine."""
@@ -863,12 +885,20 @@ def _link_aggregate(
     # The value columns go together on the lots a parcel layer draws
     # (own_layer.value_group_writes); every other column is written
     # cell by cell with the reference's rule.
+    own_token = source_id_from_recipe_id(recipe_id)
+    # The labels the reference's recipe gives its own columns, read
+    # whether or not this pass tracks them, so its own derived cells
+    # count as its own.
+    if provenance_cols or row_rule is None:
+        own_rules = rules
+    else:
+        own_rules = _read_label_rules(recipe_id)
     group = (
         value_group_writes(
             spine,
             row_rule,
             current,
-            source_id_from_recipe_id(recipe_id),
+            own_token,
             suffix=suffix,
             protected=(
                 set(protect_own_columns or ())
@@ -876,6 +906,18 @@ def _link_aggregate(
                 else set()
             ),
             held=records,
+            # The derived form of each label, on every row: a cell
+            # derived on some rows only carries it there and the plain
+            # label elsewhere, and both are the reference's own.
+            marked={
+                out_name: _mark_source_label(
+                    own_rules._replace(derived_where={}),
+                    ref_names[out_name],
+                    own_token,
+                )
+                for out_name in ref_names
+                if ref_names[out_name] in own_rules.columns
+            },
         )
         if row_rule is not None and 'geometry_source' in spine.columns
         else {}
@@ -918,7 +960,11 @@ def _link_aggregate(
                 # value here may be an aggregate over several reference
                 # rows, which can disagree about their own provenance,
                 # so one token per spine row would be a guess.
-                provenance_token=token if out_name in provenance_cols else None,
+                provenance_token=(
+                    _mark_source_label(rules, ref_names.get(out_name, out_name), token)
+                    if out_name in provenance_cols
+                    else None
+                ),
                 row_rule=live_rule if target is spine else rule,
             )
 
@@ -1250,7 +1296,7 @@ def link_by_id(
         boolean presence flag (*flag_as*) — used to track which parcels have
         been transacted. ``'aggregate'`` reduces a 1:many reference onto the
         spine by grouping on the key and applying each column's attribute-
-        registry aggregation (e.g. sum land_value/n_dwellings, max year_built),
+        registry aggregation (e.g. sum land_value_market/n_dwellings, max year_built),
         or *aggregation_function*'s override where one is given for that
         column, falling back to the first non-null value for columns without
         a usable rule; it also emits a per-key record count. Use it when several

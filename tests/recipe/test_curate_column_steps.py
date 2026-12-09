@@ -89,7 +89,7 @@ def _set_keep_personal(monkeypatch, keep: bool) -> None:
 
 
 def _table(*columns) -> pd.DataFrame:
-    return pd.DataFrame({c: ['fabricated'] for c in ['land_value', *columns]})
+    return pd.DataFrame({c: ['fabricated'] for c in ['land_value_market', *columns]})
 
 
 def test_a_table_without_such_columns_is_saved(monkeypatch):

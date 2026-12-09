@@ -27,8 +27,13 @@ from tests.links_patching import patch_links
 pytestmark = pytest.mark.filterwarnings('ignore:link_by_id')
 
 GEOSPINE = 'US_parcel-geospine-2026'
-VALUES = ['land_value', 'improvement_value', 'total_value', 'n_dwellings']
-TRACKED = ['land_value', 'improvement_value', 'n_dwellings']
+VALUES = [
+    'land_value_market',
+    'improvement_value_market',
+    'total_value_market',
+    'n_dwellings',
+]
+TRACKED = ['land_value_market', 'improvement_value_market', 'n_dwellings']
 
 
 def _state(spine):
@@ -82,7 +87,7 @@ PARCEL_ROWS = pd.DataFrame(
     {
         'parcel_id_local': ['L1', 'L2', 'L3'],
         # The layer states its own land value on L1 and L2, none on L3.
-        'land_value': [1000.0, 500.0, None],
+        'land_value_market': [1000.0, 500.0, None],
         'n_dwellings': [1.0, 0.0, None],
     }
 )
@@ -90,8 +95,8 @@ UNIT_ROWS = pd.DataFrame(
     {
         'parcel_id_local': ['U1', 'U2', 'U3', 'U4'],
         'lot_id_local': ['L2', 'L2', 'L3', 'L3'],
-        'land_value': [10.0, 20.0, 30.0, 40.0],
-        'improvement_value': [100.0, 200.0, 300.0, 400.0],
+        'land_value_market': [10.0, 20.0, 30.0, 40.0],
+        'improvement_value_market': [100.0, 200.0, 300.0, 400.0],
         'n_dwellings': [1.0, 1.0, 1.0, 1.0],
     }
 )
@@ -102,34 +107,34 @@ def test_the_passes_still_write_property_values_in_memory(monkeypatch):
     # building geospine's cut read: unchanged by this package.
     spine = _passes(monkeypatch, PARCEL_ROWS, UNIT_ROWS).spine
 
-    assert spine.loc['p2', 'land_value'] == 30.0
-    assert spine.loc['p3', 'improvement_value'] == 700.0
+    assert spine.loc['p2', 'land_value_market'] == 30.0
+    assert spine.loc['p3', 'improvement_value_market'] == 700.0
 
 
 def test_a_layer_value_a_property_overwrote_returns(monkeypatch):
     state = _passes(monkeypatch, PARCEL_ROWS, UNIT_ROWS)
-    before = state.spine['land_value_source'].astype(object).copy()
+    before = state.spine['land_value_market_source'].astype(object).copy()
     state = withhold_property_values(state, columns=VALUES)
     spine = state.spine
 
-    assert spine.loc['p2', 'land_value'] == 500.0
+    assert spine.loc['p2', 'land_value_market'] == 500.0
     assert spine.loc['p2', 'n_dwellings'] == 0.0
     # The lot the units alone described has no value left.
-    assert pd.isna(spine.loc['p3', 'land_value'])
-    assert pd.isna(spine.loc['p3', 'improvement_value'])
-    assert pd.isna(spine.loc['p3', 'land_value_source'])
+    assert pd.isna(spine.loc['p3', 'land_value_market'])
+    assert pd.isna(spine.loc['p3', 'improvement_value_market'])
+    assert pd.isna(spine.loc['p3', 'land_value_market_source'])
     # A lot no property wrote keeps its value and its label.
-    assert spine.loc['p1', 'land_value'] == 1000.0
-    assert spine.loc['p1', 'land_value_source'] == before['p1']
+    assert spine.loc['p1', 'land_value_market'] == 1000.0
+    assert spine.loc['p1', 'land_value_market_source'] == before['p1']
 
 
 def test_the_label_returns_with_the_value(monkeypatch):
     state = _passes(monkeypatch, PARCEL_ROWS, UNIT_ROWS)
-    record = state.metadata[PROPERTY_WRITES_KEY]['land_value']
+    record = state.metadata[PROPERTY_WRITES_KEY]['land_value_market']
     label_before = record.loc['p2', 'label']
-    state = withhold_property_values(state, columns=['land_value'])
+    state = withhold_property_values(state, columns=['land_value_market'])
 
-    assert state.spine.loc['p2', 'land_value_source'] == label_before
+    assert state.spine.loc['p2', 'land_value_market_source'] == label_before
 
 
 def test_preliminary_keeps_the_count_before_the_step(monkeypatch):
@@ -147,46 +152,51 @@ def test_preliminary_keeps_the_count_before_the_step(monkeypatch):
 
 def test_a_later_parcel_write_is_not_taken_back():
     spine = pd.DataFrame(
-        {'land_value': [np.nan, np.nan]}, index=pd.Index(['a', 'b'], name='parcel_id')
+        {'land_value_market': [np.nan, np.nan]},
+        index=pd.Index(['a', 'b'], name='parcel_id'),
     )
     state = _state(spine)
-    before = snapshot(spine, 'land_value')
-    spine['land_value'] = [10.0, 20.0]
-    note_write(state, spine, 'land_value', before, from_properties=True)
+    before = snapshot(spine, 'land_value_market')
+    spine['land_value_market'] = [10.0, 20.0]
+    note_write(state, spine, 'land_value_market', before, from_properties=True)
     # A parcel table overwrites lot a afterwards.
-    before = snapshot(spine, 'land_value')
-    spine.loc['a', 'land_value'] = 99.0
-    note_write(state, spine, 'land_value', before, from_properties=False)
-    state = withhold_property_values(state, columns=['land_value'])
+    before = snapshot(spine, 'land_value_market')
+    spine.loc['a', 'land_value_market'] = 99.0
+    note_write(state, spine, 'land_value_market', before, from_properties=False)
+    state = withhold_property_values(state, columns=['land_value_market'])
 
-    assert state.spine.loc['a', 'land_value'] == 99.0
-    assert pd.isna(state.spine.loc['b', 'land_value'])
+    assert state.spine.loc['a', 'land_value_market'] == 99.0
+    assert pd.isna(state.spine.loc['b', 'land_value_market'])
 
 
 def test_a_value_the_roll_rule_emptied_stays_empty():
     spine = pd.DataFrame(
-        {'land_value': [5.0], 'land_value_source': ['statewide']},
+        {'land_value_market': [5.0], 'land_value_market_source': ['statewide']},
         index=pd.Index(['a'], name='parcel_id'),
     )
     state = _state(spine)
-    before = snapshot(spine, 'land_value')
-    spine['land_value'] = [7.0]
-    spine['land_value_source'] = ['roll']
-    note_write(state, spine, 'land_value', before, from_properties=True)
+    before = snapshot(spine, 'land_value_market')
+    spine['land_value_market'] = [7.0]
+    spine['land_value_market_source'] = ['roll']
+    note_write(state, spine, 'land_value_market', before, from_properties=True)
     # not_on_roll empties it afterwards (a write by no property).
-    before = snapshot(spine, 'land_value')
-    spine['land_value'] = [np.nan]
-    spine['land_value_source'] = ['not_on_roll']
-    note_write(state, spine, 'land_value', before, from_properties=False)
-    state = withhold_property_values(state, columns=['land_value'])
+    before = snapshot(spine, 'land_value_market')
+    spine['land_value_market'] = [np.nan]
+    spine['land_value_market_source'] = ['not_on_roll']
+    note_write(state, spine, 'land_value_market', before, from_properties=False)
+    state = withhold_property_values(state, columns=['land_value_market'])
 
-    assert pd.isna(state.spine.loc['a', 'land_value'])
-    assert state.spine.loc['a', 'land_value_source'] == 'not_on_roll'
+    assert pd.isna(state.spine.loc['a', 'land_value_market'])
+    assert state.spine.loc['a', 'land_value_market_source'] == 'not_on_roll'
 
 
 def test_no_record_changes_nothing():
-    spine = pd.DataFrame({'land_value': [5.0]}, index=pd.Index(['a'], name='parcel_id'))
-    state = withhold_property_values(_state(spine.copy()), columns=['land_value'])
+    spine = pd.DataFrame(
+        {'land_value_market': [5.0]}, index=pd.Index(['a'], name='parcel_id')
+    )
+    state = withhold_property_values(
+        _state(spine.copy()), columns=['land_value_market']
+    )
 
     pd.testing.assert_frame_equal(state.spine, spine)
 
@@ -199,7 +209,18 @@ def test_the_geospine_withholds_last_and_keeps_its_passes():
     # The values and the dwelling count, and since the ruling of
     # 2026-11-18 the roll's tax year and the structure style; the use
     # labels and the address parts are still copied.
-    assert set(last['columns']) == {*VALUES, 'tax_year', 'building_style'}
+    # The assessed values are withheld with the market ones (M40b).
+    assessed = {
+        'land_value_assessed',
+        'improvement_value_assessed',
+        'total_value_assessed',
+    }
+    assert set(last['columns']) == {
+        *VALUES,
+        *assessed,
+        'tax_year',
+        'building_style',
+    }
     assert last['preliminary'] == ['n_dwellings']
     # The passes still name the value columns: the building geospine's
     # cut replays them for its structure evidence, and its sidecar
@@ -237,7 +258,7 @@ def test_the_cut_and_the_stand_ins_still_read_the_rolls_value(monkeypatch):
 
     def _get_entities(recipe_id, admin_id, layer=None, **_):
         return pd.DataFrame(
-            {'parcel_id_local': ['L1'], 'improvement_value': [80_000.0]}
+            {'parcel_id_local': ['L1'], 'improvement_value_market': [80_000.0]}
         )
 
     patch_links(monkeypatch, '_discover_link_sources', _discover)
@@ -250,8 +271,8 @@ def test_the_cut_and_the_stand_ins_still_read_the_rolls_value(monkeypatch):
     state = _state(pd.DataFrame())
     evidence = parcel_pieces.lot_structure_evidence(state, lots, 'parcels', recipe)
 
-    assert evidence.loc['g1', 'improvement_value'] == 80_000.0
-    assert pd.isna(evidence.loc['g2', 'improvement_value'])
+    assert evidence.loc['g1', 'improvement_value_market'] == 80_000.0
+    assert pd.isna(evidence.loc['g2', 'improvement_value_market'])
 
 
 def test_estimate_property_counts_reads_the_preliminary_count():
@@ -289,7 +310,7 @@ def _polygons():
             # repeats on each; K2: one polygon; K3: two polygons with
             # their own values.
             'parcel_id_local': ['K1', 'K1', 'K1', 'K2', 'K3', 'K3'],
-            'improvement_value': [9000.0, 9000.0, 9000.0, 9000.0, 100.0, 5000.0],
+            'improvement_value_market': [9000.0, 9000.0, 9000.0, 9000.0, 100.0, 5000.0],
             'area_ha': [1.0, 2.0, 6.0, 1.0, 1.0, 1.0],
         },
         index=pd.Index(['a', 'b', 'c', 'd', 'e', 'f'], name='parcel_id'),
@@ -318,7 +339,7 @@ def test_differing_values_on_one_key_are_each_lots_own():
 
 def test_a_polygon_stating_no_value_takes_none_from_its_key():
     polygons = _polygons()
-    polygons.loc['c', 'improvement_value'] = np.nan
+    polygons.loc['c', 'improvement_value_market'] = np.nan
     density = account_value_density(polygons)
 
     assert pd.isna(density['c'])

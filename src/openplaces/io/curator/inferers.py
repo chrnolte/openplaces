@@ -15,11 +15,11 @@ from openplaces.io.sale_records import nominal_price_floor
 @_register(
     'derive_metrics',
     phase='infer',
-    reads=['total_value', 'improvement_value*', 'structure_value*'],
+    reads=['total_value_market', 'improvement_value_market*', 'structure_value*'],
     writes=[
         'area_m2',
-        'total_value_per_area',
-        'improvement_value*_per_area',
+        'total_value_market_per_area',
+        'improvement_value_market*_per_area',
         'structure_value*_per_area',
     ],
 )
@@ -27,9 +27,13 @@ def derive_metrics(state: CurateState) -> CurateState:
     """Compute polygon area and per-area value ratios.
 
     Adds a canonical area column (entity-type-aware: ``area_ha`` for parcels,
-    ``area_m2`` for others) and, for the canonical ``value`` column plus
-    every ``improvement_value*`` / ``structure_value*`` evidence column, a
+    ``area_m2`` for others) and, for ``total_value_market`` plus
+    every ``improvement_value_market*`` / ``structure_value*`` evidence column, a
     matching ``{column}_per_area`` ratio.
+
+    The value ratios read the market basis only (ruling M40b): an
+    `_assessed` column gets no ratio, and a unit without market values
+    gets none from it.
 
     For parcels, ``area_ha`` is computed once during harmonize spine
     assembly (``derive_geometry_attributes``) and carried through here
@@ -64,15 +68,15 @@ def derive_metrics(state: CurateState) -> CurateState:
         if col.endswith('_per_area') or col.endswith(SOURCE_SUFFIX):
             continue
         if (
-            col == 'total_value'
-            or col.startswith('improvement_value')
+            col == 'total_value_market'
+            or col.startswith('improvement_value_market')
             or col.startswith('structure_value')
         ):
             values = curated[col]
             if not pd.api.types.is_numeric_dtype(values):
                 # A value column can arrive str-typed from an ingest whose
                 # source shipped numbers as text (seen: TX txgio
-                # improvement_value), and one such column must not crash
+                # improvement_value_market), and one such column must not crash
                 # the whole county's curate. Coerce and warn -- the ingest
                 # recipe still owes the registry-declared cast.
                 warnings.warn(
@@ -697,7 +701,10 @@ def derive_indicators(state: CurateState, indicators: list[dict]) -> CurateState
       the entity's own area when ``denominator`` is ``own_area``. A
       non-positive total yields a missing ratio. An optional ``transform``
       (``log``, ``log1p`` or ``asinh``) is applied to the ratio; ``log``
-      leaves a non-positive ratio missing.
+      leaves a non-positive ratio missing. A ratio over values names
+      columns of one basis (ruling M40b): the transaction recipe's
+      `sale_price_to_total_value_market_ratio` reads the market basis
+      only, so a sale without market values gets no ratio.
     - ``shape_metric``: a minimum-bounding-rectangle ``metric`` of each
       geometry -- ``aspect_ratio`` (default), ``length``, ``width``,
       ``orientation`` (long side, degrees counterclockwise from east), or

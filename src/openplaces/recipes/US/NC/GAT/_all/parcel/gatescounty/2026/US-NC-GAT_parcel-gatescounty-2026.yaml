@@ -48,9 +48,9 @@ columns:
   last_sale_date: deeddate
   last_sale_price: saleprice
   last_sale_book_page: bookpage
-  land_value: assessedlandvalue
-  improvement_value: totalbuildingvalue
-  total_value: marketvalue
+  land_value_assessed: assessedlandvalue
+  improvement_value_market: totalbuildingvalue
+  total_value_market: marketvalue
   zoning_code: zoning
 
 columns_to_categorical:

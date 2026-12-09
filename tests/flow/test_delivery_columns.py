@@ -78,7 +78,7 @@ def test_keys_and_ratios_are_described_by_rule(column, expected):
         ('year_built_source_footprint_ncdps', 'ncdps'),
         ('parcel_id_local', 'parcel'),
         ('structure_value_building_nsi_per_area', 'nsi'),
-        ('improvement_value_parcel_whole', 'parcel'),
+        ('improvement_value_market_parcel_whole', 'parcel'),
         ('n_parcels_per_footprint', ''),
         ('n_footprints_per_parcel', ''),
         ('geometry_source_id', ''),

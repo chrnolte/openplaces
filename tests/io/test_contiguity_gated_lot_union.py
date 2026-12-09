@@ -27,7 +27,7 @@ def _frame(rows, geometries):
 
 
 def _row(lot, **overrides):
-    row = {'lot_id': lot, 'parcel_id_local': lot, 'land_value': 1_000}
+    row = {'lot_id': lot, 'parcel_id_local': lot, 'land_value_market': 1_000}
     row.update(overrides)
     return row
 
@@ -91,7 +91,7 @@ def test_distinct_records_on_one_lot_still_become_properties():
     # The gate must not touch the stacked-units path: two different
     # records on one outline are units, not pieces of a lot.
     df = _frame(
-        [_row('L1', land_value=1_000), _row('L1', land_value=2_000)],
+        [_row('L1', land_value_market=1_000), _row('L1', land_value_market=2_000)],
         [_square(0, 0), _square(0, 0)],
     )
     result = split_stacked_units(df, lot_key='lot_id')

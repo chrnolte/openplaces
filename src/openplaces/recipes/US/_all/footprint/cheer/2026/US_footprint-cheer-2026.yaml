@@ -200,7 +200,11 @@ share:
     - replacement_cost
     # The recorded improvement value this footprint's share comes
     # from, before the land split.
-    - improvement_value_parcel
+    - improvement_value_market_parcel
+    # The same share of the improvement value as taxed (ruling M40b),
+    # in its own column: a county whose roll states assessed values
+    # only has this and no market value. Never added to the market one.
+    - improvement_value_assessed_parcel
     # Value per area that no measured height explains
     # (flag_unconfirmed_height, Massachusetts patch); empty elsewhere.
     # The 3D value page draws such outlines see-through.
@@ -623,4 +627,4 @@ pipeline:
       - postal_city_acceptable
       - postal_city_unacceptable
       - postal_city_source
-      - improvement_value_parcel_per_area
+      - improvement_value_market_parcel_per_area

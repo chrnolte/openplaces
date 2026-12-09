@@ -14,12 +14,19 @@ import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 import geopandas as gpd
 import pandas as pd
 
 from openplaces.core.attribute_registry import (
     PROVENANCE_SOURCE_SUFFIX as _PROVENANCE_SUFFIX,
+)
+from openplaces.core.provenance import (
+    NOT_ON_ROLL,
+    check_imputation_method,
+    mark_basis_inferred,
+    mark_imputed,
 )
 from openplaces.core.schema import AdminId, SourceGeometryType
 from openplaces.io import (
@@ -47,6 +54,7 @@ from openplaces.io.steps import (
     make_loader,
     make_register,
 )
+from openplaces.io.transform import _match_where
 from openplaces.recipe import (
     RECIPE_PATCHES_METADATA_KEY,
     apply_recipe_patches,
@@ -565,6 +573,171 @@ def _record_sources(df, column: str, tokens, mask=None) -> None:
         write &= pd.Series(mask, index=df.index).fillna(False).astype(bool)
     if write.any():
         df.loc[write, side] = tokens[write]
+
+
+class LabelRules(NamedTuple):
+    """How a source recipe asks its value columns' labels to read.
+
+    Parameters
+    ----------
+    basis_inferred : tuple of str
+        Columns the recipe lists under `basis_inferred` (ruling M42),
+        in its order: their basis is inferred, and each label says so
+        (`wiscedu (basis inferred)`).
+    derived : dict of str to str
+        Columns the recipe lists under `derived_columns`, each with the
+        imputation method that derives it from the row's own stated
+        values (`imputed from assessment ratio (wiscedu)`).
+    derived_where : dict of str to list
+        For a derived column the recipe derives on some rows only, the
+        row condition that picks those rows, in the `copy_where` form
+        (a list of conditions that must all hold). A column absent
+        here is derived on every row.
+    """
+
+    basis_inferred: tuple = ()
+    derived: dict = {}
+    derived_where: dict = {}
+
+    @property
+    def columns(self) -> list[str]:
+        """Every column the rules mark, in recipe order, each once."""
+        return list(dict.fromkeys([*self.basis_inferred, *self.derived]))
+
+
+def _read_label_rules(recipe) -> LabelRules:
+    """Return the label rules of a source recipe, given as an id or a dict.
+
+    A recipe id that does not load gives no rules: its reader reports
+    that. An unknown method under `derived_columns` raises
+    (:func:`openplaces.core.provenance.check_imputation_method`).
+
+    A `derived_columns` entry is a method name, or a mapping with
+    `method` and `where` for a column derived on some rows only (Florida
+    states market land on most rows and derives it on rows with
+    classified-use land). `where` takes the `copy_where` conditions and
+    is evaluated on the columns the harmonized source still holds.
+    """
+    if isinstance(recipe, str):
+        try:
+            recipe = get_recipe_by_id(recipe)
+        except (OSError, ValueError, KeyError):
+            return LabelRules()
+    if recipe is None or not hasattr(recipe, 'get'):
+        return LabelRules()
+    inferred = recipe.get('basis_inferred') or ()
+    if isinstance(inferred, str):
+        inferred = (inferred,)
+    derived = recipe.get('derived_columns') or {}
+    if isinstance(derived, list):
+        # A list of one-key mappings reads as one mapping.
+        derived = {
+            k: v
+            for entry in derived
+            if isinstance(entry, dict)
+            for k, v in entry.items()
+        }
+    methods, where = {}, {}
+    for column, entry in dict(derived).items():
+        if isinstance(entry, dict):
+            if entry.get('where'):
+                condition = entry['where']
+                where[str(column)] = (
+                    condition if isinstance(condition, list) else [condition]
+                )
+            entry = entry.get('method')
+        methods[str(column)] = check_imputation_method(entry)
+    return LabelRules(
+        tuple(dict.fromkeys(str(column) for column in inferred)),
+        methods,
+        where,
+    )
+
+
+def select_derived_rows(rules: LabelRules, column: str, frame) -> pd.Series | None:
+    """Return the rows of *frame* on which *rules* derive *column*.
+
+    None where the recipe derives the column on every row, or does not
+    derive it. A row whose condition column is missing, or a frame
+    without that column, is not derived: a label claims a derivation
+    only where the row shows it.
+    """
+    condition = rules.derived_where.get(column)
+    if condition is None or column not in rules.derived:
+        return None
+    return _match_where(frame, condition, silent=True)
+
+
+def _mark_source_label(rules: LabelRules, column: str, label, frame=None):
+    """Return a source's label for one of its columns, as its recipe asks.
+
+    The one place harmonize applies a source recipe's `basis_inferred`
+    and `derived_columns` to the labels it stamps, so every writer
+    (`resolve_spine`, `union_spine_sources`, `link_by_id`) marks a
+    column the same way. A derived column's label reads as a filled
+    cell's, with the method the recipe names and the observed label
+    as its route (`imputed from account total (wiscedu)`); a column
+    whose basis is inferred carries `basis inferred` in its bracket.
+    Only labels change; the values are the source's.
+
+    Parameters
+    ----------
+    rules : LabelRules
+        From :func:`_read_label_rules`.
+    column : str
+        The column as the source recipe names it.
+    label : str, pandas.Series or None
+        The label to stamp, or one per row; missing labels and
+        `not_on_roll` stay as they are.
+    frame : pandas.DataFrame, optional
+        The source rows the labels are for, holding the columns of a
+        row condition under `derived_columns`
+        (:func:`select_derived_rows`). Without it a column derived on
+        some rows only keeps its observed label.
+
+    Returns
+    -------
+    str, pandas.Series or None
+        Of the same kind as *label*; a Series on *frame*'s index where
+        the column is derived on some rows only.
+    """
+    method = rules.derived.get(column)
+    inferred = column in rules.basis_inferred
+    if method is None and not inferred:
+        return label
+    conditional = column in rules.derived_where
+
+    def mark(text, derived=True):
+        if text is None or (not isinstance(text, str) and pd.isna(text)):
+            return text
+        if not str(text) or text == NOT_ON_ROLL:
+            return text
+        text = str(text)
+        if method is not None and derived:
+            text = mark_imputed(text, method)
+        return mark_basis_inferred(text) if inferred else text
+
+    if conditional:
+        if frame is None:
+            return _mark_labels(label, lambda value: mark(value, derived=False))
+        rows = select_derived_rows(rules, column, frame)
+        if isinstance(label, pd.Series):
+            labels = label.reindex(frame.index).astype(object)
+        else:
+            labels = pd.Series(label, index=frame.index, dtype=object)
+        return _mark_labels(labels, mark).where(
+            rows, _mark_labels(labels, lambda value: mark(value, derived=False))
+        )
+    return _mark_labels(label, mark)
+
+
+def _mark_labels(label, mark):
+    """Apply *mark* to a label, or to each distinct label of a Series."""
+    if isinstance(label, pd.Series):
+        labels = label.astype(object)
+        lookup = {value: mark(value) for value in labels.dropna().unique()}
+        return labels.map(lambda value: lookup.get(value, value))
+    return mark(label)
 
 
 def _rename_right_index(
@@ -1174,6 +1347,9 @@ __all__ = [
     '_STEP_PHASES',
     '_register',
     '_record_source',
+    'LabelRules',
+    '_read_label_rules',
+    '_mark_source_label',
     '_ensure_object_source_column',
     '_rename_right_index',
 ]

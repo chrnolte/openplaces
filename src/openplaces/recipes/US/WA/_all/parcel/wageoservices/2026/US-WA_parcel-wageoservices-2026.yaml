@@ -270,8 +270,8 @@ columns:
   city: SITUS_CITY_NM
   postal_code: SITUS_ZIP_NR
   tax_class_code: LANDUSE_CD
-  land_value: VALUE_LAND
-  improvement_value: VALUE_BLDG
+  land_value_market: VALUE_LAND  # basis inferred
+  improvement_value_market: VALUE_BLDG  # basis inferred
 
 # Expose the raw county-native id under parcel_id_assessor (a copy of
 # parcel_id_admin3 -- ORIG_PARCEL_ID), the key parcel_id_local derives
@@ -281,6 +281,18 @@ transformations:
     operation: concat
     inputs: [parcel_id_admin3]
     output: parcel_id_assessor
+  # Item 6 derived total (M40b): land and improvement are mapped at
+  # market and the layer states no total, so the market total is
+  # their sum, written only where both are stated.
+  - type: binary
+    operation: add
+    inputs: [land_value_market, improvement_value_market]
+    output: total_value_market
+
+# Columns the transformations derive rather than copy, each with the
+# method its _source label names.
+derived_columns:
+  total_value_market: sum_of_parts
 
 parcel_id_local:
   source: parcel_id_assessor
@@ -293,3 +305,8 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market

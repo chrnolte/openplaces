@@ -24,10 +24,13 @@ from openplaces.diagnostics import find_recipes
 from openplaces.geo.polygon import get_areas, overlay_polygons, points_from_coords
 from openplaces.io.harmonizer import (
     HarmonizeState,
+    _mark_source_label,
+    _read_label_rules,
     _record_source,
     _register,
     _rename_right_index,
     restrict_to_admin_by_name,
+    select_derived_rows,
 )
 from openplaces.io.harmonizer.source_outputs import (
     EMPTY_REASON_METADATA_KEY,
@@ -923,13 +926,20 @@ def resolve_spine(
         _spine_cols(source_gdfs[first_recipe_id])
     ].copy()
     _stamp_geometry_source(spine, first_label, keep_columns)
+    # A column the source recipe flags (`basis_inferred`,
+    # `derived_columns`) says so in its label.
+    first_rules = _read_label_rules(first_recipe_id)
     for col in _tracked_in(spine):
-        _record_source(spine, col, spine[col].notna(), first_label)
+        first_col_label = _mark_source_label(
+            first_rules, col, first_label, frame=source_gdfs[first_recipe_id]
+        )
+        _record_source(spine, col, spine[col].notna(), first_col_label)
 
     lots = _load_lots(state) if evidence_resolution else None
     for src in loaded[1:]:
         recipe_id = src['recipe_id']
         label = src.get('label', recipe_id)
+        rules = _read_label_rules(recipe_id)
         candidate = source_gdfs[recipe_id]
 
         forced = None
@@ -945,7 +955,8 @@ def resolve_spine(
                 forced['spine_resolution'] = taken.to_numpy()
                 _stamp_geometry_source(forced, label, keep_columns)
                 for col in _tracked_in(forced):
-                    _record_source(forced, col, forced[col].notna(), label)
+                    col_label = _mark_source_label(rules, col, label, frame=candidate)
+                    _record_source(forced, col, forced[col].notna(), col_label)
                 candidate = candidate.drop(index=taken.index)
                 if state.verbose:
                     counts = taken.value_counts().to_dict()
@@ -1000,7 +1011,8 @@ def resolve_spine(
 
         _stamp_geometry_source(to_add, label, keep_columns)
         for col in _tracked_in(to_add):
-            _record_source(to_add, col, to_add[col].notna(), label)
+            col_label = _mark_source_label(rules, col, label, frame=candidate)
+            _record_source(to_add, col, to_add[col].notna(), col_label)
         if candidate.index.name != spine.index.name:
             warnings.warn(
                 f'resolve_spine: index name mismatch — spine has '
@@ -1031,7 +1043,7 @@ def resolve_spine(
     # later `link_by_id(auto_discover=True)` can avoid re-deriving those
     # same columns by re-joining a source onto itself via its (non-unique)
     # local join key -- see that function's auto_discover branch for why.
-    # Other columns (e.g. improvement_value) that keep_columns did not carry
+    # Other columns (e.g. improvement_value_market) that keep_columns did not carry
     # still need that join, self-join or not.
     state.metadata['spine_source_recipe_ids'] = {s['recipe_id'] for s in resolved}
     state.metadata['spine_keep_columns'] = set(keep_columns)
@@ -1362,12 +1374,31 @@ def union_spine_sources(
         if df.empty:
             continue
         df = df.copy()
+        source_label = label
         is_units = bool(src.get('stacked_units_layer'))
         if is_units:
             # A label that says what the rows are: units split off a
             # parcel table, which a reader ranks below any roll.
             label = f'{label}{STACKED_UNITS_LABEL_SUFFIX}'
         df['source'] = label
+        # The spine's cells carry no `_source` where the row's `source`
+        # supplied them; a column the source recipe flags
+        # (`basis_inferred`, `derived_columns`) gets one, so its label
+        # can say so. It names the source without the units suffix:
+        # readers strip that suffix only at a label's end, and a
+        # bracket after it would hide the source from a delivery.
+        # A column derived on some rows only (a row condition under
+        # `derived_columns`) is labeled on those rows; its other cells
+        # are the source's own and carry no `_source`.
+        rules = _read_label_rules(recipe_id)
+        for col in rules.columns:
+            if col in df.columns:
+                col_label = _mark_source_label(rules, col, source_label, frame=df)
+                stamp = df[col].notna()
+                derived = select_derived_rows(rules, col, df)
+                if derived is not None and col not in rules.basis_inferred:
+                    stamp &= derived
+                _record_source(df, col, stamp, col_label)
         if is_units:
             unit_parts.append((_admin_specificity(recipe_id), label, df))
         else:

@@ -46,8 +46,8 @@ def _classify(recipe, rows: list[dict]) -> pd.Series:
         'footprint_area_m2_in_parcel': 100.0,
         'footprint_area_m2_primary': 100.0,
         'area_ha': 1.0,
-        'land_value': 50_000.0,
-        'improvement_value': 150_000.0,
+        'land_value_market': 50_000.0,
+        'improvement_value_market': 150_000.0,
     }
     frame = pd.DataFrame([{**defaults, **row} for row in rows])
 
@@ -415,7 +415,7 @@ def test_a_non_residential_land_use_vetoes_multiple_single_family(
             {
                 **_TWO_HOUSES_FROM_ABOVE,
                 'tax_class_label': label,
-                'improvement_value': 0.0,
+                'improvement_value_market': 0.0,
             }
         ],
     )

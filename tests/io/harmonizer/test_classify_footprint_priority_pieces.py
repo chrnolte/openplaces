@@ -124,7 +124,7 @@ def test_the_house_keeps_its_own_lots_value_and_the_neighbor_keeps_its_own():
         ['building_id', 'parcel_id', 'area_intersection_m2']
     ]
     lot_values = pd.DataFrame(
-        {'improvement_value': [120000.0, 150000.0], 'n_dwellings': [1.0, 1.0]},
+        {'improvement_value_market': [120000.0, 150000.0], 'n_dwellings': [1.0, 1.0]},
         index=pd.Index(['A', 'B'], name='parcel_id'),
     )
     result = apportion_reference_values(
@@ -135,8 +135,8 @@ def test_the_house_keeps_its_own_lots_value_and_the_neighbor_keeps_its_own():
         secondary_pairs=secondary_pairs_from(secondary),
         dwelling_linked_ids={'n'},
     )
-    assert result.loc['h', 'improvement_value'] == pytest.approx(120000.0)
-    assert result.loc['n', 'improvement_value'] == pytest.approx(150000.0)
+    assert result.loc['h', 'improvement_value_market'] == pytest.approx(120000.0)
+    assert result.loc['n', 'improvement_value_market'] == pytest.approx(150000.0)
     assert result.loc['h', 'n_dwellings'] == pytest.approx(1.0)
     assert result.loc['n', 'n_dwellings'] == pytest.approx(1.0)
 

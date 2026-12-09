@@ -47,7 +47,7 @@ def test_a_stored_table_with_former_names_survives_a_curate(tmp_path):
         {old: values for old, (_new, values) in STORED.items()},
         index=pd.Index(['p1', 'p2', 'p3'], name='parcel_id'),
     )
-    stored['land_value'] = [1.0, np.nan, 3.0]
+    stored['land_value_market'] = [1.0, np.nan, 3.0]
     stored.to_parquet(path)
 
     state = CurateState(
@@ -65,6 +65,6 @@ def test_a_stored_table_with_former_names_survives_a_curate(tmp_path):
         assert new in curated.columns, new
         kept = curated[new].astype(object).where(curated[new].notna(), None)
         assert kept.tolist() == values, new
-    assert curated['land_value'].isna().tolist() == [False, True, False]
+    assert curated['land_value_market'].isna().tolist() == [False, True, False]
     # The save-time check finds nothing to refuse.
     refuse_unpermitted_columns(curated, 'test')

@@ -18,7 +18,7 @@ EDGECOMBE = {
     'source_id': 'edgecombecounty',
     'entity_type': 'parcel',
     'admin_id': 'US-NC-EDG',
-    'attributes': ['land_value', 'improvement_value'],
+    'attributes': ['land_value_market', 'improvement_value_market'],
     'layer_source': True,
 }
 
@@ -54,7 +54,7 @@ def units(monkeypatch):
     rows = pd.DataFrame(
         {
             'parcel_id_local': ['L1', 'L1', 'L2'],
-            'improvement_value': [100000.0, 50000.0, 70000.0],
+            'improvement_value_market': [100000.0, 50000.0, 70000.0],
             'source': [
                 'edgecombecounty:units',
                 'edgecombecounty:units',
@@ -68,9 +68,11 @@ def units(monkeypatch):
 def test_the_token_is_the_source_id_of_the_rows(units):
     curated = pd.DataFrame({'parcel_id_local': ['L1', 'L2', 'L3']})
     state = aggregation.aggregate_from_entities(
-        _state(curated), 'US_property-spine-2026', columns={'improvement_value': 'sum'}
+        _state(curated),
+        'US_property-spine-2026',
+        columns={'improvement_value_market': 'sum'},
     )
-    sources = state.curated['improvement_value_source']
+    sources = state.curated['improvement_value_market_source']
     assert sources.iloc[0] == 'edgecombecounty'
     # A recipe id label becomes its source id; parts are kept once.
     assert sources.iloc[1] == 'exampleroll+edgecombecounty'
@@ -85,19 +87,19 @@ def test_withholding_finds_the_restricted_roll(units):
             'admin3_id': ['US-NC-EDG'],
             # The lot row's own figure is missing after the stacked-units
             # split; its units carry it.
-            'improvement_value': [None],
-            'improvement_value_source': ['nconemap'],
+            'improvement_value_market': [None],
+            'improvement_value_market_source': ['nconemap'],
         }
     )
     state = aggregation.aggregate_from_entities(
         _state(curated),
         'US_property-spine-2026',
-        columns={'improvement_value': 'sum'},
-        recover=['improvement_value'],
+        columns={'improvement_value_market': 'sum'},
+        recover=['improvement_value_market'],
     )
-    assert state.curated['improvement_value'].iloc[0] == 150000.0
+    assert state.curated['improvement_value_market'].iloc[0] == 150000.0
     found = find_restricted(state.curated, [EDGECOMBE], 'admin3_id')
-    assert found['cells']['improvement_value'].iloc[0]
+    assert found['cells']['improvement_value_market'].iloc[0]
 
 
 def test_a_verbatim_units_label_no_longer_clears_it():
@@ -108,26 +110,26 @@ def test_a_verbatim_units_label_no_longer_clears_it():
     frame = pd.DataFrame(
         {
             'admin3_id': ['US-NC-EDG'],
-            'improvement_value': [150000.0],
-            'improvement_value_source': ['edgecombecounty:units'],
+            'improvement_value_market': [150000.0],
+            'improvement_value_market_source': ['edgecombecounty:units'],
         }
     )
     found = find_restricted(frame, [EDGECOMBE], 'admin3_id')
-    assert found['cells']['improvement_value'].iloc[0]
+    assert found['cells']['improvement_value_market'].iloc[0]
 
 
 def test_an_upstream_sidecar_still_wins_over_the_row_source(monkeypatch):
     rows = pd.DataFrame(
         {
             'parcel_id_local': ['L1'],
-            'improvement_value': [100000.0],
-            'improvement_value_source': ['wakecounty'],
+            'improvement_value_market': [100000.0],
+            'improvement_value_market_source': ['wakecounty'],
             'source': ['edgecombecounty:units'],
         }
     )
     _patch(monkeypatch, rows)
     curated = pd.DataFrame({'parcel_id_local': ['L1']})
     state = aggregation.aggregate_from_entities(
-        _state(curated), 'r', columns={'improvement_value': 'sum'}
+        _state(curated), 'r', columns={'improvement_value_market': 'sum'}
     )
-    assert state.curated['improvement_value_source'].iloc[0] == 'wakecounty'
+    assert state.curated['improvement_value_market_source'].iloc[0] == 'wakecounty'

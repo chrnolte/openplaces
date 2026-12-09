@@ -245,9 +245,9 @@ columns:
   owner_city: mailing_address_city
   owner_admin2_id_admin1: mailing_address_state
   owner_postal_code: mailing_address_zip
-  market_value: full_market_value
-  land_value: assessment_land
-  total_value: assessment_total
+  total_value_market: full_market_value  # basis inferred
+  land_value_assessed: assessment_land
+  total_value_assessed: assessment_total
 
 columns_to_categorical:
   - tax_class_code
@@ -405,3 +405,7 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_market

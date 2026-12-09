@@ -244,20 +244,20 @@ def test_randomized_rows_match_the_previous_code(monkeypatch):
 
 # A parcel geospine's columns when link_geographic_ids runs: value
 # `_source` sidecars at positions 8 to 10 (the Fort Bend layout, where
-# land_value_source and improvement_value_source were seen to swap)
+# land_value_market_source and improvement_value_market_source were seen to swap)
 # and a source-native admin4_id the step overwrites in place.
 GEOSPINE_COLUMNS = [
     'parcel_id_local',
     'admin4_id',
     'tax_class_description',
-    'improvement_value',
-    'land_value',
+    'improvement_value_market',
+    'land_value_market',
     'year_built',
     'n_dwellings',
     'geometry_source',
-    'land_value_source',
+    'land_value_market_source',
     'year_built_source',
-    'improvement_value_source',
+    'improvement_value_market_source',
     'lat',
     'long',
 ]

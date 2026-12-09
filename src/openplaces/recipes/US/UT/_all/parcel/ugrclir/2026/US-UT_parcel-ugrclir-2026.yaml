@@ -186,8 +186,8 @@ columns:
   parcel_id_assessor: PARCEL_ID
   admin3_name: COUNTY_NAME
   tax_district: TAX_DISTRICT
-  market_value: TOTAL_MKT_VALUE
-  land_value: LAND_MKT_VALUE
+  total_value_market: TOTAL_MKT_VALUE
+  land_value_market: LAND_MKT_VALUE
   tax_class_description: PROP_CLASS
   n_dwellings: HOUSE_CNT
   subdivision: SUBDIV_NAME

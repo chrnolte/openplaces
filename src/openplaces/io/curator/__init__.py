@@ -117,7 +117,7 @@ def _coerce_registry_numerics(curated):
 
     The attribute registry is the dtype contract and the ingester is meant
     to enforce it, but a source can still slip a text-typed number through
-    (seen: TX txgio ships improvement_value as '0' strings), and a single
+    (seen: TX txgio ships improvement_value_market as '0' strings), and a single
     such column poisons every downstream arithmetic step -- ratios, value
     apportionment, vote thresholds -- with str/float TypeErrors mid-county.
     Coerce once at the curate boundary and warn, naming the ingest recipe

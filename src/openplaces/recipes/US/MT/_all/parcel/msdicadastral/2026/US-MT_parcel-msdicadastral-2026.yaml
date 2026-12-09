@@ -195,9 +195,9 @@ columns:
   subdivision: Subdivision
   tax_district: LevyDistrict
   tax_class_description: PropType
-  total_value: TotalValue
-  land_value: TotalLandValue
-  improvement_value: TotalBuildingValue
+  total_value_market: TotalValue  # basis inferred
+  land_value_market: TotalLandValue  # basis inferred
+  improvement_value_market: TotalBuildingValue  # basis inferred
   tax_year: TaxYear
 
 columns_to_categorical:
@@ -239,3 +239,9 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_market
+  - land_value_market
+  - improvement_value_market

@@ -66,9 +66,9 @@ process_by:
 
 columns:
   property_id_assessor: realEstatePropertyCode
-  land_value: landValueAmt
-  improvement_value: improvementValueAmt
-  total_value: totalValueAmt
+  land_value_market: landValueAmt  # basis inferred
+  improvement_value_market: improvementValueAmt  # basis inferred
+  total_value_market: totalValueAmt  # basis inferred
 
 transformations:
   - type: unary
@@ -85,28 +85,28 @@ transformations:
     output: is_latest_record
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: expression
-    expression: "land_value.where(is_latest_record)"
-    inputs: [land_value, is_latest_record]
-    output: land_value
+    expression: "land_value_market.where(is_latest_record)"
+    inputs: [land_value_market, is_latest_record]
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
   - type: expression
-    expression: "improvement_value.where(is_latest_record)"
-    inputs: [improvement_value, is_latest_record]
-    output: improvement_value
+    expression: "improvement_value_market.where(is_latest_record)"
+    inputs: [improvement_value_market, is_latest_record]
+    output: improvement_value_market
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_market
+    output: total_value_market
   - type: expression
-    expression: "total_value.where(is_latest_record)"
-    inputs: [total_value, is_latest_record]
-    output: total_value
+    expression: "total_value_market.where(is_latest_record)"
+    inputs: [total_value_market, is_latest_record]
+    output: total_value_market
   - type: string
     operation: extract_named
     input: assessmentDate
@@ -123,9 +123,9 @@ drop_columns:
   - is_latest_record
 
 aggregation_function:
-  land_value: max
-  improvement_value: max
-  total_value: max
+  land_value_market: max
+  improvement_value_market: max
+  total_value_market: max
   tax_year: max
 
 supplements: US-VA-AR_property-arlington-2026
@@ -136,3 +136,9 @@ supplements_key: property_id_assessor
 save_to:
   data_dir: cache
   filename: assessment
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

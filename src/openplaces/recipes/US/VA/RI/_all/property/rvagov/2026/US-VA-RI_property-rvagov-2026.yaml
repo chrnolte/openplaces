@@ -133,9 +133,9 @@ columns:
   land_area_ac: LEGAL_AC
   frontage_ft: FRONTAGE
   zoning_code: ZONING
-  land_value: ASSSESS_LAND_VALUE_1
-  improvement_value: ASSSESS_IMP_VALUE_1
-  total_value: ASSSESS_TOTAL_VALUE_1
+  land_value_market: ASSSESS_LAND_VALUE_1  # basis inferred
+  improvement_value_market: ASSSESS_IMP_VALUE_1  # basis inferred
+  total_value_market: ASSSESS_TOTAL_VALUE_1  # basis inferred
 
 transformations:
   - type: unary
@@ -294,3 +294,9 @@ parcel_id_local:
 
 save_to:
   data_dir: cache
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market
+  - total_value_market

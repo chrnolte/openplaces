@@ -153,8 +153,8 @@
 # Improvements_Value + Other_Impr_Value + Ag_Land_Value` holds
 # exactly for 984,705/1,154,898 (85.3%) of all rows -- confirming
 # `Ag_Land_Value` is a genuine, additive land-value component
-# (mapped to `current_use_value`, matching Nebraska's ag/
-# horticultural current-use valuation system), not a duplicate of
+# (read as `ag_land_value` and added to `land_value_assessed`; it
+# follows Nebraska's ag/horticultural valuation), not a duplicate of
 # `Land_Value`. `ImpSF` is 0.0 for every Arthur County row despite
 # `Improvements_Value > 0` for 253/1,118 -- looked like a
 # declared-but-empty field until checked statewide:
@@ -236,11 +236,11 @@ columns:
   postal_code: Ph_Zip5
   legal_description: Legal_Description
   land_area_sqft: Acres_Deeded
-  total_value: Total_Assessed_Value
-  land_value: Land_Value
-  improvement_value: Improvements_Value
-  special_feature_value: Other_Impr_Value
-  current_use_value: Ag_Land_Value
+  total_value_assessed: Total_Assessed_Value  # basis inferred
+  land_value_assessed: Land_Value  # basis inferred
+  improvement_value_assessed: Improvements_Value  # basis inferred
+  special_feature_value_assessed: Other_Impr_Value  # basis inferred
+  ag_land_value: Ag_Land_Value  # basis inferred
   tax_class_code: Property_Parcel_Type
   zoning_code: Zoning
   tax_district: TAXDIST
@@ -287,6 +287,20 @@ transformations:
     input: source_date
     output: source_date
 
+  # M40b, 10.6 decision 3: Ag_Land_Value is the assessed value of
+  # agricultural land, outside Land_Value and inside
+  # Total_Assessed_Value (see the header), so land_value_assessed is
+  # their sum. A missing addend counts as 0 where the other is stated;
+  # a row with neither stays missing.
+  - type: aggregate
+    operation: sum
+    inputs: [land_value_assessed, ag_land_value]
+    output: land_value_assessed
+
+# Working columns the transformations read and nothing after them.
+drop_columns:
+  - ag_land_value
+
 # No bundled US_parcel_id-overrides.csv row exists for US-NE; falls
 # back to the default 'simple' conversion, which is safe here since
 # Parcel_ID was verified fully distinct within Arthur County
@@ -299,3 +313,11 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_assessed
+  - land_value_assessed
+  - improvement_value_assessed
+  - special_feature_value_assessed
+  - ag_land_value

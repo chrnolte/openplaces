@@ -76,7 +76,7 @@ def test_an_empty_reference_apportions_nothing(reference):
     state = evidence.split_curated_values(
         _state(_buildings()),
         'US_parcel-x-2026',
-        columns={'improvement_value': 'structure_value'},
+        columns={'improvement_value_market': 'structure_value'},
     )
 
     assert state.curated['structure_value'].isna().all()
@@ -155,7 +155,7 @@ def test_get_entities_reads_a_placeholder_with_geometry(empty_attribute_unit):
 
 def test_get_entities_reads_named_columns_of_a_placeholder(empty_attribute_unit):
     data = readers.get_entities(
-        ATTRIBUTES, admin_id='US-NC-AAA', columns=['parcel_id', 'land_value']
+        ATTRIBUTES, admin_id='US-NC-AAA', columns=['parcel_id', 'land_value_market']
     )
 
     assert data.empty

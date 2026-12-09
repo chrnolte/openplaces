@@ -106,9 +106,9 @@ columns:
   tax_class_code: PROP_CLASS
   address: PROP_LOC
   city: MUN_NAME
-  land_value: LAND_VAL
-  improvement_value: IMPRVT_VAL
-  total_value: NET_VALUE
+  land_value_assessed: LAND_VAL  # basis inferred
+  improvement_value_assessed: IMPRVT_VAL  # basis inferred
+  total_value_assessed: NET_VALUE  # basis inferred
   year_built: YR_CONSTR
   n_dwellings: DWELL
   land_area_ac: CALC_ACRE
@@ -172,3 +172,9 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed
+  - total_value_assessed

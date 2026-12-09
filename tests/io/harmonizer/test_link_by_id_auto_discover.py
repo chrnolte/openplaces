@@ -455,7 +455,7 @@ def test_link_by_id_auto_discover_skips_self_join_keep_columns(monkeypatch):
     # parcel_id_local: two physically distinct parcels ('mh-park' and
     # 'canalfront') collide on the same local id 'DUP', so an aggregated
     # 'first' value would silently overwrite mh-park's own correct label
-    # with canalfront's. land_value is not a keep_column, so it still gets
+    # with canalfront's. land_value_market is not a keep_column, so it still gets
     # the join (summed across the colliding key, same as any other
     # ambiguous aggregate — that risk is inherent to a non-unique key and
     # out of scope here; only keep_columns, which already have a correct
@@ -477,7 +477,7 @@ def test_link_by_id_auto_discover_skips_self_join_keep_columns(monkeypatch):
         {
             'parcel_id_local': ['DUP', 'DUP'],
             'tax_subclass_description': ['MOBILE HOME PARK', 'CANALFRONT'],
-            'land_value': [100.0, 200.0],
+            'land_value_market': [100.0, 200.0],
         },
         index=pd.Index(['mh-park', 'canalfront'], name='parcel_id'),
     )
@@ -503,11 +503,11 @@ def test_link_by_id_auto_discover_skips_self_join_keep_columns(monkeypatch):
         state,
         auto_discover=True,
         entity_type='parcel',
-        columns=['tax_subclass_description', 'land_value'],
+        columns=['tax_subclass_description', 'land_value_market'],
     )
 
     assert state.spine['tax_subclass_description'].tolist() == ['MOBILE HOME PARK']
-    assert state.spine['land_value'].tolist() == [300.0]
+    assert state.spine['land_value_market'].tolist() == [300.0]
 
 
 def test_link_by_id_auto_discover_skips_self_join_for_year_built(monkeypatch):
@@ -692,10 +692,10 @@ def test_link_by_id_auto_discover_joins_every_match(monkeypatch):
 
     refs = {
         'source-a': pd.DataFrame(
-            {'parcel_id_local': ['A', 'B'], 'land_value': [10.0, 20.0]}
+            {'parcel_id_local': ['A', 'B'], 'land_value_market': [10.0, 20.0]}
         ),
         'source-b': pd.DataFrame(
-            {'parcel_id_admin2': ['A', 'A'], 'improvement_value': [1.0, 2.0]}
+            {'parcel_id_admin2': ['A', 'A'], 'improvement_value_market': [1.0, 2.0]}
         ),
     }
 
@@ -710,10 +710,10 @@ def test_link_by_id_auto_discover_joins_every_match(monkeypatch):
     state = _state('US-MA-SOM', spine=spine)
     state = links.link_by_id(state, auto_discover=True, entity_type='parcel')
 
-    assert state.spine['land_value'].tolist() == [10.0, 20.0]
+    assert state.spine['land_value_market'].tolist() == [10.0, 20.0]
     # B's parcel_id_admin2 is 'C', which doesn't match source-b's 'A' rows.
-    assert state.spine['improvement_value'].iloc[0] == 3.0  # 1.0 + 2.0 summed
-    assert pd.isna(state.spine['improvement_value'].iloc[1])
+    assert state.spine['improvement_value_market'].iloc[0] == 3.0  # 1.0 + 2.0 summed
+    assert pd.isna(state.spine['improvement_value_market'].iloc[1])
 
 
 def test_link_by_id_auto_discover_match_own_aggregation_function_is_scoped(

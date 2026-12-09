@@ -20,8 +20,8 @@ GEOSPINE = 'US_parcel-geospine-2026'
 
 #: The columns a property layer brings to a lot (the geospine's list).
 PARCEL_LEVEL = [
-    'land_value',
-    'improvement_value',
+    'land_value_market',
+    'improvement_value_market',
     'n_dwellings',
     'tax_class_description',
 ]
@@ -57,7 +57,7 @@ def _run(monkeypatch, **kwargs):
                 'parcel_id_local': ['L1', 'L2'],
                 'year_built': [1950.0, None],
                 'n_stories': [2.0, None],
-                'land_value': [1000.0, None],
+                'land_value_market': [1000.0, None],
             }
         ),
         # Three units stacked on lot L2.
@@ -69,8 +69,8 @@ def _run(monkeypatch, **kwargs):
                 'n_stories': [1.0, 3.0, 5.0],
                 'n_rooms': [4.0, 5.0, 6.0],
                 'n_bedrooms': [1.0, 2.0, 3.0],
-                'land_value': [10.0, 20.0, 30.0],
-                'improvement_value': [100.0, 200.0, 300.0],
+                'land_value_market': [10.0, 20.0, 30.0],
+                'improvement_value_market': [100.0, 200.0, 300.0],
                 'n_dwellings': [1.0, 1.0, 1.0],
                 'tax_class_description': ['residential'] * 3,
             }
@@ -116,14 +116,14 @@ def test_parcel_table_own_attributes_survive(monkeypatch):
     # keeps them.
     assert spine.loc['p1', 'year_built'] == 1950.0
     assert spine.loc['p1', 'n_stories'] == 2.0
-    assert spine.loc['p1', 'land_value'] == 1000.0
+    assert spine.loc['p1', 'land_value_market'] == 1000.0
 
 
 def test_parcel_level_columns_still_arrive_from_the_layer(monkeypatch):
     spine = _run(monkeypatch, layer_columns={'property': PARCEL_LEVEL}).spine
 
-    assert spine.loc['p2', 'land_value'] == 60.0
-    assert spine.loc['p2', 'improvement_value'] == 600.0
+    assert spine.loc['p2', 'land_value_market'] == 60.0
+    assert spine.loc['p2', 'improvement_value_market'] == 600.0
     assert spine.loc['p2', 'n_dwellings'] == 3.0
     # join_nonnull: every unit's label, joined.
     assert set(spine.loc['p2', 'tax_class_description'].split(' + ')) == {'residential'}

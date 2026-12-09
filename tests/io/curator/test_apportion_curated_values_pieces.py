@@ -19,13 +19,13 @@ from tests.io.harmonizer.test_parcel_pieces import _row_of_four, _split
 LOT_VALUES = pd.DataFrame(
     {
         'parcel_id': ['P0', 'P1', 'P2', 'P3'],
-        'improvement_value': [110000.0, 120000.0, 130000.0, 140000.0],
-        'land_value': [21000.0, 22000.0, 23000.0, 24000.0],
+        'improvement_value_market': [110000.0, 120000.0, 130000.0, 140000.0],
+        'land_value_market': [21000.0, 22000.0, 23000.0, 24000.0],
     }
 )
 COLUMNS = {
-    'improvement_value': 'improvement_value_parcel',
-    'land_value': 'land_value_parcel',
+    'improvement_value_market': 'improvement_value_market_parcel',
+    'land_value_market': 'land_value_market_parcel',
 }
 
 

@@ -22,8 +22,8 @@ def _table():
             'geo_id': ['A', 'A', 'B', 'C', 'C', None],
             'parcel_id_local': ['A1', 'A2', 'B1', 'C1', 'C1', 'Z'],
             'parcel_id_assessor': ['A-1', 'A-2', 'B-1', 'C-1', 'C-1', 'Z'],
-            'land_value': [1000.0, 1000.0, 5000.0, 700.0, 700.0, 10.0],
-            'improvement_value': [90000.0, 80000.0, 60000.0, 0.0, 0.0, None],
+            'land_value_market': [1000.0, 1000.0, 5000.0, 700.0, 700.0, 10.0],
+            'improvement_value_market': [90000.0, 80000.0, 60000.0, 0.0, 0.0, None],
             'tax_class_description': ['Condo', 'Condo', 'SF', 'SF', 'SF', 'SF'],
             'admin3_id': ['US-XX-YY'] * 6,
         },
@@ -45,8 +45,8 @@ def test_a_stack_becomes_one_parcel_and_its_members_become_properties():
     # an additive column stays empty even where the members agree.
     lot_a = parcels.loc['r1']
     assert lot_a['tax_class_description'] == 'Condo'
-    assert pd.isna(lot_a['land_value'])
-    assert pd.isna(lot_a['improvement_value'])
+    assert pd.isna(lot_a['land_value_market'])
+    assert pd.isna(lot_a['improvement_value_market'])
     assert pd.isna(lot_a['parcel_id_assessor'])
     # The members disagreed on the link key, so the lot key stands in.
     assert lot_a['parcel_id_local'] == 'A'
@@ -54,7 +54,7 @@ def test_a_stack_becomes_one_parcel_and_its_members_become_properties():
     # A unit keeps its own key and names its lot beside it.
     assert properties['parcel_id_local'].tolist() == ['A1', 'A2']
     assert properties['lot_id_local'].tolist() == ['A', 'A']
-    assert properties['improvement_value'].tolist() == [90000.0, 80000.0]
+    assert properties['improvement_value_market'].tolist() == [90000.0, 80000.0]
     assert 'geometry' not in properties.columns
 
 
@@ -127,7 +127,7 @@ def _parts_table():
             'lot_id': ['L1', 'L1', 'L1', 'L2'],
             'geo_id': ['g1', 'g2', 'g3', 'g4'],
             'parcel_id_local': ['L1', 'L1', 'L1', 'L2'],
-            'land_value': [5000.0, 5000.0, 5000.0, 900.0],
+            'land_value_market': [5000.0, 5000.0, 5000.0, 900.0],
             'tax_class_description': ['SF', 'SF', 'SF', 'SF'],
         },
         index=pd.Index(['p1', 'p2', 'p3', 'p4'], name='parcel_id'),
@@ -148,7 +148,7 @@ def test_a_lot_drawn_as_several_polygons_keeps_its_whole_outline():
     lot = parcels.loc['p1']
     assert lot['geometry'].equals(box(0, 0, 3, 1))
     # One record, not a stack: its additive value survives untouched.
-    assert lot['land_value'] == 5000.0
+    assert lot['land_value_market'] == 5000.0
     # geo_id labels the outline the row now carries, not the first part.
     assert lot['geo_id'] not in ('g1', 'g2', 'g3')
     assert parcels.loc['p4', 'geo_id'] == 'g4'
@@ -192,7 +192,7 @@ def test_repeated_unit_ids_in_a_stack_are_kept_and_counted():
             'geo_id': ['S', 'S', 'S'],
             'parcel_id_local': ['S', 'S', 'S'],
             'parcel_id_assessor': ['acct-1', 'acct-1', 'acct-2'],
-            'improvement_value': [100.0, 200.0, 300.0],
+            'improvement_value_market': [100.0, 200.0, 300.0],
         },
         index=pd.Index(['u1', 'u2', 'u3'], name='parcel_id'),
     )

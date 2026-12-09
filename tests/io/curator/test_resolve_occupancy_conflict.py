@@ -47,8 +47,8 @@ OCC_CONFIG = {
         {'column': 'occupancy_group_tax', 'label': 'parcel'},
     ],
     'columns': {
-        'improvement_value': 'improvement_value_parcel',
-        'land_value': 'land_value_parcel',
+        'improvement_value_market': 'improvement_value_market_parcel',
+        'land_value_market': 'land_value_market_parcel',
         'n_dwellings': 'n_dwellings',
     },
     'rules': {
@@ -91,8 +91,8 @@ def _base_frame(**overrides) -> pd.DataFrame:
             'occupancy_group_tax': ['Single Family'],
             'occupancy_type': ['Single-Family'],
             'occupancy_type_building_nsi': ['Single Family, 1 story'],
-            'improvement_value_parcel': [100000.0],
-            'land_value_parcel': [50000.0],
+            'improvement_value_market_parcel': [100000.0],
+            'land_value_market_parcel': [50000.0],
             'n_dwellings': [1.0],
         }
     )
@@ -129,8 +129,8 @@ def test_conflict_is_categorical_summary_and_base_kept(monkeypatch, tmp_path):
                 'Manufactured Home',
                 'Single Family, 1 story',
             ],
-            'improvement_value_parcel': [100000.0, 100000.0],
-            'land_value_parcel': [50000.0, 50000.0],
+            'improvement_value_market_parcel': [100000.0, 100000.0],
+            'land_value_market_parcel': [50000.0, 50000.0],
             'n_dwellings': [1.0, 1.0],
         }
     )
@@ -153,8 +153,8 @@ def test_conflict_buckets_non_residential(monkeypatch, tmp_path):
             'occupancy_group_tax': ['Single Family', 'Office'],
             'occupancy_type': ['Single-Family', 'Retail'],
             'occupancy_type_building_nsi': ['Retail', 'Warehouse'],
-            'improvement_value_parcel': [100000.0, 100000.0],
-            'land_value_parcel': [50000.0, 50000.0],
+            'improvement_value_market_parcel': [100000.0, 100000.0],
+            'land_value_market_parcel': [50000.0, 50000.0],
             'n_dwellings': [1.0, 1.0],
         }
     )
@@ -188,8 +188,8 @@ def test_conflict_lists_all_present_sources(monkeypatch, tmp_path):
             'occupancy_type_footprint_fema': ['Single Family', 'Single Family'],
             'occupancy_type': ['Single-Family', 'Single-Family'],
             'occupancy_type_building_nsi': ['Single Family', 'Single Family'],
-            'improvement_value_parcel': [100000.0, 100000.0],
-            'land_value_parcel': [50000.0, 50000.0],
+            'improvement_value_market_parcel': [100000.0, 100000.0],
+            'land_value_market_parcel': [50000.0, 50000.0],
             'n_dwellings': [1.0, 1.0],
         }
     )
@@ -247,7 +247,7 @@ def test_low_improvement_share_keeps_base_and_writes_no_flag(
     # indicator), and writes no review flag for it (ruling M35,
     # 2026-11-30: occupancy_type_review left curated output).
     _patch(monkeypatch, tmp_path, keyword_rules=[])
-    curated = _base_frame(improvement_value_parcel=[improvement])
+    curated = _base_frame(improvement_value_market_parcel=[improvement])
     out = rec.override_occupancy_by_keywords(_state(curated), ruleset='kw.csv').curated
     assert out['occupancy_type'].iloc[0] == 'Single-Family'
     assert 'occupancy_type_review' not in out.columns

@@ -76,8 +76,8 @@ columns:
   wind_zone: WIND_ZONE
   year_built: YEAR_BUILT
   year_built_source: YRBUILTSRC
-  building_value: BLDG_VALUE
-  building_value_source: BLDVAL_SRC
+  improvement_value_market: BLDG_VALUE  # basis inferred
+  improvement_value_market_source: BLDVAL_SRC
   building_adj_factor: BLDGADJFAC
   building_replacement_value: BLDGREPVAL
   contents_replacement_value: CONTREPVAL
@@ -139,7 +139,7 @@ columns_to_categorical:
   - static_bfe_zone
   - wind_zone
   - year_built_source
-  - building_value_source
+  - improvement_value_market_source
   - heated_sqft_source
   - ffe_survey_type
   - foundation_type
@@ -174,3 +174,7 @@ create_index:
   function: "openplaces.geo.ids.add_openlocationcode_index"
   args:
     name: footprint_id
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - improvement_value_market

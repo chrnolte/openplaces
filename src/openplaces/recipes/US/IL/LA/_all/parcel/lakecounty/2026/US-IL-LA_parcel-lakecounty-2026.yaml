@@ -160,9 +160,9 @@ additional_layers:
       address_unit: situs_cmptaddr_untnum_legdat
       city: situs_addr_city
       postal_code: situs_addr_zip_legdat
-      land_value: assess_land_assyr
-      improvement_value: assess_bldg_assyr
-      total_value: assess_total_assyr
+      land_value_assessed: assess_land_assyr
+      improvement_value_assessed: assess_bldg_assyr
+      total_value_assessed: assess_total_assyr
       n_bedrooms: bedroom_count
       n_bathrooms: full_baths
       n_half_bathrooms: half_baths

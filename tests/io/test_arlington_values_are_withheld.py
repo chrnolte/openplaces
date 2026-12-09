@@ -55,8 +55,8 @@ def _bundle(audience):
             'structure_value': [300.0, 0.0, 250.0],
             'structure_value_source': ['parcel.arlington', 'parcel', 'nsi'],
             'structure_value_per_area': [3.0, 0.0, 2.5],
-            'improvement_value_parcel': [300.0, 0.0, None],
-            'improvement_value_parcel_source': [
+            'improvement_value_market_parcel': [300.0, 0.0, None],
+            'improvement_value_market_parcel_source': [
                 'parcel.arlington',
                 'parcel.arlington',
                 None,
@@ -80,7 +80,7 @@ def test_washington_dc_bundles_withhold_arlingtons_structure_value(audience):
     assert rolls['structure_value'].isna().all()
     assert (rolls['structure_value_source'] == WITHHELD).all()
     assert rolls['structure_value_per_area'].isna().all()
-    assert rolls['improvement_value_parcel'].isna().all()
+    assert rolls['improvement_value_market_parcel'].isna().all()
     # NSI's value is not the roll's.
     assert redacted.loc['c', 'structure_value'] == 250.0
 

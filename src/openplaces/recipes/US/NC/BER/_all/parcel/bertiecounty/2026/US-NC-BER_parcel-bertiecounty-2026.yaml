@@ -55,11 +55,25 @@ columns:
   owner_city: OWNCITY
   owner_admin2_id_admin1: OWNST
   owner_postal_code: OWNZIP
-  land_value: LANDVAL
-  improvement_value: BLDGVAL
-  total_value: TAXVAL
+  land_value_market: LANDVAL
+  improvement_value_market: BLDGVAL
+  total_value_assessed: TAXVAL
   last_sale_book_page: DEEDBKPG
   n_buildings: NUMBLDG
+
+transformations:
+  # Item 6 derived total (M40b): land and improvement are stated at
+  # market and the total is not, so the market total is their sum,
+  # written only where both are stated.
+  - type: binary
+    operation: add
+    inputs: [land_value_market, improvement_value_market]
+    output: total_value_market
+
+# Columns the transformations derive rather than copy, each with the
+# method its _source label names.
+derived_columns:
+  total_value_market: sum_of_parts
 
 columns_to_categorical:
   - tax_class_description

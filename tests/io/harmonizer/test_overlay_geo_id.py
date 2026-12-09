@@ -101,8 +101,8 @@ def test_resolve_spine_keep_columns_carries_value_fields(monkeypatch):
         {
             'parcel_id_local': ['p1', 'p2'],
             'year_built': [1964.0, 1998.0],
-            'improvement_value': [100000.0, 150000.0],
-            'land_value': [30000.0, 40000.0],
+            'improvement_value_market': [100000.0, 150000.0],
+            'land_value_market': [30000.0, 40000.0],
         },
         geometry=[box(0, 0, 10, 10), box(10, 0, 20, 10)],
         crs='EPSG:4326',
@@ -120,19 +120,19 @@ def test_resolve_spine_keep_columns_carries_value_fields(monkeypatch):
         keep_columns=[
             'parcel_id_local',
             'year_built',
-            'improvement_value',
-            'land_value',
+            'improvement_value_market',
+            'land_value_market',
         ],
     )
 
     assert state.spine['year_built'].tolist() == [1964.0, 1998.0]
-    assert state.spine['improvement_value'].tolist() == [100000.0, 150000.0]
-    assert state.spine['land_value'].tolist() == [30000.0, 40000.0]
+    assert state.spine['improvement_value_market'].tolist() == [100000.0, 150000.0]
+    assert state.spine['land_value_market'].tolist() == [30000.0, 40000.0]
     assert state.metadata['spine_keep_columns'] == {
         'parcel_id_local',
         'year_built',
-        'improvement_value',
-        'land_value',
+        'improvement_value_market',
+        'land_value_market',
     }
     assert state.metadata['spine_source_recipe_ids'] == {'nconemap'}
 

@@ -21,7 +21,7 @@ from openplaces.io.harmonizer.links import _write_prioritized
 def _spine():
     return gpd.GeoDataFrame(
         {
-            'improvement_value': [100.0, 200.0, None, 400.0],
+            'improvement_value_market': [100.0, 200.0, None, 400.0],
             'geometry': [Point(i, i) for i in range(4)],
         },
         index=pd.Index(['a', 'b', 'c', 'd'], name='parcel_id'),
@@ -38,36 +38,36 @@ def test_the_default_overwrites_once_coverage_reaches_half():
     """The rule this test exists to pin, so the fix is not mistaken for it."""
     spine = _spine()
 
-    _write_prioritized(spine, 'improvement_value', _incoming())
+    _write_prioritized(spine, 'improvement_value_market', _incoming())
 
-    assert spine['improvement_value'].tolist() == [999.0, 999.0, 999.0, 999.0]
+    assert spine['improvement_value_market'].tolist() == [999.0, 999.0, 999.0, 999.0]
 
 
 def test_fill_only_keeps_every_existing_value_and_fills_the_gap():
     spine = _spine()
 
     _write_prioritized(
-        spine, 'improvement_value', _incoming(), majority_coverage=float('inf')
+        spine, 'improvement_value_market', _incoming(), majority_coverage=float('inf')
     )
 
-    assert spine['improvement_value'].tolist() == [100.0, 200.0, 999.0, 400.0]
+    assert spine['improvement_value_market'].tolist() == [100.0, 200.0, 999.0, 400.0]
 
 
 def test_fill_only_records_provenance_only_for_the_filled_cell():
     spine = _spine()
-    spine['improvement_value_source'] = pd.Series(
+    spine['improvement_value_market_source'] = pd.Series(
         ['county', 'county', None, 'county'], index=spine.index, dtype=object
     )
 
     _write_prioritized(
         spine,
-        'improvement_value',
+        'improvement_value_market',
         _incoming(),
         majority_coverage=float('inf'),
         provenance_token='nconemap',
     )
 
-    assert spine['improvement_value_source'].tolist() == [
+    assert spine['improvement_value_market_source'].tolist() == [
         'county',
         'county',
         'nconemap',
@@ -82,8 +82,8 @@ def test_fill_only_is_independent_of_coverage(coverage):
     incoming = pd.Series([999.0] * n + [None] * (4 - n), index=['a', 'b', 'c', 'd'])
 
     _write_prioritized(
-        spine, 'improvement_value', incoming, majority_coverage=float('inf')
+        spine, 'improvement_value_market', incoming, majority_coverage=float('inf')
     )
 
-    kept = spine['improvement_value']
+    kept = spine['improvement_value_market']
     assert kept['a'] == 100.0 and kept['b'] == 200.0 and kept['d'] == 400.0

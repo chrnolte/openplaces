@@ -10,6 +10,11 @@ import numpy as np
 import pandas as pd
 
 from openplaces.core.tax_class import TAX_CLASS_PARTS, coalesce_tax_class
+from openplaces.core.value_basis import (
+    EVIDENCE_BASES,
+    read_value_parts_on_one_basis,
+    swap_value_basis,
+)
 from openplaces.geo.ids import (
     add_openlocationcode_index,
 )
@@ -28,6 +33,45 @@ LOT_USE_COLUMN = '_tax_class_lot'
 #: In-memory column holding a reference lot's assessor class, its
 #: words or else a crosswalk's translation (never written).
 LOT_TAX_CLASS_COLUMN = '_tax_class'
+
+
+#: In-memory column holding a lot's improvement value as the gates of
+#: `infer_spine_additions` read it (never written): the market value
+#: where the lot states one, else its assessed value.
+IMPROVEMENT_READ_COLUMN = '_improvement_read'
+
+
+def read_gate_improvement(ref_polys: pd.DataFrame) -> pd.DataFrame | None:
+    """*ref_polys* with the improvement value the gates read, and its
+    density.
+
+    The value and its density (the prepared reference's `_per_ha`
+    columns, one per basis) are read for a threshold test
+    (:func:`openplaces.core.value_basis.read_value_parts_on_one_basis`):
+    market where the lot states it, else assessed, one basis per lot.
+    The thresholds are calibrated on the same column, so a unit whose
+    lots state only assessed values is held to its own assessed
+    values. Adds `IMPROVEMENT_READ_COLUMN` and the same name with the
+    suffix `_per_ha`, each where the reference carries it on some
+    basis.
+
+    Returns
+    -------
+    pandas.DataFrame or None
+        None where the reference states neither on any basis.
+    """
+    market = 'improvement_value_market'
+    out = None
+    for column, target in (
+        (market, IMPROVEMENT_READ_COLUMN),
+        (f'{market}_per_ha', f'{IMPROVEMENT_READ_COLUMN}_per_ha'),
+    ):
+        names = (swap_value_basis(column, basis) for basis in EVIDENCE_BASES)
+        if not any(name in ref_polys.columns for name in names):
+            continue
+        read, _basis = read_value_parts_on_one_basis(ref_polys, [column])
+        out = (ref_polys if out is None else out).assign(**{target: read[column]})
+    return out
 
 
 def _positive_value_density(values: pd.Series) -> pd.Series:
@@ -49,8 +93,9 @@ def _values_from_lot_recipe(
     state: HarmonizeState, ref_polys: pd.DataFrame, recipe_id: str, lot_values_from: str
 ) -> pd.DataFrame:
     """*ref_polys* with each lot's improvement value the larger of its
-    own and the one the parcel spine states, and its value per hectare
-    recomputed from that.
+    own and the one the parcel spine states, on each basis (market and
+    assessed) separately, and its value per hectare recomputed from
+    that.
 
     The reference rows the overlay linked are often a cadastral layer
     with no value of its own: the parcel geospine joins the roll onto
@@ -69,6 +114,7 @@ def _values_from_lot_recipe(
     layer for 236 lots the county's own layer values as houses.
     """
     from openplaces.io.harmonizer.links.parcel_pieces import (
+        IMPROVEMENT_VALUE_ASSESSED_COLUMN,
         IMPROVEMENT_VALUE_COLUMN,
         lot_structure_evidence,
     )
@@ -86,37 +132,48 @@ def _values_from_lot_recipe(
         raw,
         recipe_id,
         values_recipe,
-        columns=(IMPROVEMENT_VALUE_COLUMN, *TAX_CLASS_PARTS),
-    )
-    replayed = pd.to_numeric(
-        evidence[IMPROVEMENT_VALUE_COLUMN].reindex(ref_polys.index), errors='coerce'
+        columns=(
+            IMPROVEMENT_VALUE_COLUMN,
+            IMPROVEMENT_VALUE_ASSESSED_COLUMN,
+            *TAX_CLASS_PARTS,
+        ),
     )
     ref_polys = ref_polys.copy()
     # The lot's land use as the parcel spine will state it, for
     # exclude_use_pattern: many cadastral layers carry none of their own.
     ref_polys[LOT_USE_COLUMN] = coalesce_tax_class(evidence).reindex(ref_polys.index)
-    own = (
-        pd.to_numeric(ref_polys['improvement_value'], errors='coerce')
-        if 'improvement_value' in ref_polys.columns
-        else pd.Series(np.nan, index=ref_polys.index)
-    )
-    # The larger of the two: a lot shows a building where either source
-    # values one. The parcel spine's own pick can be a stale 0 from a
-    # lower-ranked statewide layer where the county's layer values the
-    # house, and the reference's own can be missing or 0 where the roll
-    # values it.
-    ref_polys['improvement_value'] = pd.concat([replayed, own], axis=1).max(axis=1)
     area_ha_col = next(
         (c for c in ('area_ha', 'area_ha_geometry') if c in ref_polys.columns), None
     )
-    if area_ha_col is not None:
-        ref_polys['improvement_value_per_ha'] = (
-            ref_polys['improvement_value'] / ref_polys[area_ha_col]
+    # Each basis on its own column, so that a gate reading them never
+    # mixes the two on one lot.
+    for column in (IMPROVEMENT_VALUE_COLUMN, IMPROVEMENT_VALUE_ASSESSED_COLUMN):
+        replayed = pd.to_numeric(
+            evidence[column].reindex(ref_polys.index), errors='coerce'
         )
+        own = (
+            pd.to_numeric(ref_polys[column], errors='coerce')
+            if column in ref_polys.columns
+            else pd.Series(np.nan, index=ref_polys.index)
+        )
+        # The larger of the two: a lot shows a building where either
+        # source values one. The parcel spine's own pick can be a stale
+        # 0 from a lower-ranked statewide layer where the county's layer
+        # values the house, and the reference's own can be missing or 0
+        # where the roll values it.
+        ref_polys[column] = pd.concat([replayed, own], axis=1).max(axis=1)
+        if area_ha_col is not None:
+            ref_polys[f'{column}_per_ha'] = ref_polys[column] / ref_polys[area_ha_col]
+    replayed = (
+        evidence[[IMPROVEMENT_VALUE_COLUMN, IMPROVEMENT_VALUE_ASSESSED_COLUMN]]
+        .reindex(ref_polys.index)
+        .notna()
+        .any(axis=1)
+    )
     if state.verbose:
         print(
             f'  Infer: improvement value from {lot_values_from} on '
-            f'{int(replayed.notna().sum()):,d} of {len(ref_polys):,d} lots'
+            f'{int(replayed.sum()):,d} of {len(ref_polys):,d} lots'
         )
     return ref_polys
 
@@ -136,7 +193,7 @@ ACCOUNT_KEY_COLUMNS = ('parcel_id_local', 'parcel_id_alnum', 'parcel_id_alnum_pi
 def account_value_density(
     ref_polys: pd.DataFrame,
     key_columns: tuple[str, ...] = ACCOUNT_KEY_COLUMNS,
-    value_column: str = 'improvement_value',
+    value_column: str = 'improvement_value_market',
     tolerance: float = REPEATED_VALUE_TOLERANCE,
 ) -> pd.Series:
     """Improvement value per hectare, a repeated account value counted once.
@@ -187,19 +244,20 @@ def account_value_density(
     -------
     pandas.Series
         Value per hectare per polygon, aligned to *ref_polys*: the
-        reference's own `improvement_value_per_ha` where the value or
-        the area is not there to divide.
+        reference's own density (*value_column* with the suffix
+        `_per_ha`) where the value or the area is not there to divide.
     """
+    density_column = f'{value_column}_per_ha'
     density = (
-        pd.to_numeric(ref_polys['improvement_value_per_ha'], errors='coerce')
-        if 'improvement_value_per_ha' in ref_polys.columns
+        pd.to_numeric(ref_polys[density_column], errors='coerce')
+        if density_column in ref_polys.columns
         else pd.Series(np.nan, index=ref_polys.index)
     )
     area = _area_ha(ref_polys)
     if area is None or value_column not in ref_polys.columns:
         return density
     value = pd.to_numeric(ref_polys[value_column], errors='coerce')
-    if 'improvement_value_per_ha' not in ref_polys.columns:
+    if density_column not in ref_polys.columns:
         density = value / area
     divisor = area.copy()
     for key, repeated in _repeated_groups(
@@ -270,7 +328,7 @@ def beside_drawn_account(
     ref_polys: pd.DataFrame,
     with_footprint: pd.Index,
     key_columns: tuple[str, ...] = ACCOUNT_KEY_COLUMNS,
-    value_column: str = 'improvement_value',
+    value_column: str = 'improvement_value_market',
     tolerance: float = REPEATED_VALUE_TOLERANCE,
 ) -> pd.Series:
     """True on a polygon of an account that has a drawn outline elsewhere.
@@ -377,7 +435,9 @@ def _excluded_lots(
     'infer_spine_additions',
     phase='geometry',
     writes=['geometry', 'geometry_source', 'geometry_source_id'],
-    reads_from={'lot_values_from': ['improvement_value']},
+    reads_from={
+        'lot_values_from': ['improvement_value_market', 'improvement_value_assessed']
+    },
 )
 def infer_spine_additions(
     state: HarmonizeState,
@@ -407,6 +467,12 @@ def infer_spine_additions(
     reports a positive value is skipped with a warning rather than inferred
     against an uncalibrated threshold.
 
+    The improvement value is read for a threshold test
+    (`read_gate_improvement`): the market value where the lot states
+    one, else its assessed value, one basis per lot. In a state that
+    assesses at a fraction of market value, the calibrated thresholds
+    come from those assessed values too.
+
     The inferred GeoDataFrame is stored in
     ``state.metadata['inferred_from_<recipe_id>']`` for use by
     ``add_source_evidence``.
@@ -423,7 +489,7 @@ def infer_spine_additions(
         per purpose group to be eligible for inference; not applied when the
         reference carries no group column.
         ``value_per_ha_quantile`` (float, default 0.05) — quantile of
-        improvement_value_per_ha used as the lower inference bound.
+        improvement value per hectare used as the lower inference bound.
         ``group_gate_value_per_m2`` (float, optional) - a candidate with at
         least this improvement value per square meter passes the group
         gate whatever its group; for a county whose use codes lag new
@@ -489,13 +555,16 @@ def infer_spine_additions(
             state, ref_polys, recipe_id, lot_values_from
         )
 
-    if 'improvement_value_per_ha' not in ref_polys.columns:
+    read_polys = read_gate_improvement(ref_polys)
+    density_col = f'{IMPROVEMENT_READ_COLUMN}_per_ha'
+    if read_polys is None or density_col not in read_polys.columns:
         if state.verbose:
             print(
-                '  Infer: improvement_value_per_ha not available; '
+                '  Infer: no improvement value per hectare available; '
                 'skipping parcel-based inference.'
             )
         return state
+    ref_polys = read_polys
 
     # Parcels carry the assessor's class (its words, else a crosswalk's
     # translation, read as one column); fall back to damage_* for a
@@ -524,7 +593,7 @@ def infer_spine_additions(
         c
         for c in [
             group_col,
-            'improvement_value_per_ha',
+            density_col,
             'has_duplicate_geometry',
         ]
         if c is not None and c in ref_polys.columns
@@ -555,8 +624,8 @@ def infer_spine_additions(
         else pd.Series(dtype=float)
     )
 
-    imp_val_q_col = f'improvement_value_per_ha_q{q}'
-    has_imp = 'improvement_value_per_ha' in footprint_ref_data.columns
+    imp_val_q_col = f'{density_col}_q{q}'
+    has_imp = density_col in footprint_ref_data.columns
 
     # A parcel's $0 (or missing) improvement value means "no building", not
     # "a very cheap building" -- sources spell the same fact both ways, and
@@ -566,23 +635,16 @@ def infer_spine_additions(
     # (a zero-area parcel) is likewise not evidence of a building.
     if has_imp and has_group:
         linked = footprint_ref_data[
-            _positive_value_density(
-                footprint_ref_data['improvement_value_per_ha']
-            ).notna()
+            _positive_value_density(footprint_ref_data[density_col]).notna()
         ]
         imp_val_q_by_group = (
             linked.sample(frac=1)
             .reset_index()
             .drop_duplicates('parcel_id', keep=False)
-            .groupby(group_col)['improvement_value_per_ha']
+            .groupby(group_col)[density_col]
             .quantile((q, 0.5))
             .unstack()
-            .rename(
-                columns={
-                    q: imp_val_q_col,
-                    0.5: 'improvement_value_per_ha_median',
-                }
-            )
+            .rename(columns={q: imp_val_q_col, 0.5: f'{density_col}_median'})
             if not linked.empty
             else None
         )
@@ -607,7 +669,7 @@ def infer_spine_additions(
         floor_sample = _positive_value_density(
             ref_polys.loc[
                 ref_polys.index.isin(parcel_ids_with_footprint),
-                'improvement_value_per_ha',
+                density_col,
             ]
         ).dropna()
         if not floor_sample.empty:
@@ -616,8 +678,8 @@ def infer_spine_additions(
     if not has_imp or pd.isna(imp_val_floor):
         # No parcel has both a linked footprint and a positive improvement
         # value, so there is nothing to calibrate a threshold against (a
-        # source that maps improvement_value but ships it empty, or reports
-        # it only as part of a combined total).  Inferring on an
+        # source that maps an improvement value but ships it empty, or
+        # reports it only as part of a combined total).  Inferring on an
         # uncalibrated threshold is what produced the vacant-land
         # footprints; infer nothing instead, and say so.
         warnings.warn(
@@ -630,14 +692,14 @@ def infer_spine_additions(
         return state
 
     if state.verbose:
-        print(f'  Infer: footprint if improvement_value > $ {imp_val_floor:,.0f}/ha')
+        print(f'  Infer: footprint if improvement value > $ {imp_val_floor:,.0f}/ha')
 
     candidate_cols = [
         c
         for c in [
             group_col,
-            'improvement_value',
-            'improvement_value_per_ha',
+            IMPROVEMENT_READ_COLUMN,
+            density_col,
             'has_duplicate_geometry',
             'geometry',
         ]
@@ -667,7 +729,9 @@ def infer_spine_additions(
     # (account_value_density). The threshold above stays calibrated on
     # each polygon's stated density, as before.
     candidate_per_ha = _positive_value_density(
-        account_value_density(ref_polys).reindex(ref_candidates.index)
+        account_value_density(ref_polys, value_column=IMPROVEMENT_READ_COLUMN).reindex(
+            ref_candidates.index
+        )
     )
     if imp_val_q_col in ref_candidates.columns:
         threshold = (
@@ -732,9 +796,9 @@ def infer_spine_additions(
         drawn_lots = pd.Index(
             pairs.loc[~pairs.iloc[:, 0].isin(cluster_ids), 'parcel_id'].unique()
         )
-        beside = beside_drawn_account(ref_polys, drawn_lots).reindex(
-            ref_candidates.index, fill_value=False
-        )
+        beside = beside_drawn_account(
+            ref_polys, drawn_lots, value_column=IMPROVEMENT_READ_COLUMN
+        ).reindex(ref_candidates.index, fill_value=False)
         if state.verbose:
             print(
                 f'  Infer: {int((beside & n_col_ok & val_col_ok).sum()):,d} '

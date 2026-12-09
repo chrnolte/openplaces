@@ -188,15 +188,17 @@ def test_pooled_vote_weight_lets_one_source_outrank_another():
 
 
 def test_ratio_over_column_sum_and_nonpositive_total_is_missing():
-    df = pd.DataFrame({'improvement_value': [25.0, 0.0], 'land_value': [75.0, 0.0]})
+    df = pd.DataFrame(
+        {'improvement_value_market': [25.0, 0.0], 'land_value_market': [75.0, 0.0]}
+    )
     out = derive_indicators(
         _state(df),
         [
             {
                 'output': 'value_share_improvement',
                 'type': 'ratio',
-                'numerator': 'improvement_value',
-                'denominator': ['improvement_value', 'land_value'],
+                'numerator': 'improvement_value_market',
+                'denominator': ['improvement_value_market', 'land_value_market'],
             }
         ],
     ).curated

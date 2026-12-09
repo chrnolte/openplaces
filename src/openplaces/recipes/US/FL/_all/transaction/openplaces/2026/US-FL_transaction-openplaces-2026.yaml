@@ -288,8 +288,13 @@ pipeline_patch:
       # year (fldor)` where a neighboring year's roll did (the
       # maintainer's decision of 2026-10-24: keep the fallbacks, marked).
       source_token: fldor
+      # M40b: each basis carried (here and in the two passes below).
+      # The roll's LND_VAL, the former at-sale land value, is
+      # land_value_assessed; land_value_market is stated only where no
+      # land is classified use.
       columns: [tax_year, year_built, living_area_sqft, land_area_sqft,
-                market_value, land_value, n_dwellings, n_buildings]
+                total_value_market, land_value_market, land_value_assessed,
+                n_dwellings, n_buildings]
   # A house finished in the year it sold is not on that year's roll,
   # whose assessment date falls early in the year: the sale says
   # improved, the roll says vacant lot. Where the next roll states the
@@ -309,8 +314,13 @@ pipeline_patch:
       match_type_column: property_match_type
       restrict_to: {column: sale_vacant, equals: "Improved property"}
       source_token: fldor
+      # M40b: a roll before 2009 states no market land, so its values
+      # cannot say "vacant then"; its NO_BULDNG, which states 0 on the
+      # rolls of 2002 to 2007, can. Such a row is tested on the count.
+      structure_column: n_buildings
       columns: [tax_year, year_built, living_area_sqft, land_area_sqft,
-                market_value, land_value, n_dwellings, n_buildings]
+                total_value_market, land_value_market, land_value_assessed,
+                n_dwellings, n_buildings]
   # A sale before the roll's first vintage has no earlier year to take;
   # the nearest later one is the only evidence there is. Restricted to
   # sales already improved at the time, so a bare lot cannot inherit the
@@ -336,4 +346,5 @@ pipeline_patch:
       mark_unmatched: not_in_panel
       source_token: fldor
       columns: [tax_year, year_built, living_area_sqft, land_area_sqft,
-                market_value, land_value, n_dwellings, n_buildings]
+                total_value_market, land_value_market, land_value_assessed,
+                n_dwellings, n_buildings]

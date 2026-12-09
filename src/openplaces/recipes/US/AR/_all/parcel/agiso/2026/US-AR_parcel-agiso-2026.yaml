@@ -333,9 +333,9 @@ columns:
   city: adrcity
   postal_code: adrzip5
   tax_class_code: parceltype
-  land_value: landvalue
-  improvement_value: impvalue
-  total_value: totalvalue
+  land_value_market: landvalue
+  improvement_value_market: impvalue
+  total_value_market: totalvalue
   subdivision: subdivision
   tax_neighborhood_code: nbhd
   tax_district: taxcode

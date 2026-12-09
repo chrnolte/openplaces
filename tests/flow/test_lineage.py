@@ -56,16 +56,19 @@ _VALUE_CHAIN_RECIPES = (
 #: The value columns of that chain, as the recipes name them.
 _VALUE_COLUMNS = frozenset(
     {
-        'land_value',
-        'improvement_value',
-        'total_value',
-        'land_value_imputed',
-        'improvement_value_imputed',
+        'land_value_market',
+        'improvement_value_market',
+        'total_value_market',
+        'land_value_market_imputed',
+        'improvement_value_market_imputed',
         'structure_value',
         'structure_value_zero_reason',
-        'improvement_value_parcel',
-        'land_value_parcel',
-        'total_value_parcel',
+        'improvement_value_market_parcel',
+        'land_value_market_parcel',
+        'total_value_market_parcel',
+        'improvement_value_assessed_parcel',
+        'land_value_assessed_parcel',
+        'total_value_assessed_parcel',
         'n_dwellings_parcel',
     }
 )
@@ -85,26 +88,30 @@ def test_structure_value_chain_declares_its_deciding_steps():
             deciders[(use.recipe_id, use.step)] = decided
     assert deciders == {
         ('US_parcel-geospine-2026', 'link_by_id'): {
-            'land_value',
-            'improvement_value',
-            'total_value',
+            'land_value_market',
+            'improvement_value_market',
+            'total_value_market',
         },
         # V3: one step decides the account values on a lot.
         ('US_parcel-openplaces-2026', 'divide_account_values'): {
-            'land_value',
-            'improvement_value',
-            'total_value',
+            'land_value_market',
+            'improvement_value_market',
+            'total_value_market',
         },
         ('US_parcel-openplaces-2026', 'impute_land_value'): {
-            'land_value_imputed',
-            'improvement_value_imputed',
+            'land_value_market_imputed',
+            'improvement_value_market_imputed',
         },
         ('US_building-openplaces-2026', 'split_curated_values'): {
             'structure_value',
-            'improvement_value_parcel',
-            'land_value',
-            'land_value_parcel',
-            'total_value_parcel',
+            'improvement_value_market_parcel',
+            'land_value_market',
+            'land_value_market_parcel',
+            'total_value_market_parcel',
+            # The same split on the basis as taxed (ruling M40b).
+            'improvement_value_assessed_parcel',
+            'land_value_assessed_parcel',
+            'total_value_assessed_parcel',
             'n_dwellings_parcel',
         },
         ('US_building-openplaces-2026', 'derive_structure_value_zero_reason'): {
@@ -129,7 +136,7 @@ def test_structure_value_is_decided_once_in_the_building_curate():
     parcel_id = 'US_parcel-openplaces-2026'
     parcel = [use for use in _value_chain_steps() if use.recipe_id == parcel_id]
     assert [
-        use.step for use in lineage.writers('improvement_value_imputed', parcel)
+        use.step for use in lineage.writers('improvement_value_market_imputed', parcel)
     ] == ['impute_land_value']
 
 
@@ -140,10 +147,10 @@ def test_one_step_decides_the_account_values_on_a_lot():
     parcel_id = 'US_parcel-openplaces-2026'
     parcel = [use for use in lineage.all_steps() if use.recipe_id == parcel_id]
     for column in (
-        'land_value',
-        'improvement_value',
-        'total_value',
-        'other_value',
+        'land_value_market',
+        'improvement_value_market',
+        'total_value_market',
+        'other_value_market',
         'n_dwellings',
     ):
         deciders = [use.step for use in parcel if column in use.decides]
@@ -158,9 +165,9 @@ def test_the_parcel_geospine_takes_property_values_back_last():
     geospine_id = 'US_parcel-geospine-2026'
     geospine = [use for use in lineage.all_steps() if use.recipe_id == geospine_id]
     for column in (
-        'land_value',
-        'improvement_value',
-        'total_value',
+        'land_value_market',
+        'improvement_value_market',
+        'total_value_market',
         'n_dwellings',
         'tax_year',
         'building_style',
@@ -327,9 +334,18 @@ _MULTI_DECIDER_ALLOWLIST = {
             }
         ),
         'V1 to V4: the roll pass decides the harmonized value, the curate '
-        'divides it per lot; one has to become a named second pass',
+        'divides it per lot; one has to become a named second pass. The '
+        'assessed values follow the market ones through both steps '
+        '(ruling M40b, one basis per column), so they share the entry',
     )
-    for column in ('improvement_value', 'land_value', 'total_value')
+    for column in (
+        'improvement_value_market',
+        'land_value_market',
+        'total_value_market',
+        'improvement_value_assessed',
+        'land_value_assessed',
+        'total_value_assessed',
+    )
 }
 
 

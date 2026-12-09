@@ -47,6 +47,7 @@ from openplaces.io.harmonizer import (
     _register,
     restrict_to_admin_by_name,
 )
+from openplaces.io.harmonizer.source_outputs import refuse_stale_value_columns
 from openplaces.io.harmonizer.spine import _expand_auto_discover
 from openplaces.io.readers import get_entities
 from openplaces.io.sale_records import derive_sale_period
@@ -618,6 +619,9 @@ def append_last_sales(
         for src in _expand_auto_discover(sentinel, state):
             recipe_id = src['recipe_id']
             label = src.get('label', recipe_id)
+            refuse_stale_value_columns(
+                recipe_id, state.admin_id, 'append_last_sales', layer=src.get('layer')
+            )
             try:
                 table = get_entities(
                     recipe_id,

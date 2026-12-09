@@ -18,14 +18,14 @@ from openplaces.io.harmonizer.links import roll_values as rv
 from tests.links_patching import patch_links
 
 ROLL = 'US-XX-YY_property-roll-2026'
-VALUES = ['land_value', 'improvement_value', 'total_value']
+VALUES = ['land_value_market', 'improvement_value_market', 'total_value_market']
 SPEC = {
     'values': VALUES,
     'year': 'tax_year',
     'prior_year': {
-        'land_value': 'land_value_prior_year',
-        'improvement_value': 'improvement_value_prior_year',
-        'total_value': 'total_value_prior_year',
+        'land_value_market': 'land_value_market_prior_year',
+        'improvement_value_market': 'improvement_value_market_prior_year',
+        'total_value_market': 'total_value_market_prior_year',
     },
 }
 
@@ -43,9 +43,9 @@ def _statewide_spine(keys, land=None):
     frame = pd.DataFrame(
         {
             'parcel_id_local': keys,
-            'land_value': land,
-            'improvement_value': [10.0] * n,
-            'total_value': [x + 10.0 for x in land],
+            'land_value_market': land,
+            'improvement_value_market': [10.0] * n,
+            'total_value_market': [x + 10.0 for x in land],
             'tax_year': [2025.0] * n,
         }
     )
@@ -89,8 +89,8 @@ def test_tax_year_follows_only_the_values_the_roll_wrote(monkeypatch):
     out = _link(monkeypatch, spine, roll, {**SPEC, 'prior_year': {}})
     # B keeps the statewide value, and with it the statewide year.
     assert out['tax_year'].tolist() == [2026.0, 2025.0, 2026.0]
-    assert out['land_value'].tolist() == [150.0, 200.0, 350.0]
-    assert out['land_value_source'].tolist() == ['roll', 'statewide', 'roll']
+    assert out['land_value_market'].tolist() == [150.0, 200.0, 350.0]
+    assert out['land_value_market_source'].tolist() == ['roll', 'statewide', 'roll']
 
 
 def test_pending_record_takes_its_own_prior_year(monkeypatch):
@@ -105,11 +105,11 @@ def test_pending_record_takes_its_own_prior_year(monkeypatch):
     out = _link(monkeypatch, spine, roll, SPEC)
     # A keeps its 2026 figures; B takes its own 2025 ones, before the
     # statewide layer's, labeled with the roll and the year before.
-    assert out['land_value'].tolist() == [150.0, 190.0, 300.0]
-    assert out['improvement_value'].tolist() == [20.0, 40.0, 10.0]
-    assert out['total_value'].tolist() == [170.0, 230.0, 310.0]
+    assert out['land_value_market'].tolist() == [150.0, 190.0, 300.0]
+    assert out['improvement_value_market'].tolist() == [20.0, 40.0, 10.0]
+    assert out['total_value_market'].tolist() == [170.0, 230.0, 310.0]
     assert out['tax_year'].tolist() == [2026.0, 2025.0, 2025.0]
-    assert out['total_value_source'].tolist() == ['roll', 'roll', 'statewide']
+    assert out['total_value_market_source'].tolist() == ['roll', 'roll', 'statewide']
 
 
 def test_prior_year_never_mixes_with_a_partly_valued_record(monkeypatch):
@@ -118,8 +118,8 @@ def test_prior_year_never_mixes_with_a_partly_valued_record(monkeypatch):
     # B states a 2026 total but no land: it is valued, not pending.
     roll = _roll([['B', nan, nan, 260.0, 2026.0, 190.0, 40.0, 230.0]])
     out = _link(monkeypatch, spine, roll, SPEC)
-    assert out.loc[1, 'land_value'] == 200.0
-    assert out.loc[1, 'total_value'] == 260.0
+    assert out.loc[1, 'land_value_market'] == 200.0
+    assert out.loc[1, 'total_value_market'] == 260.0
     assert out.loc[1, 'tax_year'] == 2026.0
 
 
@@ -157,12 +157,12 @@ def test_statewide_value_is_emptied_where_the_covering_roll_omits_the_key(
 def test_values_from_a_county_scoped_source_are_kept(monkeypatch):
     keys = [f'K{i:03d}' for i in range(100)]
     spine = _statewide_spine(keys)
-    spine.loc[99, 'land_value_source'] = 'county'
+    spine.loc[99, 'land_value_market_source'] = 'county'
     roll = _covering_roll(keys[:99])
     out = _link(monkeypatch, spine, roll, {**SPEC, 'not_on_roll': True})
-    assert out.loc[99, 'land_value'] == 10000.0
-    assert out.loc[99, 'land_value_source'] == 'county'
-    assert pd.isna(out.loc[99, 'improvement_value'])
+    assert out.loc[99, 'land_value_market'] == 10000.0
+    assert out.loc[99, 'land_value_market_source'] == 'county'
+    assert pd.isna(out.loc[99, 'improvement_value_market'])
 
 
 def test_a_roll_under_the_coverage_bar_empties_nothing(monkeypatch):
@@ -171,7 +171,7 @@ def test_a_roll_under_the_coverage_bar_empties_nothing(monkeypatch):
     roll = _covering_roll(keys[:98])  # 98%, under the 99% default
     out = _link(monkeypatch, spine, roll, {**SPEC, 'not_on_roll': True})
     assert out[VALUES].notna().all().all()
-    assert (out.loc[98:, 'land_value_source'] == 'statewide').all()
+    assert (out.loc[98:, 'land_value_market_source'] == 'statewide').all()
 
 
 def test_a_stacked_lot_whose_units_the_roll_carries_is_kept(monkeypatch):
@@ -188,8 +188,8 @@ def test_a_stacked_lot_whose_units_the_roll_carries_is_kept(monkeypatch):
         _unit_lot_pairs=pairs,
     )
     lot = out['parcel_id_local'] == 'LOT-1'
-    assert out.loc[lot, 'land_value'].tolist() == [2.0]
-    assert out.loc[lot, 'land_value_source'].tolist() == ['roll']
+    assert out.loc[lot, 'land_value_market'].tolist() == [2.0]
+    assert out.loc[lot, 'land_value_market_source'].tolist() == ['roll']
 
 
 def test_a_spine_row_without_a_key_is_kept(monkeypatch):
@@ -197,7 +197,7 @@ def test_a_spine_row_without_a_key_is_kept(monkeypatch):
     spine = _statewide_spine(keys)
     roll = _covering_roll(keys[:199])
     out = _link(monkeypatch, spine, roll, {**SPEC, 'not_on_roll': True})
-    assert out.loc[199, 'land_value'] == 20000.0
+    assert out.loc[199, 'land_value_market'] == 20000.0
 
 
 def test_a_table_without_values_triggers_no_rule(monkeypatch):
@@ -231,7 +231,7 @@ def test_without_roll_values_nothing_changes(monkeypatch):
     ).spine
     # The behavior the rules exist to change: B's statewide 2025 value
     # under the roll's 2026 year, and no prior-year fill.
-    assert out['land_value'].tolist() == [150.0, 200.0, 350.0]
+    assert out['land_value_market'].tolist() == [150.0, 200.0, 350.0]
     assert out['tax_year'].tolist() == [2026.0, 2026.0, 2026.0]
 
 
@@ -239,9 +239,9 @@ def test_without_roll_values_nothing_changes(monkeypatch):
     'spec',
     [
         {'values': []},
-        {'values': ['land_value'], 'extra': 1},
-        {'values': ['land_value'], 'prior_year': {'n_rooms': 'x'}},
-        {'values': ['land_value'], 'min_coverage': 0},
+        {'values': ['land_value_market'], 'extra': 1},
+        {'values': ['land_value_market'], 'prior_year': {'n_rooms': 'x'}},
+        {'values': ['land_value_market'], 'min_coverage': 0},
     ],
 )
 def test_parse_rejects_a_malformed_block(spec):
@@ -294,7 +294,7 @@ def test_parcel_geospine_declares_the_roll_rules():
         for s in recipe['pipeline']
         if s.get('step') == 'link_by_id' and s.get('entity_type') == 'parcel'
     ]
-    assert all('total_value' in s['track_provenance'] for s in passes)
+    assert all('total_value_market' in s['track_provenance'] for s in passes)
 
 
 def test_hcad_maps_its_prior_year_columns():
@@ -302,9 +302,9 @@ def test_hcad_maps_its_prior_year_columns():
     from openplaces.recipe import get_recipe_by_id
 
     columns = get_recipe_by_id('US-TX-HAR_property-hcad-2026')['columns']
-    assert columns['land_value_prior_year'] == 'prior_land_val'
-    assert columns['improvement_value_prior_year'] == 'prior_bld_val'
-    assert columns['total_value_prior_year'] == 'prior_tot_mkt_val'
+    assert columns['land_value_market_prior_year'] == 'prior_land_val'
+    assert columns['improvement_value_market_prior_year'] == 'prior_bld_val'
+    assert columns['total_value_market_prior_year'] == 'prior_tot_mkt_val'
     registry = load_registry()
     for v in VALUES:
         assert registry.loc[f'{v}_prior_year', 'aggregation'] == 'sum'

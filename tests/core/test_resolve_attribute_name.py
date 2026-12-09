@@ -26,7 +26,10 @@ def test_exact_registry_row_wins():
 
 
 def test_suffixed_evidence_falls_back_to_base():
-    assert resolve_attribute_name('improvement_value_parcel') == 'improvement_value'
+    assert (
+        resolve_attribute_name('improvement_value_market_parcel')
+        == 'improvement_value_market'
+    )
     assert resolve_attribute_name('n_dwellings_overture') == 'n_dwellings'
     # These two have no registry rows of their own; they resolve to the base
     # occupancy_type row.
@@ -42,23 +45,24 @@ def test_unresolvable_name_returned_unchanged():
 
 
 def test_aggregate_rows_includes_suffixed_numeric_column():
-    # improvement_value_parcel resolves to improvement_value (registry sum),
-    # so the suffixed column is aggregated instead of silently dropped.
+    # improvement_value_market_parcel resolves to
+    # improvement_value_market (registry sum), so the suffixed column
+    # is aggregated instead of silently dropped.
     df = pd.DataFrame(
         {
             'group_id': ['a', 'a', 'b'],
-            'improvement_value_parcel': [1.0, 2.0, 4.0],
+            'improvement_value_market_parcel': [1.0, 2.0, 4.0],
         }
     )
     out = aggregate_rows(df, by='group_id')
     assert out is not None
-    assert out.loc['a', 'improvement_value_parcel'] == 3.0
-    assert out.loc['b', 'improvement_value_parcel'] == 4.0
+    assert out.loc['a', 'improvement_value_market_parcel'] == 3.0
+    assert out.loc['b', 'improvement_value_market_parcel'] == 4.0
 
 
 def test_aggregate_rows_keeps_unregistered_source_sidecar():
     # year_built_source has no registry row of its own (unlike
-    # improvement_value_parcel above, it isn't a recognized recipe-derived
+    # improvement_value_market_parcel above, it isn't a recognized recipe-derived
     # provenance suffix either) -- get_agg_func's generic _source fallback
     # is what keeps it from being silently dropped here.
     df = pd.DataFrame(

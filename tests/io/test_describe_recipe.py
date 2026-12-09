@@ -13,8 +13,8 @@ def output_file(tmp_path, monkeypatch):
     path = tmp_path / 'US-NC-WAK_parcel-test-2026.parquet'
     pd.DataFrame(
         {
-            'land_value': [1.0, 2.0],
-            'land_value_parcel': [10.0, 12.0],
+            'land_value_market': [1.0, 2.0],
+            'land_value_market_parcel': [10.0, 12.0],
             'not_registered_anywhere': ['a', 'b'],
         },
         index=pd.Index(['p1', 'p2'], name='parcel_id'),
@@ -34,15 +34,15 @@ def test_columns_join_to_the_registry_without_reading_rows(output_file):
     described = readers.describe_recipe('US-NC_parcel-test-2026', 'US-NC-WAK')
 
     assert list(described.index) == [
-        'land_value',
-        'land_value_parcel',
+        'land_value_market',
+        'land_value_market_parcel',
         'not_registered_anywhere',
         'parcel_id',
     ]
-    assert described.loc['land_value', 'attribute'] == 'land_value'
-    assert described.loc['land_value', 'aggregation'] == 'sum'
+    assert described.loc['land_value_market', 'attribute'] == 'land_value_market'
+    assert described.loc['land_value_market', 'aggregation'] == 'sum'
     # A provenance-suffixed evidence column resolves to its base.
-    assert described.loc['land_value_parcel', 'attribute'] == 'land_value'
+    assert described.loc['land_value_market_parcel', 'attribute'] == 'land_value_market'
     assert described.loc['not_registered_anywhere', 'attribute'] is None
     assert described.attrs['n_rows'] == 2
     assert described.attrs['admin_id'] == 'US-NC-WAK'

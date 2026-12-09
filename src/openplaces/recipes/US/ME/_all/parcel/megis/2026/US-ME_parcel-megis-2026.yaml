@@ -337,8 +337,8 @@ columns:
   owner_state: OWN_STATE
   owner_postal_code: OWN_ZIP
   last_sale_price: LS_PRICE
-  land_value: LAND_VAL
-  improvement_value: BLDG_VAL
+  land_value_assessed: LAND_VAL  # basis inferred
+  improvement_value_assessed: BLDG_VAL  # basis inferred
   n_dwellings: LIV_UNITS
   land_area_sqft: LOT_SIZE
   gross_floor_area_sqft: BLDG_SIZE
@@ -407,3 +407,8 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed

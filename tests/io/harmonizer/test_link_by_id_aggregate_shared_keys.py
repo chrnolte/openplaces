@@ -42,7 +42,7 @@ def _spine():
     return gpd.GeoDataFrame(
         {
             'parcel_id_alnum': ['p1', 'p1', 'p1', 'p2'],
-            'improvement_value': [100.0, 200.0, None, 400.0],
+            'improvement_value_market': [100.0, 200.0, None, 400.0],
             'geometry': [Point(i, i) for i in range(4)],
         },
         index=pd.Index(['u1', 'u2', 'u3', 'v1'], name='parcel_id'),
@@ -56,7 +56,7 @@ def _reference():
     return pd.DataFrame(
         {
             'parcel_id_alnum': ['p1', 'p1', 'p1', 'p2'],
-            'improvement_value': [100.0, 200.0, 300.0, 50.0],
+            'improvement_value_market': [100.0, 200.0, 300.0, 50.0],
         },
         index=pd.Index(['r1', 'r2', 'r3', 'r4'], name='parcel_id'),
     )
@@ -76,11 +76,11 @@ def linked(monkeypatch):
             mode='aggregate',
             spine_key='parcel_id_alnum',
             ref_key='parcel_id_alnum',
-            columns=['improvement_value'],
+            columns=['improvement_value_market'],
         )
         params.update(overrides)
         with pytest.warns(UserWarning):
-            return link_by_id(state, **params).spine['improvement_value']
+            return link_by_id(state, **params).spine['improvement_value_market']
 
     return run
 
@@ -128,7 +128,7 @@ def test_a_value_that_was_not_summed_is_stamped_on_every_sale_of_its_parcel(
         crs='epsg:4326',
     )
     parcels = pd.DataFrame(
-        {'parcel_id_local': ['p1', 'p2'], 'improvement_value': [300.0, 50.0]},
+        {'parcel_id_local': ['p1', 'p2'], 'improvement_value_market': [300.0, 50.0]},
         index=pd.Index(['p1', 'p2'], name='parcel_id'),
     )
     monkeypatch.setattr(
@@ -143,6 +143,11 @@ def test_a_value_that_was_not_summed_is_stamped_on_every_sale_of_its_parcel(
             mode='aggregate',
             spine_key='parcel_id_local',
             ref_key='parcel_id_local',
-            columns=['improvement_value'],
+            columns=['improvement_value_market'],
         )
-    assert state.spine['improvement_value'].tolist() == [300.0, 300.0, 300.0, 50.0]
+    assert state.spine['improvement_value_market'].tolist() == [
+        300.0,
+        300.0,
+        300.0,
+        50.0,
+    ]

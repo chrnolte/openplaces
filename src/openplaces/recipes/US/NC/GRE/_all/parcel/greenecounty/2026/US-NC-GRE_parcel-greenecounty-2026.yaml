@@ -64,10 +64,10 @@ columns:
   owner_admin2_id_admin1: STATE_OR_COUNTRY
   owner_postal_code: ZIP_CODE
   last_sale_date: DEED_DATE
-  land_value: CURRENT_LAND_VALUE
-  improvement_value: CURRENT_BLDG_VALUE
-  total_value: COST_TOTAL_VALUE
-  current_use_value: AG_LAND_VALUE
+  land_value_market: CURRENT_LAND_VALUE
+  improvement_value_market: CURRENT_BLDG_VALUE
+  total_value_market: COST_TOTAL_VALUE
+  land_value_use: AG_LAND_VALUE
   subdivision: SUBDIVISION
 
 transformations:
@@ -80,9 +80,9 @@ transformations:
   # AG_LAND_VALUE is 0 outside the present-use program.
   - type: unary
     operation: null_if_equal
-    input: current_use_value
+    input: land_value_use
     args: {value: 0}
-    output: current_use_value
+    output: land_value_use
 
 columns_to_categorical:
   - owner_admin2_id_admin1

@@ -127,7 +127,7 @@ def test_a_caller_key_does_not_replace_the_supplements_key(monkeypatch):
 def test_other_discovery_skips_a_keyed_supplement(monkeypatch):
     # A parcel spine's property join: the roll joins on parcel_id_local,
     # and the keyed supplement is never loaded.
-    roll = pd.DataFrame({'parcel_id_local': ['g1'], 'total_value': [100.0]})
+    roll = pd.DataFrame({'parcel_id_local': ['g1'], 'total_value_market': [100.0]})
     _patch(monkeypatch, {_ROLL: roll})
     parcels = pd.DataFrame(
         {'parcel_id_local': ['g1', 'g2']},
@@ -138,11 +138,11 @@ def test_other_discovery_skips_a_keyed_supplement(monkeypatch):
         _state(parcels, spine_source_ids=()),
         auto_discover=True,
         entity_type='property',
-        columns=['total_value', 'n_bedrooms'],
+        columns=['total_value_market', 'n_bedrooms'],
         count_as=False,
     )
 
-    assert state.spine.loc['a', 'total_value'] == 100.0
+    assert state.spine.loc['a', 'total_value_market'] == 100.0
     assert 'n_bedrooms' not in state.spine.columns
 
 

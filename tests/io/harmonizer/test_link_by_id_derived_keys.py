@@ -91,7 +91,7 @@ def test_auto_discovered_link_does_not_copy_the_parcel_key(monkeypatch):
         {
             'parcel_id_local': [None, 'K2'],
             'parcel_id_assessor': ['K1', 'K2'],
-            'land_value': [None, None],
+            'land_value_market': [None, None],
         },
         index=pd.Index(['a', 'b'], name='parcel_id'),
     )
@@ -101,7 +101,7 @@ def test_auto_discovered_link_does_not_copy_the_parcel_key(monkeypatch):
         {
             'parcel_id_local': ['0', '0'],
             'parcel_id_assessor': ['K1', 'K2'],
-            'land_value': [5.0, 7.0],
+            'land_value_market': [5.0, 7.0],
         }
     )
     _patch_reference(monkeypatch, ref)
@@ -133,4 +133,4 @@ def test_auto_discovered_link_does_not_copy_the_parcel_key(monkeypatch):
     # The spine's own missing key stays missing rather than taking '0'.
     assert pd.isna(state.spine['parcel_id_local'].iloc[0])
     assert state.spine['parcel_id_local'].iloc[1] == 'K2'
-    assert state.spine['land_value'].tolist() == [5.0, 7.0]
+    assert state.spine['land_value_market'].tolist() == [5.0, 7.0]

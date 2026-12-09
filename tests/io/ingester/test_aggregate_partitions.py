@@ -107,7 +107,7 @@ def test_streamed_aggregate_writes_rows_and_footer(tmp_path, capsys):
 def test_streamed_aggregate_unions_columns_across_vintages(tmp_path):
     """A column one vintage lacks is null there, not a lost column.
 
-    This is the Florida case exactly: `improvement_value` was derived by
+    This is the Florida case exactly: `improvement_value_market` was derived by
     a recipe change, so a re-ingested vintage carries it and an older
     file need not.
     """
@@ -115,7 +115,7 @@ def test_streamed_aggregate_unions_columns_across_vintages(tmp_path):
     old = tmp_path / 'old.parquet'
     new = tmp_path / 'new.parquet'
     save_parquet(pd.DataFrame({'a': [1, 2]}), old)
-    save_parquet(pd.DataFrame({'a': [3], 'improvement_value': [500]}), new)
+    save_parquet(pd.DataFrame({'a': [3], 'improvement_value_market': [500]}), new)
 
     _aggregate_to_file(
         final,
@@ -127,8 +127,8 @@ def test_streamed_aggregate_unions_columns_across_vintages(tmp_path):
 
     result = read_parquet(final)
     assert len(result) == 3
-    assert 'improvement_value' in result.columns
-    assert result['improvement_value'].notna().sum() == 1
+    assert 'improvement_value_market' in result.columns
+    assert result['improvement_value_market'].notna().sum() == 1
     assert set(result['a']) == {1, 2, 3}
 
 

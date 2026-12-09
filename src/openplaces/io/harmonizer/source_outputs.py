@@ -46,6 +46,10 @@ class UnexplainedEmptySpineError(RuntimeError):
     """A spine without rows whose inputs do not all say why they are empty."""
 
 
+class StaleValueColumnsError(SourceNotIngestedError):
+    """An ingest output stores value columns under names without a basis."""
+
+
 def require_source_ingested(recipe_id: str, admin_id, step: str, layer=None) -> None:
     """Raise when a source covering *admin_id* has no output file for it.
 
@@ -80,6 +84,11 @@ def require_source_ingested(recipe_id: str, admin_id, step: str, layer=None) -> 
     UnexplainedEmptySourceError
         Naming the recipe, the unit and the file, for an output with no
         rows and no recorded reason.
+    StaleValueColumnsError
+        Naming the file and its columns, for an output that stores a
+        value column without a basis (`land_value`, `market_value`):
+        it was ingested before value columns named their basis (ruling
+        M40b) and has to be ingested again.
     """
     if admin_id is None or is_undiscoverable(recipe_id):
         return
@@ -107,6 +116,76 @@ def require_source_ingested(recipe_id: str, admin_id, step: str, layer=None) -> 
             'this unit (with --reprocess where a file exists) before building '
             'its spine, or hold or exclude the recipe for the run.'
         )
+    _refuse_stale_value_columns(recipe, admin_id, step, layer)
+
+
+def refuse_stale_value_columns(recipe_id: str, admin_id, step: str, layer=None) -> None:
+    """Raise when an ingest output stores value columns without a basis.
+
+    For a step that reads an ingest output directly rather than through
+    `require_source_ingested` (a link reference, a roll panel, a sales
+    file). A recipe of another stage, a held or run-excluded recipe, one
+    that cannot be loaded and a file that does not exist are not
+    checked.
+
+    Parameters
+    ----------
+    recipe_id : str
+        The recipe the step is about to read.
+    admin_id : str or AdminId
+        The unit being built.
+    step : str
+        The step reading it, named in the error.
+    layer : str, optional
+        A bundled `additional_layers` table of the recipe.
+
+    Raises
+    ------
+    StaleValueColumnsError
+        Naming the file and its columns.
+    """
+    if admin_id is None or is_undiscoverable(recipe_id):
+        return
+    from openplaces.recipe import get_recipe_by_id
+
+    try:
+        recipe = get_recipe_by_id(recipe_id)
+    except (OSError, ValueError, KeyError):
+        return
+    if not isinstance(recipe, dict):
+        return
+    if (recipe.get('stage') or 'ingest') != 'ingest':
+        return
+    _refuse_stale_value_columns(recipe, admin_id, step, layer)
+
+
+def _refuse_stale_value_columns(recipe, admin_id, step: str, layer) -> None:
+    # A renamed column whose meaning changed (land_value, now
+    # land_value_market) has no read alias, so an ingest stored under
+    # the old name would read as one with no values at all, and every
+    # table built on it would lose them without a word. One schema
+    # read per file, no rows; a file without columns (an empty marker)
+    # passes.
+    from openplaces.core.value_basis import is_basisless_value_column
+    from openplaces.io.readers import list_entity_output_paths
+    from openplaces.io.tables import parquet_columns
+
+    try:
+        paths = list_entity_output_paths(recipe, admin_id, layer=layer)
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    for path in paths:
+        if not path.exists():
+            continue
+        stale = [c for c in parquet_columns(path) if is_basisless_value_column(c)]
+        if stale:
+            raise StaleValueColumnsError(
+                f'{step}: {path} stores value columns without a basis '
+                f'({", ".join(stale)}): ingested before value columns named '
+                'their basis; re-ingest this source (python -m '
+                f'openplaces.flow.run_stage ingest {recipe.get("recipe_id")} '
+                f'{admin_id} --reprocess).'
+            )
 
 
 def require_spine_built(recipe_id: str, admin_id, step: str) -> None:

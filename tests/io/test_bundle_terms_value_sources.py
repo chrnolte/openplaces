@@ -16,7 +16,12 @@ RECIPE = 'US_parcel-openplaces-2026'
 def test_cells_are_counted_per_specific_token():
     frame = pd.DataFrame(
         {
-            'land_value_source': ['examplecad', 'examplecad+imputed', None, 'withheld'],
+            'land_value_market_source': [
+                'examplecad',
+                'examplecad+imputed',
+                None,
+                'withheld',
+            ],
             'tax_class_description_source': [
                 'parcel',
                 'statelayer',
@@ -24,7 +29,7 @@ def test_cells_are_counted_per_specific_token():
                 None,
             ],
             'geometry_source': ['statelayer'] * 4,
-            'land_value': [1, 2, 3, 4],
+            'land_value_market': [1, 2, 3, 4],
         }
     )
     assert value_source_cells(frame) == {'examplecad': 2, 'statelayer': 2}

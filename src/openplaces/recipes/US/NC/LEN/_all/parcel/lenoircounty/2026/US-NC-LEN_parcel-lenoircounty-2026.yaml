@@ -106,10 +106,10 @@ columns:
   # ImproveFMV on all 36,115 valued rows; LandLUVCur equals LandFMVCur
   # except on 3,475 rows, the rows LandUseCur marks Y. current_use_value
   # is kept only where it differs from the market land.
-  land_value: LandFMVCur
-  improvement_value: ImproveFMV
-  total_value: TotalFMVCu
-  current_use_value: LandLUVCur
+  land_value_market: LandFMVCur
+  improvement_value_market: ImproveFMV
+  total_value_market: TotalFMVCu
+  land_value_use: LandLUVCur
 
 transformations:
   - type: string
@@ -123,7 +123,7 @@ transformations:
   # cell missing on rows outside the present-use program.
   - type: binary
     operation: subtract
-    inputs: [current_use_value, land_value]
+    inputs: [land_value_use, land_value_market]
     output: _use_gap
   - type: unary
     operation: null_if_equal
@@ -132,8 +132,8 @@ transformations:
     output: _use_gap
   - type: binary
     operation: add
-    inputs: [_use_gap, land_value]
-    output: current_use_value
+    inputs: [_use_gap, land_value_market]
+    output: land_value_use
 
   # DateSold uses the literal string '0' rather than null for "no
   # recorded sale" on ~27% of rows. Nothing casts this column to a

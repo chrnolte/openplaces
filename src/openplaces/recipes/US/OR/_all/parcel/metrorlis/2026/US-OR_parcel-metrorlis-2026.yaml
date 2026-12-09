@@ -338,9 +338,9 @@ columns:
   address: SITEADDR
   city: SITECITY
   postal_code: SITEZIP
-  land_value: LANDVAL
-  improvement_value: BLDGVAL
-  total_value: TOTALVAL
+  land_value_market: LANDVAL
+  improvement_value_market: BLDGVAL
+  total_value_market: TOTALVAL
   year_built: YEARBUILT
   tax_class_description: LANDUSE
   tax_class_code: PROP_CODE
@@ -369,19 +369,19 @@ transformations:
   # minimum is exactly 0, no negative sentinel like MN's -9999 here).
   - type: unary
     operation: null_if_equal
-    input: land_value
+    input: land_value_market
     args: {value: 0}
-    output: land_value
+    output: land_value_market
   - type: unary
     operation: null_if_equal
-    input: improvement_value
+    input: improvement_value_market
     args: {value: 0}
-    output: improvement_value
+    output: improvement_value_market
   - type: unary
     operation: null_if_equal
-    input: total_value
+    input: total_value_market
     args: {value: 0}
-    output: total_value
+    output: total_value_market
   - type: unary
     operation: null_if_equal
     input: last_sale_price

@@ -40,7 +40,7 @@ def _frame(crs=PROJECTED):
     frame = gpd.GeoDataFrame(
         {
             'parcel_id_admin3': [None, '123-45-678'],
-            'land_value': [10_000, 20_000],
+            'land_value_market': [10_000, 20_000],
             'building_value': [0, 150_000],
             'year_built': [None, 1974],
             'geometry': [_rect(0, 0, 200, 0.5), _rect(0, 100, 100, 100)],
@@ -85,7 +85,7 @@ def test_a_collapsed_polygon_is_a_candidate_rather_than_a_survivor():
     frame = gpd.GeoDataFrame(
         {
             'parcel_id_admin3': [None, '123-45-678'],
-            'land_value': [None, 20_000],
+            'land_value_market': [None, 20_000],
             'building_value': [None, 150_000],
             'year_built': [None, 1974],
             'geometry': [collapsed, _rect(0, 100, 100, 100)],

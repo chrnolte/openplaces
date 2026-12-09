@@ -104,7 +104,7 @@ def test_point_columns_without_a_point_file_are_refused():
     Silently dropping them would ship a bundle missing columns the
     recipe says it carries.
     """
-    recipe = _recipe(point_columns=['sale_price_to_assessed_ratio'])
+    recipe = _recipe(point_columns=['sale_price_to_total_value_market_ratio'])
 
     with pytest.raises(ValueError, match='no point file'):
         _share_spec(recipe)

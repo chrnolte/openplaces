@@ -197,7 +197,7 @@ def test_rows_differing_only_in_owner_fields_are_one_property():
     # account's full value; the second account has two real units.
     rows = _roll(
         ['LOT'] * 3 + ['LOT2'] * 2,
-        land_value=[100.0, 100.0, 100.0, 50.0, 60.0],
+        land_value_market=[100.0, 100.0, 100.0, 50.0, 60.0],
         owner_name=['Owner A', 'Owner B', 'Owner C', 'Owner D', 'Owner D'],
         owner_postal_code=['00001', '00002', '00003', '00004', '00004'],
     )
@@ -208,7 +208,7 @@ def test_rows_differing_only_in_owner_fields_are_one_property():
         assert ids[:3].nunique() == 1
         assert ids[3:].nunique() == 2
         merged = merge_on_id(rows, ids, 'property_id')
-        assert merged['land_value'].sum() == 210.0
+        assert merged['land_value_market'].sum() == 210.0
     # The ids do not depend on whether the build kept the owner columns.
     stripped = rows.drop(columns=['owner_name', 'owner_postal_code'])
     with_owner, _ = mint_ids(rows, ADMIN, 'account', 'u', repeats_by_content=True)

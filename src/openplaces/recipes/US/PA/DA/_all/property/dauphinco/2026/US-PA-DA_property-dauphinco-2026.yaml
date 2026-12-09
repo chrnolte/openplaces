@@ -43,8 +43,8 @@ csv_dtype: str
 
 columns:
   parcel_id_assessor: property_id
-  land_value: land
-  improvement_value: building
+  land_value_assessed: land  # basis inferred
+  improvement_value_assessed: building  # basis inferred
   clean_and_green: cleangrn
   tax_class_code: py_used_code
   owner_relationship: relationship
@@ -115,8 +115,8 @@ transformation_patterns:
     operation: to_numeric
     pattern: "{column}"
     apply_to_columns:
-      - land_value
-      - improvement_value
+      - land_value_assessed
+      - improvement_value_assessed
 
 # Standardized cross-comparable matching key, joining this evidence back
 # onto the parcel geometry spine (US-PA-DA_parcel-dauphinco-2026) during
@@ -128,3 +128,8 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed

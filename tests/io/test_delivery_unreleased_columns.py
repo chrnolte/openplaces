@@ -21,7 +21,7 @@ from openplaces.io.delivery import (
 )
 from openplaces.recipe import get_output_path
 
-CANONICAL = ['admin3_id', 'land_value', 'parcel_id_local']
+CANONICAL = ['admin3_id', 'land_value_market', 'parcel_id_local']
 
 
 def _recipe(columns=CANONICAL):
@@ -45,7 +45,7 @@ def county(mock_data_root):
     frame = pd.DataFrame(
         {
             'admin3_id': ['US-NC-AL'] * 2,
-            'land_value': [10_000.0, 20_000.0],
+            'land_value_market': [10_000.0, 20_000.0],
             'parcel_id_local': ['p0', 'p1'],
             # Fabricated region ids, as an installation that switched
             # the optional link on would hold them.

@@ -36,7 +36,7 @@ def test_a_lot_with_one_valued_building_gives_it_every_dwelling():
         ]
     )
     ref = pd.DataFrame(
-        {'improvement_value': [7_000_000.0], 'n_dwellings': [5.0]},
+        {'improvement_value_market': [7_000_000.0], 'n_dwellings': [5.0]},
         index=pd.Index(['P1']),
     )
     priority = pd.Series(
@@ -47,11 +47,11 @@ def test_a_lot_with_one_valued_building_gives_it_every_dwelling():
         pairs, ref, spine_id_col='fid', priority=priority, dwelling_linked_ids={'F1'}
     )
     assert out.loc['F1', 'n_dwellings'] == 5.0
-    assert out.loc['F1', 'improvement_value'] == 7_000_000.0
+    assert out.loc['F1', 'improvement_value_market'] == 7_000_000.0
     # Secondaries hold no dwelling; their zero is emptied in the recipe.
     assert (out.loc[['F2', 'F3', 'F4'], 'n_dwellings'] == 0.0).all()
     # Value per dwelling is the lot's improvement per unit.
-    per_home = out.loc['F1', 'improvement_value'] / out.loc['F1', 'n_dwellings']
+    per_home = out.loc['F1', 'improvement_value_market'] / out.loc['F1', 'n_dwellings']
     assert per_home == 1_400_000.0
 
 
@@ -61,7 +61,7 @@ def test_dwellings_follow_the_improvement_value_weights():
     # the same, the lot's improvement per unit.
     pairs = _pairs([('F1', 'P1', 200.0), ('F2', 'P1', 100.0)])
     ref = pd.DataFrame(
-        {'improvement_value': [3_000_000.0], 'n_dwellings': [12.0]},
+        {'improvement_value_market': [3_000_000.0], 'n_dwellings': [12.0]},
         index=pd.Index(['P1']),
     )
     priority = pd.Series(['primary', 'primary'], index=['F1', 'F2'])
@@ -72,7 +72,7 @@ def test_dwellings_follow_the_improvement_value_weights():
     # Floor area 200 and 400: a third and two thirds.
     assert out.loc['F1', 'n_dwellings'] == 4.0
     assert out.loc['F2', 'n_dwellings'] == 8.0
-    per_home = out['improvement_value'] / out['n_dwellings']
+    per_home = out['improvement_value_market'] / out['n_dwellings']
     assert per_home.round(2).nunique() == 1
     assert per_home.iloc[0] == pytest.approx(250_000.0)
 
@@ -91,7 +91,7 @@ def test_a_lot_without_a_count_passes_none_to_its_buildings():
         ]
     )
     ref = pd.DataFrame(
-        {'improvement_value': [1.0, 1.0, 1.0], 'n_dwellings': [None, 0.0, 3.0]},
+        {'improvement_value_market': [1.0, 1.0, 1.0], 'n_dwellings': [None, 0.0, 3.0]},
         index=pd.Index(['P1', 'P2', 'P3']),
     )
     priority = pd.Series(

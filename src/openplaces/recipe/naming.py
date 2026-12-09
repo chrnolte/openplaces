@@ -183,8 +183,9 @@ def resolve_attribute_name(column: str) -> str:
     names merely end in a source-like token (``n_footprints_per_parcel``,
     ``priority_on_parcel``, ``parcel_id_local``) resolve to themselves. Only
     unregistered names fall back to stripping a provenance suffix
-    (``improvement_value_parcel`` -> ``improvement_value``); a name that is
-    neither registered nor suffixed is returned unchanged.
+    (``improvement_value_market_parcel`` -> ``improvement_value_market``);
+    a name that is neither registered nor suffixed is returned
+    unchanged.
     """
     from openplaces.core.attribute_registry import load_registry
 
@@ -263,7 +264,7 @@ def attribute_of(column: str) -> str:
     attribute. At each step the markers are tried in this order:
 
     1. a `_source` sidecar (`year_built_source`);
-    2. a modifier in `COLUMN_MODIFIERS` (`improvement_value_per_area`,
+    2. a modifier in `COLUMN_MODIFIERS` (`improvement_value_market_per_area`,
        `occupancy_group_building_nsi_all`, `address_original`) or a sale-window
        form in `SALE_WINDOW_FORMS` (`year_built_max_after_sale`);
     3. a provenance suffix (`structure_value_building_nsi`,

@@ -88,14 +88,14 @@ def test_flag_conflict_columns_keep_their_flag_slot():
                 'occupancy_type',
                 'geometry',
                 'occupancy_type_source',
-                'improvement_value_parcel',
+                'improvement_value_market_parcel',
             ]
         )
     )
     assert list(state.curated.columns) == [
         'occupancy_type',
         'occupancy_type_source',
-        'improvement_value_parcel',
+        'improvement_value_market_parcel',
         'occupancy_type_conflict',
         'geometry',
     ]
@@ -116,7 +116,7 @@ def test_bare_parcel_ids_lead_the_parcel_evidence_group():
                 'tax_class_label_parcel',
                 'roof_shape',
                 'geometry',
-                'improvement_value_parcel',
+                'improvement_value_market_parcel',
                 'area_m2',
                 'n_parcels_per_footprint',
                 'parcel_id_all',
@@ -131,6 +131,6 @@ def test_bare_parcel_ids_lead_the_parcel_evidence_group():
         'parcel_id_all',
         'parcel_id_local',
         'tax_class_label_parcel',
-        'improvement_value_parcel',
+        'improvement_value_market_parcel',
         'geometry',
     ]

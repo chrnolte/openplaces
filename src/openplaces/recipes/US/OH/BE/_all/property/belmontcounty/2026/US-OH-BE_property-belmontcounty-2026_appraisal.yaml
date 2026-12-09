@@ -37,26 +37,39 @@ process_by:
 columns:
   parcel_id_assessor: Parcel_Number
   tax_class_code: Land_Use_Code
-  land_value: Total_Appraised_Land
-  improvement_value: Total_Appraised_Improvement
+  land_value_market: Total_Appraised_Land  # basis inferred
+  improvement_value_market: Total_Appraised_Improvement  # basis inferred
   tax_neighborhood_code: Neighborhood
 
 transformations:
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
+  # Item 6 derived total (M40b): the table states land and improvement
+  # at market and no total, so the market total is their sum, written
+  # only where both are stated.
+  - type: binary
+    operation: add
+    inputs: [land_value_market, improvement_value_market]
+    output: total_value_market
+
+# Columns the transformations derive rather than copy, each with the
+# method its _source label names.
+derived_columns:
+  total_value_market: sum_of_parts
 
 columns_to_categorical:
   - tax_class_code
 
 aggregation_function:
-  land_value: sum
-  improvement_value: sum
+  land_value_market: sum
+  improvement_value_market: sum
+  total_value_market: sum
   tax_neighborhood_code: first
 
 supplements: US-OH-BE_property-belmontcounty-2026
@@ -68,3 +81,8 @@ parcel_id_local:
 save_to:
   data_dir: cache
   filename: appraisal
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market

@@ -58,7 +58,7 @@ pipeline:
   # its living area the sum; the counts sum; the total value sums. Fills
   # only where the parcel spine has nothing, so a county whose parcel
   # layer carries the attribute directly keeps it.
-  # improvement_value is the one exception (recover): a stacked lot keeps
+  # improvement_value_market is the one exception (recover): a stacked lot keeps
   # only what its units agree on, so a condominium lot's improvement is
   # missing or zero while its units record it. The units' recorded sum
   # replaces that, and only where a unit records a positive figure. A
@@ -76,7 +76,9 @@ pipeline:
     # A standalone roll keys on the local parcel id; a roll bundled with
     # its parcel layer (MassGIS L3_ASSESS) on the state-wide one.
     key: [parcel_id_local, parcel_id_admin2]
-    recover: [improvement_value]
+    # M40b: each basis carried (recover and the sums below), as the
+    # bare names were.
+    recover: [improvement_value_market, improvement_value_assessed]
     # building_style (prefer, distinct): a lot's style is every style
     # its properties state, once each. The parcel geospine no longer
     # copies a roll's or a property layer's style onto the lot
@@ -89,17 +91,20 @@ pipeline:
       year_built: min
       living_area_sqft: sum
       gross_floor_area_sqft: sum
-      total_value: sum
-      improvement_value: sum
+      total_value_market: sum
+      improvement_value_market: sum
+      total_value_assessed: sum
+      improvement_value_assessed: sum
       # Land rides the geospine only when the roll's own table carries
       # it; a values table that `supplements:` the roll stays in the
       # property spine (Alexandria, Arlington), so land is reduced here
       # too. Without it impute_land_value skips the unit entirely.
-      land_value: sum
-      # Part of total_value that is neither land nor building (MassGIS
+      land_value_market: sum
+      land_value_assessed: sum
+      # Part of total_value_market that is neither land nor building (MassGIS
       # OTHER_VAL); impute_land_value subtracts it before reading the
       # rest of a total as land.
-      other_value: sum
+      other_value_market: sum
       # Land area as the roll states it, kept beside the geometry's
       # own area as a check on it. A unit's row states the lot's land
       # or its own share of it: the largest stated area is the lot's
@@ -153,10 +158,10 @@ pipeline:
   - step: divide_account_values
     recipe_id: US_property-spine-2026
     building_recipe_id: US_building-spine-2026
-    by_area: [land_value, other_value]
-    by_floor_area: [improvement_value, n_dwellings]
-    total: total_value
-    layer_columns: [land_value, improvement_value]
+    by_area: [land_value_market, other_value_market]
+    by_floor_area: [improvement_value_market, n_dwellings]
+    total: total_value_market
+    layer_columns: [land_value_market, improvement_value_market]
     min_piece_m2: 10
     cluster_sources: [condo_cluster]
     # A lot whose 0 improvement is where its accounts put it (all of a
@@ -165,7 +170,7 @@ pipeline:
     # total-only roll its total (the roll's, by area) and its land (the
     # layer's) cannot confirm it.
     on_other_lots:
-      improvement_value: improvement_value_on_other_lots
+      improvement_value_market: improvement_value_market_on_other_lots
     # A lot's dwelling count of 0 is an observation only where an
     # account on it states 0. Where its accounts leave the count blank,
     # a 0 the lot holds is the parcel layer's empty field (a GIS
@@ -177,7 +182,7 @@ pipeline:
     # Measured 2026-11-22 on US-FL-LA: step re-run on the stored curate, 70,441 lot zeros became missing, 802 stated zeros stay.
     unstated_zero_missing: [n_dwellings]
     # Same lanes as decide_stories in US_building-openplaces-2026.
-    stories:
+    stories: &account_stories
       floor_height_m: 3.5
       valid_range: [1, 110]
       evidence:
@@ -194,6 +199,23 @@ pipeline:
           entity_recipe: US_footprint-spine-2026
           key: footprint_id
           column: n_stories_building_cheer
+
+  # M40b: each basis carried. The assessed values are divided by the
+  # same rules in a call of their own, so that the total's identity
+  # check compares parts and total of one basis and no column (the
+  # dwelling count above all) is divided twice. Its own report file
+  # keeps the market call's report from being overwritten.
+  - step: divide_account_values
+    recipe_id: US_property-spine-2026
+    building_recipe_id: US_building-spine-2026
+    by_area: [land_value_assessed]
+    by_floor_area: [improvement_value_assessed]
+    total: total_value_assessed
+    layer_columns: [land_value_assessed, improvement_value_assessed]
+    min_piece_m2: 10
+    cluster_sources: [condo_cluster]
+    report: account-values-conservation-assessed.csv
+    stories: *account_stories
 
   # Foundation and construction type, translated per property from each
   # source's own words by US_property-openplaces-2026 (see
@@ -238,7 +260,7 @@ pipeline:
   # physical predictors (area-weighted crosswalk from the legacy reference
   # parcel dataset). Canonical column names drop the `_fmv2026` product
   # suffix (value suffixes like radius/year/model variant are kept, so e.g.
-  # the 2500m/50m coastal-water-share variants stay distinct); land_value
+  # the 2500m/50m coastal-water-share variants stay distinct); land_value_market
   # additionally drops its `_2010` vintage suffix, landing on the plain
   # registered name. A gather step, so it runs with the other gathers
   # before any decision (moved up from after the votes 2026-09-29; no
@@ -325,8 +347,15 @@ pipeline:
   # negative here is unknown, not a figure, and the apportionment
   # conservation check downstream assumes non-negative references. Runs
   # before any imputation so the estimate can fill and mark it.
+  # M40b: each basis checked, as the bare names were.
   - step: null_out_of_range
-    columns: [improvement_value, land_value, total_value]
+    columns:
+      - improvement_value_market
+      - land_value_market
+      - total_value_market
+      - improvement_value_assessed
+      - land_value_assessed
+      - total_value_assessed
     minimum: 0
 
   # These parcel_id_assessor values are non-taxable placeholders, not real
@@ -597,8 +626,8 @@ pipeline:
           # building curate's 0.025 (mh_value_share_max) is a separate
           # value, not aligned with this one.
           - type: value_share_at_least
-            value: land_value
-            total: [land_value, improvement_value]
+            value: land_value_market
+            total: [land_value_market, improvement_value_market]
             min_ratio: &negligible_value_share 0.01
 
       # Condominiums: characterized by near-zero land value and non-zero improvement value.
@@ -606,8 +635,8 @@ pipeline:
         min_score: 2
         indicators:
           - type: value_share_below
-            value: land_value
-            total: [land_value, improvement_value]
+            value: land_value_market
+            total: [land_value_market, improvement_value_market]
             max_ratio: *negligible_value_share
             include_zero: true
           - type: any_of
@@ -651,8 +680,8 @@ pipeline:
                 values: [Single Family, Multi Family]
           # Excludes Condominium pattern by requiring a minimal land-value share.
           - type: value_share_at_least
-            value: land_value
-            total: [land_value, improvement_value]
+            value: land_value_market
+            total: [land_value_market, improvement_value_market]
             min_ratio: *negligible_value_share
 
       # Multi-Family where the assessor's own land use says so: a unit
@@ -731,8 +760,8 @@ pipeline:
         indicators:
           - {type: numeric_at_most, column: footprint_area_log_zscore, max: -1.5}
           - type: value_share_below
-            value: improvement_value
-            total: [improvement_value, land_value]
+            value: improvement_value_market
+            total: [improvement_value_market, land_value_market]
             max_ratio: *negligible_value_share
             include_zero: true
           - type: any_of
@@ -766,8 +795,8 @@ pipeline:
         indicators:
           - {type: numeric_at_most, column: footprint_area_share, max: 0.0005}
           - type: value_share_below
-            value: improvement_value
-            total: [improvement_value, land_value]
+            value: improvement_value_market
+            total: [improvement_value_market, land_value_market]
             max_ratio: *negligible_value_share
             include_zero: true
 
@@ -871,7 +900,7 @@ pipeline:
   # Calculate parcel lot area (ha) based on parcel geometry.
   - step: derive_metrics
 
-  # Impute missing land_value for residential parcels using local per-area lot rates.
+  # Impute missing land_value_market for residential parcels using local per-area lot rates.
   - step: impute_land_value
     residential_classes:
       [Single-Family, Multi-Family, Manufactured Home, Manufactured Home Park,
@@ -917,7 +946,7 @@ pipeline:
     # A 0 the account division placed (divide_account_values above) is
     # a stated 0 whatever the total test says
     # (plans/account-values-one-deciding-step.md, V3 deviation 5).
-    stated_zero_column: improvement_value_on_other_lots
+    stated_zero_column: improvement_value_market_on_other_lots
 
   # The current owner's category, never its name (maintainer's ruling
   # M26, 2026-11-28; plans/public-and-nonprofit-acquisitions.md, option
@@ -1026,7 +1055,7 @@ pipeline:
       # only; divide_account_values decides n_dwellings.
       - n_dwellings_preliminary
       # Read by impute_land_value only (a stated 0 the division placed).
-      - improvement_value_on_other_lots
+      - improvement_value_market_on_other_lots
 
 
 share:
@@ -1049,10 +1078,14 @@ share:
     # Assessed land value, and the same column with openplaces' street-
     # wise estimate filling the gaps; its `_source` sidecar carries the
     # `imputed` marker on every filled cell.
-    - land_value
-    - land_value_imputed
-    - improvement_value
-    - total_value
+    - land_value_market
+    - land_value_market_imputed
+    - improvement_value_market
+    - total_value_market
+    # M40b: each basis shipped, as the bare names were.
+    - land_value_assessed
+    - improvement_value_assessed
+    - total_value_assessed
     - n_dwellings
     # Share of the lot inside protected open space and that space's
     # level of protection, so the viewer can draw the lots of one
@@ -1094,7 +1127,7 @@ share:
   # source is withheld (io.delivery.redaction, rule 7).
   derived_from:
     common_land_share_ha: &common_land_inputs
-      [is_common_area, tax_class_label, land_value, total_value]
+      [is_common_area, tax_class_label, land_value_market, total_value_market]
     n_lots_per_plat: *common_land_inputs
     common_land_lots_area_ha: *common_land_inputs
     common_land_plat_id: *common_land_inputs

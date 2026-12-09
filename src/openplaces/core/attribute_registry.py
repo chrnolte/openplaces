@@ -41,7 +41,7 @@ neither global nor admin ids of level 1 or 2, and a malformed need id
 the columns a recipe would write outside the places confirmed so far.
 
 Lookups are keyed on base attribute names only. A caller holding a possibly
-provenance-suffixed column (e.g. ``improvement_value_parcel``) should resolve
+provenance-suffixed column (e.g. ``improvement_value_market_parcel``) should resolve
 it via :func:`openplaces.recipe.resolve_attribute_name` first. That helper
 lives in the higher recipe layer, not here, because the provenance suffix
 vocabulary is derived from the recipes directory, which layer 0 cannot import.

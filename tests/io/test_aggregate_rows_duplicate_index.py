@@ -20,7 +20,7 @@ def _first(series):
 def _duplicate_label_parcels():
     return gpd.GeoDataFrame(
         {
-            'land_value': [100.0, 200.0, 400.0],
+            'land_value_market': [100.0, 200.0, 400.0],
             'group': ['g', 'g', 'g'],
             'geometry': [box(0, 0, 1, 1), box(1, 0, 3, 1), box(3, 0, 4, 1)],
         },
@@ -31,7 +31,7 @@ def _duplicate_label_parcels():
 
 def test_geometry_sorted_aggregation_does_not_inflate_the_sum():
     out = aggregate_rows(_duplicate_label_parcels(), by='group')
-    assert out['land_value'].tolist() == [700.0]
+    assert out['land_value_market'].tolist() == [700.0]
 
 
 def test_geometry_sorting_still_orders_by_descending_area():
@@ -39,21 +39,21 @@ def test_geometry_sorting_still_orders_by_descending_area():
         _duplicate_label_parcels(), by='group', aggregation_function=_first
     )
     # The two-unit polygon is the largest, so its value leads the group.
-    assert out['land_value'].tolist() == [200.0]
+    assert out['land_value_market'].tolist() == [200.0]
 
 
 def test_unique_index_result_is_unchanged_by_the_positional_ordering():
     parcels = _duplicate_label_parcels()
     parcels.index = pd.Index(['a', 'b', 'c'], name='parcel_id')
     out = aggregate_rows(parcels, by='group', aggregation_function=_first)
-    assert out['land_value'].tolist() == [200.0]
+    assert out['land_value_market'].tolist() == [200.0]
 
 
 def test_explicit_sort_column_path_is_unaffected():
     out = aggregate_rows(
         _duplicate_label_parcels(),
         by='group',
-        sort_by='land_value',
+        sort_by='land_value_market',
         aggregation_function=_first,
     )
-    assert out['land_value'].tolist() == [400.0]
+    assert out['land_value_market'].tolist() == [400.0]

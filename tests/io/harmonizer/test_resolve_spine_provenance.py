@@ -90,20 +90,20 @@ def test_two_non_overlapping_sources_each_seed_their_own_rows(monkeypatch):
 
 # The parcel geospine's lists. The sidecars once followed a set of
 # names, so their order changed with the process's hash seed (Fort
-# Bend, 2026-11-21: land_value_source and improvement_value_source
+# Bend, 2026-11-21: land_value_market_source and improvement_value_market_source
 # swapped places between two runs of the same code on the same data).
 KEEP = [
     'parcel_id_local',
     'tax_class_description',
-    'improvement_value',
-    'land_value',
+    'improvement_value_market',
+    'land_value_market',
     'year_built',
     'n_dwellings',
 ]
 TRACKED = [
     'tax_class_description',
-    'improvement_value',
-    'land_value',
+    'improvement_value_market',
+    'land_value_market',
     'year_built',
     'n_dwellings',
 ]
@@ -115,19 +115,19 @@ def test_sidecars_follow_the_order_track_provenance_names(monkeypatch, tracked):
         {
             'parcel_id_local': ['p1'],
             'tax_class_description': ['residential'],
-            'improvement_value': [1.0],
+            'improvement_value_market': [1.0],
             'year_built': [1964.0],
         },
         geometry=[box(0, 0, 10, 10)],
         crs='EPSG:4326',
         index=pd.Index(['A'], name='parcel_id'),
     )
-    # The second source alone brings land_value and n_dwellings, so
+    # The second source alone brings land_value_market and n_dwellings, so
     # their sidecars arrive through the rows it adds.
     second = gpd.GeoDataFrame(
         {
             'parcel_id_local': ['p2'],
-            'land_value': [2.0],
+            'land_value_market': [2.0],
             'n_dwellings': [1.0],
             'year_built': [1998.0],
         },

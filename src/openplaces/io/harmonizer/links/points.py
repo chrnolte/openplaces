@@ -609,7 +609,7 @@ def _link_spatial_point(
                         fp_links,
                         spine_id_col=spine_id_col,
                         ref_id_col=poly_ref_id_col,
-                        improvement_value=tie_value,
+                        improvement_value_market=tie_value,
                         ref_area=tie_area,
                     )
                     .set_index(spine_id_col)[poly_ref_id_col]

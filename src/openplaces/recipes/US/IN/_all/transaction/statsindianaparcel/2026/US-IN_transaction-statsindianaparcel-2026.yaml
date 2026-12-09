@@ -205,9 +205,9 @@ drop_duplicates:
   - city
   - postal_code
   - legal_description
-  - land_value
-  - improvement_value
-  - total_value
+  - land_value_assessed
+  - improvement_value_assessed
+  - total_value_assessed
   - tax_class_code
   - tax_neighborhood_code
   - tax_district
@@ -219,9 +219,9 @@ columns:
   city: A5_City
   postal_code: A5_ZipCode
   legal_description: A7_Legal_Description
-  land_value: P2_2_AV_Land
-  improvement_value: P2_3_AV_Improvement
-  total_value: P2_5_Total_AV
+  land_value_assessed: P2_2_AV_Land  # basis inferred
+  improvement_value_assessed: P2_3_AV_Improvement  # basis inferred
+  total_value_assessed: P2_5_Total_AV  # basis inferred
   tax_class_code: P2_6_Prop_Class_Code
   tax_neighborhood_code: P2_7_Neighborhood_Code
   tax_district: P2_8_Tax_District
@@ -240,16 +240,16 @@ transformations:
   # downstream stage to notice they are still strings.
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_assessed
+    output: land_value_assessed
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_assessed
+    output: improvement_value_assessed
   - type: unary
     operation: to_numeric
-    input: total_value
-    output: total_value
+    input: total_value_assessed
+    output: total_value_assessed
   - type: unary
     operation: acres_to_sqft
     input: P2_9_Acreage
@@ -268,3 +268,9 @@ save_to:
 
 aggregate_by:
   single_file: true
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed
+  - total_value_assessed

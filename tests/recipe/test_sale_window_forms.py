@@ -12,7 +12,7 @@ from openplaces.core.attribute_registry import load_registry
 from openplaces.recipe import attribute_of, is_known_column
 
 BASES = (
-    'improvement_value',
+    'improvement_value_market',
     'living_area_sqft',
     'year_built',
     'n_buildings',
@@ -39,8 +39,8 @@ def test_each_form_resolves_to_its_roll_attribute(column, attribute):
 @pytest.mark.parametrize(
     'column',
     [
-        'improvement_value_mean_after_sale',
-        'improvement_value_after_sale',
+        'improvement_value_market_mean_after_sale',
+        'improvement_value_market_after_sale',
         'year_built_min_before_sale',
         'fabricated_nonsense_column_before_sale',
         'fabricated_nonsense_column_max_after_sale',

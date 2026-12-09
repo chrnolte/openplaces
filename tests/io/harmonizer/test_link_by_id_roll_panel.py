@@ -58,7 +58,7 @@ def test_property_roll_panel_joins_its_latest_year_only(monkeypatch):
         {
             'parcel_id_local': ['A1', 'A1', 'A1', 'B2'],
             'tax_year': [2023, 2024, 2025, 2025],
-            'land_value': [100.0, 200.0, 300.0, 50.0],
+            'land_value_market': [100.0, 200.0, 300.0, 50.0],
         },
         index=pd.Index(['a-23', 'a-24', 'a-25', 'b-25'], name='property_id'),
     )
@@ -68,11 +68,11 @@ def test_property_roll_panel_joins_its_latest_year_only(monkeypatch):
         _state(_spine()),
         auto_discover=True,
         entity_type='property',
-        columns=['land_value', 'tax_year'],
+        columns=['land_value_market', 'tax_year'],
         count_as=False,
     )
 
-    assert state.spine['land_value'].tolist() == [300.0, 50.0]
+    assert state.spine['land_value_market'].tolist() == [300.0, 50.0]
 
 
 def test_property_roll_drops_accounts_retired_before_the_latest_year(monkeypatch):
@@ -82,7 +82,7 @@ def test_property_roll_drops_accounts_retired_before_the_latest_year(monkeypatch
         {
             'parcel_id_local': ['A1', 'A1', 'A1', 'B2'],
             'tax_year': [2023, 2024, 2025, 2023],
-            'land_value': [100.0, 200.0, 300.0, 80.0],
+            'land_value_market': [100.0, 200.0, 300.0, 80.0],
         },
         index=pd.Index(['a-23', 'a-24', 'a-25', 'b-23'], name='property_id'),
     )
@@ -92,12 +92,12 @@ def test_property_roll_drops_accounts_retired_before_the_latest_year(monkeypatch
         _state(_spine()),
         auto_discover=True,
         entity_type='property',
-        columns=['land_value'],
+        columns=['land_value_market'],
         count_as=False,
     )
 
-    assert state.spine.loc['parcel-a', 'land_value'] == 300.0
-    assert pd.isna(state.spine.loc['parcel-b', 'land_value'])
+    assert state.spine.loc['parcel-a', 'land_value_market'] == 300.0
+    assert pd.isna(state.spine.loc['parcel-b', 'land_value_market'])
 
 
 def test_units_stamped_with_different_years_are_not_a_panel(monkeypatch):
@@ -107,7 +107,7 @@ def test_units_stamped_with_different_years_are_not_a_panel(monkeypatch):
         {
             'parcel_id_local': ['A1', 'B2'],
             'tax_year': [2025, 2024],
-            'land_value': [300.0, 80.0],
+            'land_value_market': [300.0, 80.0],
         },
         index=pd.Index(['unit-a', 'unit-b'], name='property_id'),
     )
@@ -117,11 +117,11 @@ def test_units_stamped_with_different_years_are_not_a_panel(monkeypatch):
         _state(_spine()),
         auto_discover=True,
         entity_type='property',
-        columns=['land_value'],
+        columns=['land_value_market'],
         count_as=False,
     )
 
-    assert state.spine['land_value'].tolist() == [300.0, 80.0]
+    assert state.spine['land_value_market'].tolist() == [300.0, 80.0]
 
 
 def test_transaction_years_are_all_kept(monkeypatch):

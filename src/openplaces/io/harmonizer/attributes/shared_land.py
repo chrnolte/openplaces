@@ -5,7 +5,17 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from openplaces.core.bracket_phrases import check_bracket_phrase
+from openplaces.core.value_basis import (
+    ASSESSED_VALUES,
+    EVIDENCE_BASES,
+    read_value_parts_on_one_basis,
+    swap_value_basis,
+)
 from openplaces.io.harmonizer import HarmonizeState, _register
+
+#: The `property_source` of a parcel this step groups.
+SHARED_LAND_SOURCE = 'shared_land_group'
 
 
 # The group id is assigned whole, so the step decides it; the count and
@@ -17,6 +27,8 @@ from openplaces.io.harmonizer import HarmonizeState, _register
     reads=[
         '{land_value_column}',
         '{improvement_value_column}',
+        'land_value_assessed',
+        'improvement_value_assessed',
         'area_ha',
         'geometry',
         '{property_count_column}',
@@ -27,8 +39,8 @@ from openplaces.io.harmonizer import HarmonizeState, _register
 )
 def detect_shared_land_groups(
     state: HarmonizeState,
-    land_value_column: str = 'land_value',
-    improvement_value_column: str = 'improvement_value',
+    land_value_column: str = 'land_value_market',
+    improvement_value_column: str = 'improvement_value_market',
     max_land_area_ha: float = 2.0,
     max_land_aspect_ratio: float = 2.5,
     min_group_size: int = 2,
@@ -85,11 +97,19 @@ def detect_shared_land_groups(
     value) -- run before :func:`estimate_property_counts`, which never
     overwrites a *source_column* value this step already set.
 
+    Each value is read as a presence test
+    (:func:`openplaces.core.value_basis.read_value_parts_on_one_basis`):
+    the market value where the row states it, else the assessed value;
+    a part stated on no basis counts as 0. The `property_source` of a
+    group read on assessed values is `shared_land_group (assessed
+    values)`.
+
     Parameters
     ----------
     land_value_column, improvement_value_column : str, optional
-        Bare parcel value columns (defaults ``'land_value'``,
-        ``'improvement_value'``).
+        Parcel value columns as their market names (defaults
+        `land_value_market`, `improvement_value_market`); the assessed
+        columns are read where the market ones are not stated.
     max_land_area_ha : float, optional
         Maximum area for a land candidate (default 2.0 ha).
     max_land_aspect_ratio : float, optional
@@ -110,13 +130,19 @@ def detect_shared_land_groups(
     if state.spine is None:
         return state
     spine = state.spine
-    required = {land_value_column, improvement_value_column, 'area_ha'}
-    if not required.issubset(spine.columns):
+    missing = [
+        column
+        for column in (land_value_column, improvement_value_column)
+        if not any(
+            (swap_value_basis(column, basis) or column) in spine.columns
+            for basis in EVIDENCE_BASES
+        )
+    ]
+    if 'area_ha' not in spine.columns:
+        missing.append('area_ha')
+    if missing:
         if state.verbose:
-            print(
-                f'  detect_shared_land_groups: {sorted(required - set(spine.columns))} '
-                'missing; skipping.'
-            )
+            print(f'  detect_shared_land_groups: {missing} missing; skipping.')
         return state
 
     import geopandas as gpd
@@ -124,20 +150,29 @@ def detect_shared_land_groups(
     from openplaces.geo.polygon import local_metric_crs
     from openplaces.io.harmonizer.spine import get_oriented_dims
 
-    land_value = pd.to_numeric(spine[land_value_column], errors='coerce').fillna(0)
-    improvement_value = pd.to_numeric(
-        spine[improvement_value_column], errors='coerce'
-    ).fillna(0)
+    # Each part is its own presence test (core.value_basis): the market
+    # value where the row states it, else the assessed one. A part the
+    # row states on no basis counts as 0, as it did before the bases
+    # were named; one it states as assessed is no longer read as 0.
+    land, land_basis = read_value_parts_on_one_basis(spine, [land_value_column])
+    improvement, improvement_basis = read_value_parts_on_one_basis(
+        spine, [improvement_value_column]
+    )
+    land_read = land[land_value_column].fillna(0)
+    improvement_read = improvement[improvement_value_column].fillna(0)
+    read_assessed = (
+        land_basis.eq('assessed') | improvement_basis.eq('assessed')
+    ).fillna(False)
     area_ha = pd.to_numeric(spine['area_ha'], errors='coerce')
 
     is_land_candidate = (
-        (land_value <= 0)
-        & (improvement_value <= 0)
+        (land_read <= 0)
+        & (improvement_read <= 0)
         & area_ha.notna()
         & (area_ha > 0)
         & (area_ha <= max_land_area_ha)
     )
-    is_unit_candidate = improvement_value > 0
+    is_unit_candidate = improvement_read > 0
 
     if not is_land_candidate.any() or not is_unit_candidate.any():
         if state.verbose:
@@ -207,13 +242,17 @@ def detect_shared_land_groups(
         else pd.Series(np.nan, index=spine.index)
     )
 
+    # The label says where the test read assessed values.
+    label = pd.Series(SHARED_LAND_SOURCE, index=spine.index, dtype=object).mask(
+        read_assessed, f'{SHARED_LAND_SOURCE} ({check_bracket_phrase(ASSESSED_VALUES)})'
+    )
     is_qualifying_land = spine.index.to_series().isin(qualifying.index)
-    source = source.mask(is_qualifying_land, 'shared_land_group')
+    source = source.mask(is_qualifying_land, label)
     count = count.mask(is_qualifying_land, spine.index.to_series().map(qualifying))
 
     unit_to_land = assigned.set_index(unit_col)[land_col]
     is_unit = spine.index.to_series().isin(unit_to_land.index)
-    source = source.mask(is_unit, 'shared_land_group')
+    source = source.mask(is_unit, label)
     count = count.mask(is_unit, 1)
 
     spine[property_count_column] = count

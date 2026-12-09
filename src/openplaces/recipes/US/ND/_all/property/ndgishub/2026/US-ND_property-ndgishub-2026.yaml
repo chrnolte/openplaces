@@ -264,7 +264,7 @@ columns:
   n_buildings: NumberStructures
   tax_year: TaxRollYear
   tax_district: TaxingDistrict
-  total_value: TotalValue
+  total_value_assessed: TotalValue  # basis inferred
   land_value_exempt: ExemptLandValue
   improvement_value_exempt: ExemptStructureValue
 
@@ -317,13 +317,13 @@ transformations:
     operation: sum
     inputs: [land_value_taxable, land_value_exempt]
     args: {fill_na: 0}
-    output: land_value
+    output: land_value_assessed
 
   - type: aggregate
     operation: sum
     inputs: [improvement_value_taxable, improvement_value_exempt]
     args: {fill_na: 0}
-    output: improvement_value
+    output: improvement_value_assessed
 
 parcel_id_local:
   source: parcel_id_assessor
@@ -331,3 +331,11 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_assessed
+  - land_value_taxable
+  - improvement_value_taxable
+  - land_value_assessed
+  - improvement_value_assessed

@@ -37,6 +37,19 @@ record, "the best source available at build time" is not reproducible.
   implementation detail in `notes` instead
 - `stage` - `'ingest'`, `'harmonize'`, `'enrich'`, `'curate'`
 - `columns` - mapping from openplaces attribute names to source column names
+- `basis_inferred` - list of value columns (any layer's) whose basis the
+  source does not state, mapped to the likeliest one (ruling M42); the
+  mapped line also says `# basis inferred`. Harmonize writes each such
+  column's `_source` label with that phrase in its bracket
+  (`wiscedu (basis inferred)`, `provenance.mark_basis_inferred`).
+- `derived_columns` - mapping from a column to the imputation method that
+  derives it from the row's own stated values (`sum_of_parts`,
+  `assessment_ratio`, `total_minus_land`). Harmonize labels its cells as
+  filled ones (`imputed from assessment ratio (wiscedu)`); an unknown
+  method raises. A column derived on some rows only maps to `method`
+  and `where` (the `copy_where` conditions, read on the columns the
+  source still holds at harmonize); only those rows are labeled
+  (Florida's market land on classified-use rows, `classified_use`).
 - `download_by` - controls download partitioning: `admin_level`, or `partition:
   year|year_month|table|tile_id|latlon_tile`. `year_month` computes a YYYY-MM date range,
   `table` takes an explicit table-name list; unrecognized partition types raise

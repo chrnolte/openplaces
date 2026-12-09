@@ -51,8 +51,10 @@ def _statewide_then_roll():
     the statewide value, and one parcel the roll leaves empty."""
     spine = pd.DataFrame(
         {
-            'land_value': [100.0, 200.0, 300.0, 400.0],
-            'land_value_source': pd.Series(['statewide'] * 4, dtype=object).values,
+            'land_value_market': [100.0, 200.0, 300.0, 400.0],
+            'land_value_market_source': pd.Series(
+                ['statewide'] * 4, dtype=object
+            ).values,
         },
         index=['a', 'b', 'c', 'd'],
     )
@@ -62,25 +64,31 @@ def _statewide_then_roll():
 
 def test_roll_overwrite_labels_every_cell_it_wrote_and_keeps_the_rest():
     spine, roll = _statewide_then_roll()
-    links._write_prioritized(spine, 'land_value', roll, provenance_token='county')
+    links._write_prioritized(
+        spine, 'land_value_market', roll, provenance_token='county'
+    )
     # 'b' equals the statewide value and is labeled the roll's; 'd',
     # which the roll left empty, keeps its value and its old label.
-    assert _source_list(spine['land_value_source']) == [
+    assert _source_list(spine['land_value_market_source']) == [
         'county',
         'county',
         'county',
         'statewide',
     ]
-    assert spine.loc['d', 'land_value'] == 400.0
+    assert spine.loc['d', 'land_value_market'] == 400.0
 
 
 def test_tracking_provenance_does_not_change_any_value():
     tracked, roll = _statewide_then_roll()
     untracked, _ = _statewide_then_roll()
-    links._write_prioritized(tracked, 'land_value', roll, provenance_token='county')
-    links._write_prioritized(untracked, 'land_value', roll)
-    pd.testing.assert_series_equal(tracked['land_value'], untracked['land_value'])
-    assert tracked['land_value'].tolist() == [150.0, 200.0, 350.0, 400.0]
+    links._write_prioritized(
+        tracked, 'land_value_market', roll, provenance_token='county'
+    )
+    links._write_prioritized(untracked, 'land_value_market', roll)
+    pd.testing.assert_series_equal(
+        tracked['land_value_market'], untracked['land_value_market']
+    )
+    assert tracked['land_value_market'].tolist() == [150.0, 200.0, 350.0, 400.0]
 
 
 def test_gap_fill_does_not_relabel_a_cell_whose_value_it_did_not_write():
@@ -149,9 +157,11 @@ def test_parcel_geospine_roll_link_tracks_value_provenance_and_tax_year():
     ]
     assert len(steps) == 1
     step = steps[0]
-    assert {'land_value', 'improvement_value', 'total_value'} <= set(
-        step['track_provenance']
-    )
+    assert {
+        'land_value_market',
+        'improvement_value_market',
+        'total_value_market',
+    } <= set(step['track_provenance'])
     assert 'tax_year' in step['columns']
 
 

@@ -105,9 +105,9 @@ columns:
   parcel_id_admin2_2: PropertyNumber
   legal_description: LegalDesc
   land_area_ac: LegalAcres
-  total_value: CurrMarketValue
-  land_value: CurrLandValue
-  improvement_value: CurrImprovmentValue
+  total_value_market: CurrMarketValue
+  land_value_market: CurrLandValue
+  improvement_value_market: CurrImprovmentValue
   living_area_sqft: SquareFootage
   tax_neighborhood_code: NbhdCode
   address_number: SitusStreetNumber

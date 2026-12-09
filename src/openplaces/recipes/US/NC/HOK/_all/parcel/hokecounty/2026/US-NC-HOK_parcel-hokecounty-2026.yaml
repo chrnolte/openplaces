@@ -45,7 +45,7 @@ columns:
   owner_name: OWNER_NAME
   owner_name_2: OWNER_NA_1
   owner_address: MAILING_AD
-  total_value: COST_TOTAL
+  total_value_market: COST_TOTAL  # basis inferred
   last_sale_date: DEED_DATE
 
 transformations:
@@ -62,3 +62,7 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_market

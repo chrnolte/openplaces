@@ -143,7 +143,8 @@
 # all three (19,532/11,537/1,337 rows respectively, no nulls, no
 # warnings), and is fully distinct on `property` (19,532 unique for
 # 19,532 rows -- exactly 1:1, as expected for a parcel-keyed table).
-# `land_value`/`total_value` populated (>0) in 94.2%/94.2%,
+# `land_value_assessed`/`total_value_assessed` (then named without
+# their basis) populated (>0) in 94.2%/94.2%,
 # `owner_name` in 100%, matching the header's earlier bulk-sample
 # figures. A full 92-county ingest was not run in this pass.
 #
@@ -242,9 +243,9 @@ columns:
   owner_state: OWNER_ADDRESS_STATE
   owner_postal_code: OWNER_ADDRESS_ZIP_CODE
   zoning_code: ZONING
-  land_value: CURRENT_AV_TOTAL_LAND
-  improvement_value: CURRENT_AV_TOTAL_IMPROVEMENTS
-  total_value: AV_TOTAL_LAND_AND_IMPROVEMENTS
+  land_value_assessed: CURRENT_AV_TOTAL_LAND  # basis inferred
+  improvement_value_assessed: CURRENT_AV_TOTAL_IMPROVEMENTS  # basis inferred
+  total_value_assessed: AV_TOTAL_LAND_AND_IMPROVEMENTS  # basis inferred
   last_sale_date: DATE_TRANSFERRED_TO_OWNER
 
 columns_to_categorical:
@@ -312,6 +313,12 @@ additional_layers:
       tax_year: ASSESSMENT_YEAR
       n_stories: NUMBER_OF_FLOORS
       gross_floor_area_sqft: TOTAL_SQUARE_FOOT_AREA
-      total_value: TOTAL_BASE_VALUE
+      improvement_value_assessed: TOTAL_BASE_VALUE  # basis inferred
     save_to:
       data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed
+  - total_value_assessed

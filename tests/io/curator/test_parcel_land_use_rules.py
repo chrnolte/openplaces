@@ -332,14 +332,16 @@ def test_unknown_indicator_type_still_raises():
 def _value_share_indicator(kind: str, **extra) -> dict:
     return {
         'type': kind,
-        'value': 'land_value',
-        'total': ['land_value', 'improvement_value'],
+        'value': 'land_value_market',
+        'total': ['land_value_market', 'improvement_value_market'],
         **extra,
     }
 
 
 def test_value_share_below_true_under_ratio():
-    df = pd.DataFrame({'land_value': [1_000], 'improvement_value': [199_000]})
+    df = pd.DataFrame(
+        {'land_value_market': [1_000], 'improvement_value_market': [199_000]}
+    )
     matched = evaluate_indicator(
         df, _value_share_indicator('value_share_below', max_ratio=0.01)
     )
@@ -347,7 +349,9 @@ def test_value_share_below_true_under_ratio():
 
 
 def test_value_share_below_false_at_or_above_ratio():
-    df = pd.DataFrame({'land_value': [50_000], 'improvement_value': [150_000]})
+    df = pd.DataFrame(
+        {'land_value_market': [50_000], 'improvement_value_market': [150_000]}
+    )
     matched = evaluate_indicator(
         df, _value_share_indicator('value_share_below', max_ratio=0.01)
     )
@@ -358,7 +362,9 @@ def test_value_share_below_include_zero_ignores_a_zero_total():
     # No assessed value at all is no evidence of a share. Sampson County
     # NC ships zero land and improvement values on 98.3% of parcels, and
     # a zero total that matched voted 77% of the county Condominium.
-    df = pd.DataFrame({'land_value': [0, None], 'improvement_value': [0, None]})
+    df = pd.DataFrame(
+        {'land_value_market': [0, None], 'improvement_value_market': [0, None]}
+    )
     matched = evaluate_indicator(
         df,
         _value_share_indicator('value_share_below', max_ratio=0.01, include_zero=True),
@@ -367,7 +373,7 @@ def test_value_share_below_include_zero_ignores_a_zero_total():
 
 
 def test_value_share_below_include_zero_matches_zero_beside_a_positive_total():
-    df = pd.DataFrame({'land_value': [0], 'improvement_value': [120_000]})
+    df = pd.DataFrame({'land_value_market': [0], 'improvement_value_market': [120_000]})
     matched = evaluate_indicator(
         df,
         _value_share_indicator('value_share_below', max_ratio=0.01, include_zero=True),
@@ -384,15 +390,19 @@ NO_IMPROVEMENT_VALUE = {
     'indicators': [
         {
             'type': 'value_share_below',
-            'value': 'improvement_value',
-            'total': ['improvement_value_whole', 'land_value_whole'],
+            'value': 'improvement_value_market',
+            'total': ['improvement_value_market_whole', 'land_value_market_whole'],
             'max_ratio': 0.025,
             'include_zero': True,
         },
         {
             'type': 'all_of',
             'indicators': [
-                {'type': 'numeric_at_most', 'column': 'improvement_value', 'max': 0},
+                {
+                    'type': 'numeric_at_most',
+                    'column': 'improvement_value_market',
+                    'max': 0,
+                },
                 {'type': 'not_null', 'column': 'parcel_id'},
             ],
         },
@@ -406,9 +416,9 @@ def test_no_improvement_value_fires_on_a_zero_value_without_a_total():
     # share reading is undefined there but the absence reading holds.
     df = pd.DataFrame(
         {
-            'improvement_value': [0.0, 0.0],
-            'improvement_value_whole': [None, 0.0],
-            'land_value_whole': [None, 0.0],
+            'improvement_value_market': [0.0, 0.0],
+            'improvement_value_market_whole': [None, 0.0],
+            'land_value_market_whole': [None, 0.0],
             'parcel_id': ['p1', 'p2'],
         }
     )
@@ -422,9 +432,9 @@ def test_no_improvement_value_needs_a_parcel_and_a_recorded_zero():
     # with no parcel is an apportionment artifact, not an assessment.
     df = pd.DataFrame(
         {
-            'improvement_value': [None, 0.0, 85_000.0],
-            'improvement_value_whole': [None, None, 85_000.0],
-            'land_value_whole': [None, None, 30_000.0],
+            'improvement_value_market': [None, 0.0, 85_000.0],
+            'improvement_value_market_whole': [None, None, 85_000.0],
+            'land_value_market_whole': [None, None, 30_000.0],
             'parcel_id': ['p1', None, 'p3'],
         }
     )
@@ -436,9 +446,9 @@ def test_no_improvement_value_keeps_the_share_reading():
     # the share reading, which the absence reading cannot see.
     df = pd.DataFrame(
         {
-            'improvement_value': [1_000.0, 20_000.0],
-            'improvement_value_whole': [1_000.0, 20_000.0],
-            'land_value_whole': [99_000.0, 80_000.0],
+            'improvement_value_market': [1_000.0, 20_000.0],
+            'improvement_value_market_whole': [1_000.0, 20_000.0],
+            'land_value_market_whole': [99_000.0, 80_000.0],
             'parcel_id': ['p1', 'p2'],
         }
     )
@@ -447,7 +457,9 @@ def test_no_improvement_value_keeps_the_share_reading():
 
 
 def test_value_share_at_least_true_when_ratio_meets_minimum():
-    df = pd.DataFrame({'land_value': [50_000], 'improvement_value': [150_000]})
+    df = pd.DataFrame(
+        {'land_value_market': [50_000], 'improvement_value_market': [150_000]}
+    )
     matched = evaluate_indicator(
         df, _value_share_indicator('value_share_at_least', min_ratio=0.01)
     )
@@ -455,7 +467,7 @@ def test_value_share_at_least_true_when_ratio_meets_minimum():
 
 
 def test_value_share_at_least_false_when_ratio_below_minimum():
-    df = pd.DataFrame({'land_value': [0], 'improvement_value': [200_000]})
+    df = pd.DataFrame({'land_value_market': [0], 'improvement_value_market': [200_000]})
     matched = evaluate_indicator(
         df, _value_share_indicator('value_share_at_least', min_ratio=0.01)
     )
@@ -463,11 +475,68 @@ def test_value_share_at_least_false_when_ratio_below_minimum():
 
 
 def test_value_share_at_least_false_when_total_is_zero():
-    df = pd.DataFrame({'land_value': [0], 'improvement_value': [0]})
+    df = pd.DataFrame({'land_value_market': [0], 'improvement_value_market': [0]})
     matched = evaluate_indicator(
         df, _value_share_indicator('value_share_at_least', min_ratio=0.01)
     )
     assert not matched.iloc[0]
+
+
+def _basis_frame():
+    # Rows: market only; assessed only; land assessed beside an
+    # improvement at market, which no share test may read.
+    nan = float('nan')
+    return pd.DataFrame(
+        {
+            'land_value_market': [1_000.0, nan, nan],
+            'improvement_value_market': [199_000.0, nan, 199_000.0],
+            'land_value_assessed': [nan, 400.0, 1_000.0],
+            'improvement_value_assessed': [nan, 79_600.0, nan],
+        }
+    )
+
+
+def test_a_share_reads_assessed_parts_where_no_market_part_is_stated():
+    matched = evaluate_indicator(
+        _basis_frame(), _value_share_indicator('value_share_below', max_ratio=0.01)
+    )
+    assert matched.tolist() == [True, True, False]
+
+
+def test_a_numeric_test_on_a_value_reads_market_else_assessed():
+    df = pd.DataFrame(
+        {
+            'improvement_value_market': [None, 3_000.0, None],
+            'improvement_value_assessed': [0.0, 0.0, None],
+            'parcel_id': ['p1', 'p2', 'p3'],
+        }
+    )
+    indicator = {'type': 'numeric_at_most', 'column': 'improvement_value_market'}
+    matched = evaluate_indicator(df, {**indicator, 'max': 0})
+    # The market value decides where stated; missing on both is no 0.
+    assert matched.tolist() == [True, False, False]
+
+
+def test_a_decision_read_on_assessed_values_says_so():
+    rules = [
+        {
+            'class': 'Vacant',
+            'min_score': 1,
+            'indicators': [
+                _value_share_indicator('value_share_at_least', min_ratio=0.5),
+            ],
+        }
+    ]
+    df = _basis_frame()
+    df['land_value_market'] = [150_000.0, None, None]
+    df['improvement_value_market'] = [50_000.0, None, 199_000.0]
+    df['land_value_assessed'] = [None, 60_000.0, 1_000.0]
+    df['improvement_value_assessed'] = [None, 20_000.0, None]
+    out = _classify(_state(df), rules=rules).curated
+    assert out['land_use_class'].tolist()[:2] == ['Vacant', 'Vacant']
+    assert pd.isna(out['land_use_class'].iloc[2])
+    sources = out['land_use_class_source'].tolist()
+    assert sources[:2] == ['rule', 'rule (assessed values)']
 
 
 # --- Condominium vs. Townhome (structural exclusion via land-value share) --
@@ -479,8 +548,8 @@ CONDOMINIUM_RULE = {
     'indicators': [
         {
             'type': 'value_share_below',
-            'value': 'land_value',
-            'total': ['land_value', 'improvement_value'],
+            'value': 'land_value_market',
+            'total': ['land_value_market', 'improvement_value_market'],
             'max_ratio': 0.01,
             'include_zero': True,
         },
@@ -549,8 +618,8 @@ TOWNHOME_RULE = {
         },
         {
             'type': 'value_share_at_least',
-            'value': 'land_value',
-            'total': ['land_value', 'improvement_value'],
+            'value': 'land_value_market',
+            'total': ['land_value_market', 'improvement_value_market'],
             'min_ratio': 0.01,
         },
     ],
@@ -574,21 +643,25 @@ def _townhome_shaped_frame(**overrides) -> pd.DataFrame:
 def test_condominium_wins_over_townhome_on_zero_land_value_morphology():
     # Regression test for US-MA-SOM parcel 48e681aa651e741b736033de:
     # Townhome-shaped morphology (footprint shared across parcels) but
-    # land_value is 0 with a real improvement_value -- the Massachusetts
+    # land_value_market is 0 with a real improvement_value_market -- the Massachusetts
     # condominium signature. Townhome's value_share_at_least indicator fails
     # (0/(0+200000)=0 < 0.01), capping its score at 3 < min_score 4, so it
     # never becomes eligible; Condominium (score 2 = min_score 2) wins.
-    df = _townhome_shaped_frame(land_value=[0], improvement_value=[200_000])
+    df = _townhome_shaped_frame(
+        land_value_market=[0], improvement_value_market=[200_000]
+    )
     out = _classify(_state(df), rules=[CONDOMINIUM_RULE, TOWNHOME_RULE]).curated
     assert out['land_use_class'].iloc[0] == 'Condominium'
 
 
 def test_townhome_still_wins_with_nonzero_land_value():
-    # Same morphology, but a real per-unit land_value (share 0.2, well above
+    # Same morphology, but a real per-unit land_value_market (share 0.2, well above
     # the 0.01 cutoff): Condominium's value_share_below fails, capping its
     # score at 1 < min_score 2 (not eligible); Townhome reaches all 4
     # indicators (score 4 = min_score 4) and wins.
-    df = _townhome_shaped_frame(land_value=[50_000], improvement_value=[200_000])
+    df = _townhome_shaped_frame(
+        land_value_market=[50_000], improvement_value_market=[200_000]
+    )
     out = _classify(_state(df), rules=[CONDOMINIUM_RULE, TOWNHOME_RULE]).curated
     assert out['land_use_class'].iloc[0] == 'Townhome'
 
@@ -602,8 +675,8 @@ def test_condominium_fires_on_keyword_alone_plus_residential_context():
         {
             'tax_class_label': ['RESIDENTIAL CONDOMINIUM'],
             'occupancy_group_tax': ['Single Family'],
-            'land_value': [15_000],
-            'improvement_value': [85_000],
+            'land_value_market': [15_000],
+            'improvement_value_market': [85_000],
         }
     )
     out = _classify(_state(df), rules=[CONDOMINIUM_RULE]).curated
@@ -617,8 +690,8 @@ MULTIPLE_SF_RULE_WITH_VALUE_SHARE = {
         *MULTIPLE_SF_RULE['indicators'],
         {
             'type': 'value_share_at_least',
-            'value': 'land_value',
-            'total': ['land_value', 'improvement_value'],
+            'value': 'land_value_market',
+            'total': ['land_value_market', 'improvement_value_market'],
             'min_ratio': 0.01,
         },
     ],
@@ -628,11 +701,13 @@ MULTIPLE_SF_RULE_WITH_VALUE_SHARE = {
 def test_multiple_single_family_does_not_fire_on_zero_land_value_condo_shape():
     # Same genuine-multiplicity morphology as
     # test_multiple_single_family_fires_with_genuine_multiplicity_evidence,
-    # but land_value is 0 (condo shape): the original 4 indicators still
+    # but land_value_market is 0 (condo shape): the original 4 indicators still
     # score 3, but the new value_share_at_least indicator fails, capping the
     # total at 3 < min_score 4 -- must not fire.
     df = _ordinary_single_family_frame(
-        n_primary_buildings_per_parcel=[2], land_value=[0], improvement_value=[200_000]
+        n_primary_buildings_per_parcel=[2],
+        land_value_market=[0],
+        improvement_value_market=[200_000],
     )
     out = _classify(_state(df), rules=[MULTIPLE_SF_RULE_WITH_VALUE_SHARE]).curated
     assert pd.isna(out['land_use_class'].iloc[0])
@@ -641,8 +716,8 @@ def test_multiple_single_family_does_not_fire_on_zero_land_value_condo_shape():
 def test_multiple_single_family_fires_with_genuine_multiplicity_and_normal_land_value():
     df = _ordinary_single_family_frame(
         n_primary_buildings_per_parcel=[2],
-        land_value=[50_000],
-        improvement_value=[150_000],
+        land_value_market=[50_000],
+        improvement_value_market=[150_000],
     )
     out = _classify(_state(df), rules=[MULTIPLE_SF_RULE_WITH_VALUE_SHARE]).curated
     assert out['land_use_class'].iloc[0] == 'Multiple Single-Family'

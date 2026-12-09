@@ -76,10 +76,10 @@ columns:
   address: PhysStreet
   tax_district: TaxDistric
   tax_neighborhood_code: NeighbCode
-  land_value: LandFMVCur
-  improvement_value: ImprovFMVC
-  total_value: TotalFMVRe
-  current_use_value: LandLUVCur
+  land_value_market: LandFMVCur
+  improvement_value_market: ImprovFMVC
+  total_value_market: TotalFMVRe
+  land_value_use: LandLUVCur
   last_sale_price: SalesAmoun
   last_sale_doc_type: SalesInstr
   last_sale_year: DeedYear
@@ -106,7 +106,7 @@ transformations:
   # cell missing on rows outside the present-use program.
   - type: binary
     operation: subtract
-    inputs: [current_use_value, land_value]
+    inputs: [land_value_use, land_value_market]
     output: _use_gap
   - type: unary
     operation: null_if_equal
@@ -115,8 +115,8 @@ transformations:
     output: _use_gap
   - type: binary
     operation: add
-    inputs: [_use_gap, land_value]
-    output: current_use_value
+    inputs: [_use_gap, land_value_market]
+    output: land_value_use
 
 drop_columns:
   - _use_gap

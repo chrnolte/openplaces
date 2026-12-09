@@ -67,9 +67,9 @@ columns:
   tax_class_description: CAT
   tax_subclass_description: PROPTYPE
   resident_type: RESCODE
-  total_value: REAL_FLV
-  land_value: LAND_LV
-  improvement_value: IMPRV_LV
+  total_value_assessed: REAL_FLV  # basis inferred
+  land_value_assessed: LAND_LV  # basis inferred
+  improvement_value_assessed: IMPRV_LV  # basis inferred
   homestead_declared: HSDECL
   homestead_value: HSTED_FLV  
   nonresidential_value: NRES_FLV
@@ -99,3 +99,9 @@ parcel_id_local:
 
 save_to:
   admin_level: 3
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_assessed
+  - land_value_assessed
+  - improvement_value_assessed

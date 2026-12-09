@@ -17,8 +17,8 @@ RECIPE = {
         {
             'type': 'aggregate',
             'operation': 'sum',
-            'inputs': ['land_value', 'improvement_value'],
-            'output': 'total_value',
+            'inputs': ['land_value_market', 'improvement_value_market'],
+            'output': 'total_value_market',
         }
     ]
 }
@@ -28,9 +28,9 @@ FILLED_RECIPE = {
         {
             'type': 'aggregate',
             'operation': 'sum',
-            'inputs': ['land_value', 'improvement_value'],
+            'inputs': ['land_value_market', 'improvement_value_market'],
             'args': {'fill_na': 0},
-            'output': 'total_value',
+            'output': 'total_value_market',
         }
     ]
 }
@@ -39,8 +39,8 @@ FILLED_RECIPE = {
 def _frame():
     return pd.DataFrame(
         {
-            'land_value': [100_000.0, 100_000.0, np.nan],
-            'improvement_value': [250_000.0, np.nan, np.nan],
+            'land_value_market': [100_000.0, 100_000.0, np.nan],
+            'improvement_value_market': [250_000.0, np.nan, np.nan],
         }
     )
 
@@ -48,15 +48,15 @@ def _frame():
 def test_a_row_with_no_value_in_any_input_stays_missing():
     result = apply_transformations(_frame(), RECIPE, silent=True)
 
-    assert result['total_value'][0] == 350_000.0
-    assert result['total_value'][1] == 100_000.0
-    assert pd.isna(result['total_value'][2])
+    assert result['total_value_market'][0] == 350_000.0
+    assert result['total_value_market'][1] == 100_000.0
+    assert pd.isna(result['total_value_market'][2])
 
 
 def test_fill_na_still_produces_a_number_for_an_all_missing_row():
     result = apply_transformations(_frame(), FILLED_RECIPE, silent=True)
 
-    assert result['total_value'].tolist() == [350_000.0, 100_000.0, 0.0]
+    assert result['total_value_market'].tolist() == [350_000.0, 100_000.0, 0.0]
 
 
 def test_the_north_dakota_recipe_path_is_unchanged():

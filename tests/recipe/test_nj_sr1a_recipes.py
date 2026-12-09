@@ -34,9 +34,9 @@ def _sales_frame(rows):
     for col in [
         'recorded_date',
         'price_raw',
-        'land_value',
-        'improvement_value',
-        'total_value',
+        'land_value_market',
+        'improvement_value_market',
+        'total_value_market',
         'year_built',
         'living_area_sqft',
     ]:

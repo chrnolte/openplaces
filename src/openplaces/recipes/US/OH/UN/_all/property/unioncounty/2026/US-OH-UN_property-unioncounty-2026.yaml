@@ -77,8 +77,8 @@ query: "ParcelRetirementStatus.isna()"
 columns:
   parcel_id_assessor: Parcel
   tax_class_code: Class Number
-  land_value: AppraisedMarketLandValue
-  improvement_value: AppraisedImprovementsValue
+  land_value_market: AppraisedMarketLandValue  # basis inferred
+  improvement_value_market: AppraisedImprovementsValue  # basis inferred
   address_number: Property Address Number
   city: Property Address City
   postal_code: Property Address Zip Code
@@ -177,12 +177,24 @@ transformations:
     output: address_street
   - type: unary
     operation: to_numeric
-    input: land_value
-    output: land_value
+    input: land_value_market
+    output: land_value_market
   - type: unary
     operation: to_numeric
-    input: improvement_value
-    output: improvement_value
+    input: improvement_value_market
+    output: improvement_value_market
+  # Item 6 derived total (M40b): the roll states land and improvement
+  # at market and no total, so the market total is their sum, written
+  # only where both are stated.
+  - type: binary
+    operation: add
+    inputs: [land_value_market, improvement_value_market]
+    output: total_value_market
+
+# Columns the transformations derive rather than copy, each with the
+# method its _source label names.
+derived_columns:
+  total_value_market: sum_of_parts
 
 drop_columns:
   - topo_level
@@ -207,3 +219,8 @@ parcel_id_local:
 
 save_to:
   data_dir: cache
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_market
+  - improvement_value_market

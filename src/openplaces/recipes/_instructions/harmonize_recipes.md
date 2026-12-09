@@ -31,8 +31,11 @@ pipeline:
     sources:
       - auto_discover: true
         entity_type: parcel
-    keep_columns: [parcel_id_local, tax_class_description, land_value, ...]
-    track_provenance: [tax_class_description, land_value, ...]
+    # each value basis is its own column (ruling M40b)
+    keep_columns: [parcel_id_local, tax_class_description, land_value_market,
+                   land_value_assessed, ...]
+    track_provenance: [tax_class_description, land_value_market,
+                       land_value_assessed, ...]
 
   - step: link_by_id
     auto_discover: true

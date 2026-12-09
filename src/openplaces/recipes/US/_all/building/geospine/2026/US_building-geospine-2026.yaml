@@ -135,8 +135,11 @@ pipeline:
     keep_piece:
       # 5,000, not 0: below it the labeled pieces were part of the
       # main building, a garage or a token value on a public lot
-      # (third labeling round, 2026-11-06).
-      improvement_value_min: 5000
+      # (third labeling round, 2026-11-06). Read on the lot's market
+      # improvement value where it states one, else on its assessed
+      # value, the same number: in a state assessing at a fraction of
+      # market value it is that much stricter there.
+      min_improvement_value: 5000
       # Where the lot has no value: NC OneMap's struct field.
       structure_flag_values: ['Y', 'TRUE']
       # Above it, in the thirteen test units, only cooperative

@@ -371,7 +371,7 @@ def add_source_evidence(
     For each source in *sources*, looks up the crosswalk in
     ``state.crosswalks`` (resolved via ``recipe_id`` or ``entity_type``) and
     aggregates the requested columns to the spine as source-suffixed evidence
-    columns (e.g. ``improvement_value_parcel``, ``occupancy_type_building_nsi``).
+    columns (e.g. ``improvement_value_market_parcel``, ``occupancy_type_building_nsi``).
 
     This step only attributes evidence; between-source value selection,
     gap-filling, and occupancy inference now run in the curation stage

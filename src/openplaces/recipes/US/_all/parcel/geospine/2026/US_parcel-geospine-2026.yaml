@@ -10,7 +10,7 @@
 #
 # The tax-roll link_by_id joins ride HERE, not in the attribute recipe,
 # because detect_shared_land_groups reads
-# land_value / improvement_value / tax_subclass_description -- in counties whose values
+# land_value_market / improvement_value_market / tax_subclass_description -- in counties whose values
 # arrive only via a separate roll table, the join is those columns' only
 # route (the plan's rule: a cheap step stays in the geometry recipe iff a
 # geometry step after it depends on its columns).
@@ -83,8 +83,11 @@ pipeline:
       # in the attribute recipe's derive_use_classes exists to cover.
       - tax_class_code
       - tax_subclass_code
-      - improvement_value
-      - land_value
+      # M40b: each basis carried, as the bare names were.
+      - improvement_value_market
+      - improvement_value_assessed
+      - land_value_market
+      - land_value_assessed
       - year_built
       - n_dwellings
       - address
@@ -108,8 +111,10 @@ pipeline:
     track_provenance:
       - tax_class_description
       - tax_class_group
-      - improvement_value
-      - land_value
+      - improvement_value_market
+      - improvement_value_assessed
+      - land_value_market
+      - land_value_assessed
       - year_built
       - n_dwellings
 
@@ -186,7 +191,7 @@ pipeline:
   # curated value. Measured 2026-11-15 on US: 23,071 curated lots held a
   # mean year_built that way.
   #
-  # total_value is tracked on these passes too (since 2026-10-17): the
+  # total_value_market is tracked on these passes too (since 2026-10-17): the
   # property pass below empties a coarser source's values only where
   # their `_source` names that source, and an untracked total would
   # have kept a statewide figure beside an emptied land and
@@ -199,17 +204,30 @@ pipeline:
   # other columns still fill cell by cell (io/harmonizer/links/
   # own_layer.py). The lossy passes below fill the group the same way.
   # The roll pass reuses the list for roll_values.
+  #
+  # M40b: each basis carried. The assessed values sit in the same
+  # group as the market ones, so a lot's values of every basis come
+  # from one layer, as the bare names did.
   - step: link_by_id
     auto_discover: true
     entity_type: parcel
     value_group: &value_group
-      values: &account_value_columns [land_value, improvement_value, total_value]
+      values: &account_value_columns
+        - land_value_market
+        - improvement_value_market
+        - total_value_market
+        - land_value_assessed
+        - improvement_value_assessed
+        - total_value_assessed
       year: tax_year
     layer_columns:
       property: &parcel_level_columns
-        - land_value
-        - improvement_value
-        - total_value
+        - land_value_market
+        - improvement_value_market
+        - total_value_market
+        - land_value_assessed
+        - improvement_value_assessed
+        - total_value_assessed
         - tax_year
         - tax_class_description
         - tax_class_group
@@ -225,9 +243,12 @@ pipeline:
     track_provenance:
       - tax_class_description
       - tax_class_group
-      - improvement_value
-      - land_value
-      - total_value
+      - improvement_value_market
+      - land_value_market
+      - total_value_market
+      - improvement_value_assessed
+      - land_value_assessed
+      - total_value_assessed
       - year_built
       - n_dwellings
 
@@ -265,9 +286,12 @@ pipeline:
     track_provenance:
       - tax_class_description
       - tax_class_group
-      - improvement_value
-      - land_value
-      - total_value
+      - improvement_value_market
+      - land_value_market
+      - total_value_market
+      - improvement_value_assessed
+      - land_value_assessed
+      - total_value_assessed
       - year_built
       - n_dwellings
 
@@ -290,9 +314,12 @@ pipeline:
     track_provenance:
       - tax_class_description
       - tax_class_group
-      - improvement_value
-      - land_value
-      - total_value
+      - improvement_value_market
+      - land_value_market
+      - total_value_market
+      - improvement_value_assessed
+      - land_value_assessed
+      - total_value_assessed
       - year_built
       - n_dwellings
 
@@ -343,18 +370,23 @@ pipeline:
     auto_discover: true
     entity_type: property
     mode: aggregate
+    # M40b: each basis carried; the prior-year map stays market only
+    # (HCAD and VA-FA state market prior years).
     track_provenance:
-      - land_value
-      - improvement_value
-      - total_value
+      - land_value_market
+      - improvement_value_market
+      - total_value_market
+      - land_value_assessed
+      - improvement_value_assessed
+      - total_value_assessed
       - n_dwellings
     roll_values:
       values: *account_value_columns
       year: tax_year
       prior_year:
-        land_value: land_value_prior_year
-        improvement_value: improvement_value_prior_year
-        total_value: total_value_prior_year
+        land_value_market: land_value_market_prior_year
+        improvement_value_market: improvement_value_market_prior_year
+        total_value_market: total_value_market_prior_year
       not_on_roll: true
     columns: *parcel_level_columns
 
@@ -479,10 +511,14 @@ pipeline:
     # tax_year and building_style joined 2026-11-18 (maintainer): the
     # roll's year describes values that no longer stay on the lot, and
     # the parcel curate reduces the style from the property spine.
+    # M40b: each basis withheld, as the bare names were.
     columns:
-      - land_value
-      - improvement_value
-      - total_value
+      - land_value_market
+      - improvement_value_market
+      - total_value_market
+      - land_value_assessed
+      - improvement_value_assessed
+      - total_value_assessed
       - n_dwellings
       - tax_year
       - building_style

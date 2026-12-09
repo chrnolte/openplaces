@@ -85,15 +85,19 @@ pipeline:
   #
   # Reading the property before the parcel also keeps a parcel-side
   # fault out of the sale: Lake County FL's parcel spine carries, as a
-  # parcel's `land_value`, the sum of its roll's panel over 23 tax years
+  # parcel's `land_value_market`, the sum of its roll's panel over 23 tax years
   # (measured 2026-10-01, one parcel: roll 393,250, parcel spine
   # 3,692,478; plans/open-items-outside-the-entity-transition.md).
+  # M40b: each basis carried (here and in the parcel pass below), as
+  # the bare names were.
   - step: aggregate_from_entities
     recipe_id: US_property-spine-2026
     key: null
     columns:
-      land_value: sum
-      improvement_value: sum
+      land_value_market: sum
+      improvement_value_market: sum
+      land_value_assessed: sum
+      improvement_value_assessed: sum
       n_dwellings: sum
       year_built: min
       # The class's words and a crosswalk's translation agree each on
@@ -110,19 +114,47 @@ pipeline:
   # parcel's values, and every sale takes its parcels' area, which only
   # a parcel states. A deed of several parcels sums each parcel's figure
   # scaled by the sale's area share of it.
+  #
+  # A part's market value comes from the parcel only where the property
+  # pass stated nothing for that part on any basis (`blocked_by`): a
+  # property stating only assessed land keeps its land missing at market,
+  # so the sale's land is never the property's assessed figure beside
+  # the parcel's market one (ruling M40b). The mirror holds as well: a
+  # property stating only market land keeps its assessed land missing.
   - step: aggregate_from_entities
     recipe_id: US_parcel-spine-2026
     key: null
     columns:
       area_ha: sum
-      land_value: sum
-      improvement_value: sum
+      land_value_market: sum
+      improvement_value_market: sum
+      land_value_assessed: sum
+      improvement_value_assessed: sum
       n_dwellings: sum
       year_built: min
       tax_class_description: agree
       tax_class_group: agree
       tax_subclass_description: agree
       tax_subclass_group: agree
+    blocked_by:
+      land_value_market:
+        - land_value_assessed
+        - land_value_use
+        - land_value_taxable
+        - land_value_exempt
+      improvement_value_market:
+        - improvement_value_assessed
+        - improvement_value_taxable
+        - improvement_value_exempt
+      land_value_assessed:
+        - land_value_market
+        - land_value_use
+        - land_value_taxable
+        - land_value_exempt
+      improvement_value_assessed:
+        - improvement_value_market
+        - improvement_value_taxable
+        - improvement_value_exempt
 
   # A second document for the same parcel at the same price within a
   # month is usually the other leg of a double closing. Whether to
@@ -242,10 +274,10 @@ pipeline:
   # not over deed-parcel rows.
   - step: derive_indicators
     indicators:
-      - output: sale_price_to_assessed_ratio
+      - output: sale_price_to_total_value_market_ratio
         type: ratio
         numerator: price
-        denominator: [land_value, improvement_value]
+        denominator: [land_value_market, improvement_value_market]
 
   # The buyer's and the seller's category, never a name (maintainer's
   # ruling M26, 2026-11-28), read from this sale's own grantee and
@@ -340,7 +372,7 @@ share:
     - sale_duplicate_reason
     - sale_resale_within_window
     - sale_nominal_price_floor
-    - sale_price_to_assessed_ratio
+    - sale_price_to_total_value_market_ratio
     - single_family_sales_disclosure_share
     # The property, as the current layer describes it: the assessor's
     # class in its own words, as a crosswalk translated its code, and
@@ -350,8 +382,11 @@ share:
     - tax_class_code
     - tax_subclass_description
     - tax_subclass_group
-    - land_value
-    - improvement_value
+    - land_value_market
+    - improvement_value_market
+    # M40b: each basis shipped, as the bare names were (also at sale).
+    - land_value_assessed
+    - improvement_value_assessed
     - year_built
     - n_dwellings
     # The property as it was when it sold, and how that was reached
@@ -360,8 +395,9 @@ share:
     - at_sale_year_built
     - at_sale_living_area_sqft
     - at_sale_land_area_sqft
-    - at_sale_market_value
-    - at_sale_land_value
+    - at_sale_total_value_market
+    - at_sale_land_value_market
+    - at_sale_land_value_assessed
     - at_sale_n_dwellings
     - at_sale_n_buildings
     # Which rule reached the parcel, so a weak link is visible rather

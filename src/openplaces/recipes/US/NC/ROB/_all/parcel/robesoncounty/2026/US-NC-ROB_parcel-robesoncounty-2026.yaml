@@ -93,8 +93,8 @@ columns:
   owner_postal_code: OWZIP
   last_sale_date: DATESOLD
   last_sale_price: SALEAMT
-  land_value: LNDASVCUR
-  improvement_value: IMPASVCUR
+  land_value_assessed: LNDASVCUR  # basis inferred
+  improvement_value_assessed: IMPASVCUR  # basis inferred
 
 transformations:
   - type: string
@@ -126,3 +126,8 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - land_value_assessed
+  - improvement_value_assessed

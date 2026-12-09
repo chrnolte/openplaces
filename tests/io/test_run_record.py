@@ -188,7 +188,7 @@ def _parcel_ingester():
 def test_the_stacked_units_line_is_printed_when_rows_merge_without_stacks(capsys):
     # The same record shipped twice on one lot: merged, and no stack.
     gdf = gpd.GeoDataFrame(
-        {'parcel_id_local': ['a', 'a', 'b'], 'land_value': [1.0, 1.0, 2.0]},
+        {'parcel_id_local': ['a', 'a', 'b'], 'land_value_market': [1.0, 1.0, 2.0]},
         geometry=[box(0, 0, 1, 1), box(0, 0, 1, 1), box(2, 2, 3, 3)],
         crs='EPSG:4326',
     )
@@ -211,9 +211,9 @@ def test_the_stacked_units_line_is_printed_when_rows_merge_without_stacks(capsys
 
 def test_an_ingest_query_that_drops_rows_prints_one_line(capsys):
     ingester = _parcel_ingester()
-    ingester.recipe['query'] = 'land_value > 1'
+    ingester.recipe['query'] = 'land_value_market > 1'
     gdf = gpd.GeoDataFrame(
-        {'parcel_id_local': ['a', 'b'], 'land_value': [1.0, 2.0]},
+        {'parcel_id_local': ['a', 'b'], 'land_value_market': [1.0, 2.0]},
         geometry=[box(0, 0, 1, 1), box(2, 2, 3, 3)],
         crs='EPSG:4326',
     )

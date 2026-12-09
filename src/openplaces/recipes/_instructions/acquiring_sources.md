@@ -26,10 +26,14 @@ Establish, and write down:
   A county often publishes these as separate layers or tables; each is its own
   recipe.
 - **Attributes that justify the work.** Typically `last_sale_price`,
-  `last_sale_date`, `land_value`, `improvement_value`, `year_built`,
+  `last_sale_date`, `land_value_market`, `improvement_value_market`, `year_built`,
   `tax_class_description`/`tax_class_code`, `zoning_code`, `living_area_sqft`, `owner_name`.
   A county layer with none of these is rarely worth a recipe: the statewide
-  layer usually already covers geometry.
+  layer usually already covers geometry. For every value field, write down
+  its basis from the source's documentation (market, assessed, taxable,
+  exempt, or use value on program land), or the measurement that settles
+  it: the recipe maps it to the column of that basis, one basis per column
+  (ruling M40b; `core.value_basis`).
 - **The incumbent baseline.** What does the statewide source already give this
   county? If a state layer (NC OneMap, FloridaGIO, TxGIO, MassGIS) already
   supplies 99% of what the county layer has, skip it.

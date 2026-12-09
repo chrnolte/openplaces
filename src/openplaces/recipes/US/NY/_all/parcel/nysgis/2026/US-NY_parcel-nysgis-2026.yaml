@@ -244,9 +244,9 @@ columns:
   address_unit: LOC_UNIT
   postal_code: LOC_ZIP
   tax_class_code: PROP_CLASS
-  land_value: LAND_AV
-  total_value: TOTAL_AV
-  market_value: FULL_MARKET_VAL
+  land_value_assessed: LAND_AV
+  total_value_assessed: TOTAL_AV
+  total_value_market: FULL_MARKET_VAL  # basis inferred
   year_built: YR_BLT
   land_area_sqft: ACRES
   building_style: BLDG_STYLE_DESC
@@ -302,3 +302,7 @@ parcel_id_local:
 
 save_to:
   data_dir: core
+
+# Ruling M42: the source states no basis; inferred, and labeled so.
+basis_inferred:
+  - total_value_market

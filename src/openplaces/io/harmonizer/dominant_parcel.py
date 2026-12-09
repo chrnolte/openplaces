@@ -42,6 +42,12 @@ from __future__ import annotations
 
 import pandas as pd
 
+from openplaces.core.value_basis import (
+    EVIDENCE_BASES,
+    read_value_parts_on_one_basis,
+    swap_value_basis,
+)
+
 __all__ = [
     'OVERLAP_TIE_M2',
     'dominant_overlaps',
@@ -68,7 +74,7 @@ _AREA_COLUMNS = (
     'area_km2',
     'area_km2_geometry',
 )
-IMPROVEMENT_VALUE_COLUMN = 'improvement_value'
+IMPROVEMENT_VALUE_COLUMN = 'improvement_value_market'
 
 
 def _unique(series: pd.Series | None) -> pd.Series | None:
@@ -82,6 +88,11 @@ def tie_breakers(
 ) -> tuple[pd.Series | None, pd.Series | None]:
     """The improvement value and area a reference table states per id.
 
+    The improvement value is read for a presence test
+    (:func:`openplaces.core.value_basis.read_value_parts_on_one_basis`):
+    the market value where the parcel states one, else the assessed
+    value; a table carrying neither gets None.
+
     Parameters
     ----------
     ref : pandas.DataFrame or None
@@ -91,7 +102,7 @@ def tie_breakers(
     Returns
     -------
     tuple of (pandas.Series or None, pandas.Series or None)
-        `improvement_value` and the first area column found
+        `improvement_value_market` and the first area column found
         (`area_ha`, then the other units), indexed by reference id;
         None for whichever the table does not carry. A geometry column
         is not measured here: every prepared reference carries its
@@ -100,8 +111,12 @@ def tie_breakers(
     if ref is None:
         return None, None
     improvement = None
-    if IMPROVEMENT_VALUE_COLUMN in ref.columns:
-        improvement = ref[IMPROVEMENT_VALUE_COLUMN]
+    if any(
+        (swap_value_basis(IMPROVEMENT_VALUE_COLUMN, basis) or '') in ref.columns
+        for basis in EVIDENCE_BASES
+    ):
+        read, _basis = read_value_parts_on_one_basis(ref, [IMPROVEMENT_VALUE_COLUMN])
+        improvement = read[IMPROVEMENT_VALUE_COLUMN]
     area_col = next((c for c in _AREA_COLUMNS if c in ref.columns), None)
     area = ref[area_col] if area_col is not None else None
     return improvement, area
@@ -113,7 +128,7 @@ def rank_overlaps(
     spine_id_col: str,
     ref_id_col: str = 'parcel_id',
     area_col: str = 'area_intersection_m2',
-    improvement_value: pd.Series | None = None,
+    improvement_value_market: pd.Series | None = None,
     ref_area: pd.Series | None = None,
 ) -> pd.DataFrame:
     """Order each building's overlaps, its dominant parcel first.
@@ -124,6 +139,10 @@ def rank_overlaps(
     parcel id); the rest follow by area, largest first, with the same
     keys behind it. The order depends on the values only, never on the
     order of the rows in *pairs*.
+
+    Step 1 is a presence test on the improvement value `tie_breakers`
+    reads (market where stated, else assessed); a parcel stating
+    neither reads as unimproved.
 
     Parameters
     ----------
@@ -137,7 +156,7 @@ def rank_overlaps(
         The parcel id column (default 'parcel_id').
     area_col : str, optional
         The intersection area column (default 'area_intersection_m2').
-    improvement_value : pandas.Series, optional
+    improvement_value_market : pandas.Series, optional
         Improvement value per parcel id. Without it, step 1 of the rule
         is skipped.
     ref_area : pandas.Series, optional
@@ -157,10 +176,10 @@ def rank_overlaps(
     area = pd.to_numeric(pairs[area_col], errors='coerce').astype(float)
     largest = area.groupby(spine.to_numpy(), dropna=False).transform('max')
     top = (area >= largest - OVERLAP_TIE_M2).to_numpy()
-    improvement_value = _unique(improvement_value)
+    improvement_value_market = _unique(improvement_value_market)
     ref_area = _unique(ref_area)
-    if improvement_value is not None:
-        value = pd.to_numeric(improvement_value.reindex(refs), errors='coerce')
+    if improvement_value_market is not None:
+        value = pd.to_numeric(improvement_value_market.reindex(refs), errors='coerce')
         unimproved = ~(value > 0).to_numpy()
     else:
         unimproved = False
@@ -190,7 +209,7 @@ def dominant_overlaps(
     spine_id_col: str,
     ref_id_col: str = 'parcel_id',
     area_col: str = 'area_intersection_m2',
-    improvement_value: pd.Series | None = None,
+    improvement_value_market: pd.Series | None = None,
     ref_area: pd.Series | None = None,
 ) -> pd.DataFrame:
     """Each building's dominant overlap: one row of *pairs* per spine id.
@@ -204,7 +223,7 @@ def dominant_overlaps(
         spine_id_col=spine_id_col,
         ref_id_col=ref_id_col,
         area_col=area_col,
-        improvement_value=improvement_value,
+        improvement_value_market=improvement_value_market,
         ref_area=ref_area,
     )
     return ranked[~ranked[spine_id_col].duplicated(keep='first').to_numpy()]

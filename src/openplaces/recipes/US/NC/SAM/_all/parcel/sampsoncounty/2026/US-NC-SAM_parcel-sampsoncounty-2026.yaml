@@ -87,7 +87,7 @@ columns:
   n_half_bathrooms: HALF_BATH
   n_stories: STORY_HEIG
   last_sale_date: DATE_RECOR
-  total_value: ASSESSED_V
+  total_value_assessed: ASSESSED_V
   year_built: YEAR_BUILT
   living_area_sqft: LIVING_ARE
   exterior_wall: CONSTRUCTI
