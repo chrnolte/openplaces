@@ -224,10 +224,11 @@ def _chain_writers(admin_id=None) -> dict:
 def test_occupancy_chain_declares_its_writers_and_deciders():
     # O1: every step that writes a column of the chain declares it, and
     # a step decides a column only where it rebuilds every row of it.
-    # The building class has one decider (the base class) and four
-    # correcting writers; the dwelling count is decided before the
-    # class. A step that starts or stops deciding one of these columns
-    # changes this map on purpose.
+    # The building class has one decider (the main vote, which takes
+    # the sources' class where no decision claims a row) and one named
+    # second pass (plans/occupancy-type-one-decider-gap.md). A step
+    # that starts or stops deciding one of these columns changes this
+    # map on purpose.
     parcel = 'US_parcel-openplaces-2026'
     building = 'US_building-openplaces-2026'
     assert _chain_writers() == {
@@ -242,10 +243,7 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
         (parcel, 'occupancy_group_tax'): [('impute_from_group_statistic', True)],
         (parcel, 'manufactured_home_community'): [('resolve_by_vote', True)],
         (building, 'occupancy_type'): [
-            ('classify_occupancy_by_source_vote', True),
-            ('override_occupancy_by_keywords', False),
-            ('resolve_by_vote', False),
-            ('resolve_by_vote', False),
+            ('resolve_by_vote', True),
             ('resolve_by_vote', False),
         ],
         (building, 'n_dwellings'): [
@@ -261,15 +259,14 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
 
 
 def test_class_decider_reads_the_occupancy_evidence():
-    # The base vote's evidence is listed in the recipe's occupancy
-    # block, not in step arguments; lineage reads it there.
+    # The sources' vote lists its evidence in the recipe's occupancy
+    # block, not in step arguments; lineage reads it there. It writes
+    # the evidence column the class decider reads as its base, and
+    # the keyword override corrects that column, not the class.
     building = 'US_building-openplaces-2026'
-    uses = [
-        use
-        for use in lineage.all_steps()
-        if use.recipe_id == building and use.step == 'classify_occupancy_by_source_vote'
-    ]
-    assert [use.reads for use in uses] == [
+    uses = [use for use in lineage.all_steps() if use.recipe_id == building]
+    sources = [use for use in uses if use.step == 'classify_occupancy_by_source_vote']
+    assert [use.reads for use in sources] == [
         frozenset(
             {
                 'occupancy_type_building_nsi',
@@ -279,6 +276,71 @@ def test_class_decider_reads_the_occupancy_evidence():
             }
         )
     ]
+    assert [use.decides for use in sources] == [frozenset({'occupancy_type_prevote'})]
+    keyword = [use for use in uses if use.step == 'override_occupancy_by_keywords']
+    assert 'occupancy_type' not in keyword[0].writes
+    assert 'occupancy_type_prevote' in keyword[0].writes
+    (decider,) = [use for use in uses if 'occupancy_type' in use.decides]
+    assert {'occupancy_type_prevote', 'occupancy_type_prevote_source'} <= decider.reads
+
+
+def _building_patch_scopes() -> list:
+    """None and the unit of every patch of the building curate."""
+    building = 'US_building-openplaces-2026'
+    scopes = {
+        patch.get('admin_id')
+        for patch in lineage.patch_recipes().values()
+        if patch.get('patches') == building
+    }
+    return [None, *sorted(scopes)]
+
+
+#: Steps that may write the building class after the step that
+#: decides it, with why. Only shrinks
+#: (plans/occupancy-type-one-decider-gap.md): the named second pass
+#: reads the decided classes of a lot's primaries, which no guard of
+#: the decider can read; a reviewed correction is data a person
+#: checked (it declares `*`).
+_OCCUPANCY_LATER_WRITERS = {
+    'resolve_by_vote': 'second pass on small secondary Manufactured Homes',
+    'apply_reviewed_corrections': 'reviewed corrections (US-MA-CAM)',
+}
+
+
+@pytest.mark.parametrize('admin_id', _building_patch_scopes())
+def test_only_the_second_pass_writes_the_class_after_its_decider(admin_id):
+    # Target architecture 2.1: one step decides the building class;
+    # later steps may not write it, except a named second pass.
+    from openplaces.recipe import get_recipe_by_id
+
+    building = 'US_building-openplaces-2026'
+    uses = lineage.recipe_steps(get_recipe_by_id(building), admin_id)
+    later = lineage.writes_after_decider(uses, ['occupancy_type'])
+    found = {step for _, _, _, step in later}
+    assert found <= _OCCUPANCY_LATER_WRITERS.keys(), found
+    deciders = [use for use in uses if 'occupancy_type' in use.decides]
+    assert len(deciders) == 1
+    passes = [
+        use
+        for use in lineage.writers('occupancy_type', uses)
+        if use.step == 'resolve_by_vote' and use.position > deciders[0].position
+    ]
+    assert len(passes) == 1
+
+
+def test_the_later_writer_allowlist_only_shrinks():
+    # An entry no scope needs any more fails, as a new writer does.
+    building = 'US_building-openplaces-2026'
+    from openplaces.recipe import get_recipe_by_id
+
+    found = set()
+    for admin_id in _building_patch_scopes():
+        uses = lineage.recipe_steps(get_recipe_by_id(building), admin_id)
+        found |= {
+            step
+            for _, _, _, step in lineage.writes_after_decider(uses, ['occupancy_type'])
+        }
+    assert found == _OCCUPANCY_LATER_WRITERS.keys()
 
 
 @pytest.mark.parametrize(

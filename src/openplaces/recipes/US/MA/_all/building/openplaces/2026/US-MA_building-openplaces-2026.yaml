@@ -15,7 +15,8 @@
 # (103, group Manufactured Home), so here the vote's Manufactured Home
 # stands only where the lot carries that code or the vote's evidence
 # includes the assessor keyword, NSI, FEMA, or a manufactured-home park
-# or community. Elsewhere it is re-decided right after the vote: a
+# or community. Elsewhere it is re-decided in the same step, as a guard
+# of the main vote (its `guards`, scored after its decisions): a
 # secondary footprint is Secondary; a primary one whose class before the
 # vote was non-residential (a college, office or church building) gets
 # that class back; any other primary one is Single-Family under the same
@@ -33,12 +34,12 @@ entity:
 
 patches: US_building-openplaces-2026
 pipeline_patch:
-  - insert_after: resolve_by_vote
+  # The main vote, the step that decides occupancy_type: the third
+  # resolve_by_vote of the national pipeline.
+  - set: resolve_by_vote
     occurrence: 3
-    step:
-      step: resolve_by_vote
-      target: occupancy_type
-      decisions:
+    params:
+      guards:
         - class: Secondary
           source: manufactured_home_stated_guard
           min_score: 1

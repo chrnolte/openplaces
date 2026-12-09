@@ -454,21 +454,30 @@ def null_out_of_range(
     return state
 
 
-# Corrects the base class only where a reviewed keyword rule disagrees,
-# so it writes occupancy_type and decides nothing. Its evidence comes
-# from the recipe's occupancy block; the wildcard covers the parcel
-# proposal and the conflict summary it writes under occupancy_type_*.
+# Corrects the sources' class only where a reviewed keyword rule
+# disagrees, so it writes its target and decides nothing. In the
+# building curate the target is the evidence column the main vote reads
+# as its base, so the keyword ranks ahead of the weighted vote there
+# without being one more weighted voter beside occupancy_group_tax
+# (two readings of one roll; design limit L6). It also writes the
+# parcel's proposal and the conflict summary.
 @_register(
     'override_occupancy_by_keywords',
     phase='infer',
-    reads=['occupancy_type', '{parcel_column}'],
-    writes=['occupancy_type', 'occupancy_type_*'],
+    reads=['{target}', '{parcel_column}'],
+    writes=[
+        '{target}',
+        '{target}_source',
+        'occupancy_type_parcel',
+        'occupancy_type_conflict',
+    ],
     deprecated=('resolve_occupancy',),
 )
 def override_occupancy_by_keywords(
     state: CurateState,
     ruleset: str,
     parcel_column: str = 'tax_class_label_parcel',
+    target: str = 'occupancy_type',
 ) -> CurateState:
     """Override the occupancy class where a reviewed keyword names another.
 
@@ -505,6 +514,10 @@ def override_occupancy_by_keywords(
         Filename of the keyword ruleset CSV stored beside the curate recipe.
     parcel_column : str, optional
         Parcel land-use column the keyword rules match against.
+    target : str, optional
+        Class column to correct, with its `{target}_source` (default
+        `occupancy_type`). The building curate corrects the evidence
+        column that the main vote reads as its base.
     """
     from openplaces.io.curator.occupancy import (
         bucket_to_residential,
@@ -515,7 +528,7 @@ def override_occupancy_by_keywords(
     )
 
     curated = state.curated
-    if 'occupancy_type' not in curated or parcel_column not in curated:
+    if target not in curated or parcel_column not in curated:
         return state
 
     config = get_occupancy_config(state)
@@ -541,7 +554,7 @@ def override_occupancy_by_keywords(
 
     from openplaces.io.curator.provenance import record_source
 
-    base = curated['occupancy_type'].astype(object).copy()
+    base = curated[target].astype(object).copy()
     secondary = config.get('secondary_class')
 
     # Correction 1: reviewed keyword override.
@@ -550,7 +563,7 @@ def override_occupancy_by_keywords(
         apply_kw &= base.ne(secondary)
     base.loc[apply_kw] = proposal.loc[apply_kw]
     if apply_kw.any():
-        record_source(curated, 'occupancy_type', apply_kw, 'keyword')
+        record_source(curated, target, apply_kw, 'keyword')
 
     # Conflict summary across every present occupancy evidence (NSI, FEMA, parcel,
     # and any future source), coerced and compared at residential granularity.
@@ -568,7 +581,7 @@ def override_occupancy_by_keywords(
     ]
     conflict = summarize_conflicts(present, curated.index)
 
-    curated['occupancy_type'] = pd.Categorical(base)
+    curated[target] = pd.Categorical(base)
     curated['occupancy_type_parcel'] = pd.Categorical(parcel_class)
     curated['occupancy_type_conflict'] = pd.Categorical(conflict)
     state.curated = curated
@@ -760,10 +773,26 @@ def reconcile_land_use(
 
 
 def _vote_reads(args) -> list[str]:
-    """Columns a vote reads: its target and every indicator's column."""
+    """Columns a vote reads: its target, its base column and every
+    indicator's column, guards and refinement included."""
     from openplaces.io.curator.indicators import indicator_columns
+    from openplaces.io.curator.provenance import source_column
 
-    return [args['target'], *indicator_columns(args.get('decisions'))]
+    base = args.get('base_column')
+    refine = args.get('refine') or {}
+    return [
+        args['target'],
+        *([base, source_column(base)] if base else []),
+        *indicator_columns(args.get('decisions')),
+        *indicator_columns(args.get('guards')),
+        *indicator_columns(refine.get('decisions')),
+    ]
+
+
+def _vote_refine_writes(args) -> list[str]:
+    """The snapshot column a vote's refinement writes, if any."""
+    refine = args.get('refine') or {}
+    return [refine['base_output']] if refine.get('base_output') else []
 
 
 def _vote_decides(args) -> list[str]:
@@ -771,13 +800,14 @@ def _vote_decides(args) -> list[str]:
 
     A vote with `preserve_base: false` rebuilds its target (and the
     flag read off its winner) from its own decisions on every row, so
-    it is the column's decider. A vote that keeps the base value where
-    no decision is eligible corrects an earlier decision and only
-    writes, so the target keeps the decider that set its base
-    (`classify_occupancy_by_source_vote` for the building class). Listed in
-    `writes` as well, which the declaration requires of `decides`.
+    it is the column's decider. So does a vote with a `base_column`:
+    it writes every row, from its decisions or from that column. A vote
+    that keeps the target's own value where no decision is eligible
+    corrects an earlier decision and only writes, so the target keeps
+    the decider that set it. Listed in `writes` as well, which the
+    declaration requires of `decides`.
     """
-    if args.get('preserve_base', True):
+    if args.get('preserve_base', True) and not args.get('base_column'):
         return []
     return [name for name in (args['target'], args.get('flag_column')) if name]
 
@@ -793,6 +823,7 @@ def _vote_decides(args) -> list[str]:
         '{flag_column}',
         '{review_column}',
         '{score_columns:values}',
+        _vote_refine_writes,
         _vote_decides,
     ],
     decides=[_vote_decides],
@@ -810,6 +841,9 @@ def resolve_by_vote(
     flag_column: str | None = None,
     flag_class: str | None = None,
     append_source: bool = False,
+    base_column: str | None = None,
+    guards: list[dict] | None = None,
+    refine: dict | None = None,
 ) -> CurateState:
     """Set *target* by tallying weighted votes from independent indicators.
 
@@ -879,7 +913,89 @@ def resolve_by_vote(
         overwriting the token would erase the evidence that decided the
         class it refines. A row with no earlier token gets this vote's
         token alone. Default False.
+    base_column : str, optional
+        Evidence column whose value, and whose `{base_column}_source`
+        label, a row no decision claims takes. The vote then writes
+        every row of *target* and decides it, while the evidence column
+        stays as its sources left it. The building curate's class takes
+        the class its sources name (`occupancy_type_prevote`) this way.
+        Not with `preserve_base: false`.
+    guards : list of dict, optional
+        Decisions scored once more after the vote, on the class it
+        wrote, each correcting the rows it claims and keeping the rest
+        (a vote with `preserve_base`, default source `vote`). For a
+        state rule that withdraws a class the vote reached on evidence
+        the state does not accept: the US-MA patch sets one that keeps
+        Manufactured Home only where a source states it.
+    refine : dict, optional
+        A vote that splits a decided class into finer ones, run last:
+        `decisions` (each requiring the class it splits, read from
+        `base_output`), `base_output` (the class before the split) and
+        `default_source` (its token, appended to the deciding token).
+        The building curate splits Multi-Family into height bands.
     """
+    from openplaces.io.curator.provenance import source_column
+
+    if base_column and not preserve_base:
+        raise ValueError('resolve_by_vote: base_column needs preserve_base.')
+    curated = state.curated
+    if not decisions:
+        return state
+    if base_column:
+        # Rows no decision claims take the evidence column's class and
+        # label: the vote writes every row, and the evidence stays as
+        # its sources left it.
+        empty = pd.Series(pd.NA, index=curated.index, dtype=object)
+        base_side = source_column(base_column)
+        curated[target] = curated.get(base_column, empty).astype(object).copy()
+        curated[source_column(target)] = (
+            curated[base_side].astype(object).copy()
+            if base_side in curated.columns
+            else empty.copy()
+        )
+    _vote_once(
+        state,
+        target,
+        decisions,
+        base_output=base_output,
+        preserve_base=preserve_base,
+        default_source=default_source,
+        score_columns=score_columns,
+        review_column=review_column,
+        review_margin=review_margin,
+        flag_column=flag_column,
+        flag_class=flag_class,
+        append_source=append_source,
+    )
+    if guards:
+        _vote_once(state, target, guards)
+    if refine:
+        _vote_once(
+            state,
+            target,
+            refine['decisions'],
+            base_output=refine.get('base_output'),
+            default_source=refine.get('default_source', 'vote'),
+            append_source=True,
+        )
+    return state
+
+
+def _vote_once(
+    state: CurateState,
+    target: str,
+    decisions: list[dict],
+    base_output: str | None = None,
+    preserve_base: bool = True,
+    default_source: str = 'vote',
+    score_columns: dict[str, str] | None = None,
+    review_column: str | None = None,
+    review_margin: float = 1.0,
+    flag_column: str | None = None,
+    flag_class: str | None = None,
+    append_source: bool = False,
+) -> None:
+    """One round of `resolve_by_vote` on *state*, in place."""
     from openplaces.io.curator.indicators import score_decisions
     from openplaces.io.curator.provenance import (
         TOKEN_SEPARATOR,
@@ -889,8 +1005,6 @@ def resolve_by_vote(
     )
 
     curated = state.curated
-    if not decisions:
-        return state
     if target not in curated.columns:
         curated[target] = pd.Series(pd.NA, index=curated.index, dtype=object)
 
@@ -942,8 +1056,6 @@ def resolve_by_vote(
         if review_column:
             extra = f', {int(curated[review_column].sum()):,} flagged for review'
         print(f'  resolve_by_vote: {target} -> {summary}{extra}')
-
-    return state
 
 
 # Recipe role keys accepted by reconcile_addresses: address_full is a
