@@ -70,21 +70,24 @@ def _vote_evidence_class(
     return vote_dynamic_values(values, weights, buckets=buckets)
 
 
-# The base class of every row comes from here, so this step decides
-# occupancy_type; the votes after it keep a row they do not claim and
-# declare that they write. Its evidence columns come from the recipe's
-# occupancy block, not from step arguments, so the reads are named by a
-# callable that looks them up in the recipe
-# (plans/occupancy-and-dwellings-one-decider.md, O1).
+# The class the sources name, on every row, so this step decides its
+# output. The building curate writes it into an evidence column
+# (occupancy_type_prevote) that the main vote, the one decider of
+# occupancy_type, reads as its base
+# (plans/occupancy-type-one-decider-gap.md). Its evidence columns come
+# from the recipe's occupancy block, not from step arguments, so the
+# reads are named by a callable that looks them up in the recipe.
 @_register(
     'classify_occupancy_by_source_vote',
     phase='infer',
     reads=[_occupancy_evidence_columns],
-    writes=['occupancy_type', 'occupancy_type_source'],
-    decides=['occupancy_type'],
+    writes=['{output}', '{output}_source'],
+    decides=['{output}'],
     deprecated=('impute_occupancy_type',),
 )
-def classify_occupancy_by_source_vote(state: CurateState) -> CurateState:
+def classify_occupancy_by_source_vote(
+    state: CurateState, output: str = 'occupancy_type'
+) -> CurateState:
     """Classify every row's occupancy by the class its sources name most.
 
     Each source's code is translated into the class list first, then
@@ -93,6 +96,14 @@ def classify_occupancy_by_source_vote(state: CurateState) -> CurateState:
     Vocabulary, evidence columns, and thresholds all come from the recipe
     ``occupancy`` config block; this step holds no source- or class-specific
     names.
+
+    Parameters
+    ----------
+    output : str, optional
+        Column to write the class into, with its `{output}_source`
+        (default `occupancy_type`). The building curate writes an
+        evidence column here, which `resolve_by_vote` reads as the base
+        of the class it decides.
 
     Sets the base class from ``occupancy.evidence`` and nothing else. Default
     (``evidence_mode: cascade``): walk the entries in priority order, coerce
@@ -143,7 +154,7 @@ def classify_occupancy_by_source_vote(state: CurateState) -> CurateState:
         fill = classes.notna()
         result.loc[fill] = classes.loc[fill]
         for token in tokens.loc[fill].dropna().unique():
-            record_source(curated, 'occupancy_type', fill & tokens.eq(token), token)
+            record_source(curated, output, fill & tokens.eq(token), token)
     else:
         for evidence in evidence_list:
             col = evidence['column']
@@ -153,11 +164,9 @@ def classify_occupancy_by_source_vote(state: CurateState) -> CurateState:
             fill = result.isna() & coerced.notna()
             result.loc[fill] = coerced.loc[fill]
             if fill.any():
-                record_source(
-                    curated, 'occupancy_type', fill, evidence.get('label', col)
-                )
+                record_source(curated, output, fill, evidence.get('label', col))
 
-    curated['occupancy_type'] = pd.Categorical(result)
+    curated[output] = pd.Categorical(result)
     state.curated = curated
 
     if state.save_statistics:
@@ -172,7 +181,7 @@ def classify_occupancy_by_source_vote(state: CurateState) -> CurateState:
         save_occupancy_evidence_comparison(state)
 
     if state.verbose:
-        counts = curated['occupancy_type'].value_counts(dropna=False)
+        counts = curated[output].value_counts(dropna=False)
         print(
             '  classify_occupancy_by_source_vote: '
             + ', '.join(f'{k}={v:,d}' for k, v in counts.items())

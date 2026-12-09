@@ -58,16 +58,21 @@ may declare two deciders of one column (`tests/flow/test_lineage.py`).
 `pick_first_value`, `split_curated_values`, `divide_account_values`,
 `impute_from_group_statistic`, `classify_occupancy_by_source_vote`,
 `flag_manufactured_home_communities`, `decide_dwellings` and a
-`resolve_by_vote` with `preserve_base: false` (its target and
-`flag_column`) decide. A step that keeps rows it does not claim only
-writes: a vote that keeps the base class, a fill (`impute_n_dwellings`,
-`reconcile_land_use`), a translation table (`translate_descriptions`),
-a gate (`empty_selected_cells`) and a reviewed correction
-(`apply_reviewed_corrections`, which declares the columns its sidecar
-names). So the building class is decided once, by
-`classify_occupancy_by_source_vote`, and the steps after it
-(`override_occupancy_by_keywords`, the main vote, the second pass, the
-height bands) are writers of it.
+`resolve_by_vote` with `preserve_base: false` or a `base_column` (its
+target and `flag_column`) decide. A step that keeps rows it does not
+claim only writes: a vote that keeps the base class, a fill
+(`impute_n_dwellings`, `reconcile_land_use`), a translation table
+(`translate_descriptions`), a gate (`empty_selected_cells`) and a
+reviewed correction (`apply_reviewed_corrections`, which declares the
+columns its sidecar names). So the building class is
+decided once, by the main `resolve_by_vote`: it starts from the
+evidence column `occupancy_type_prevote` (`base_column`), which
+`classify_occupancy_by_source_vote` writes and
+`override_occupancy_by_keywords` corrects from reviewed roll keywords,
+then votes, then applies a state patch's `guards` (MA) and its
+`refine` decisions (the height bands), all in one step. The only later
+writers are the named second pass and a unit's reviewed corrections
+(US-MA-CAM); `tests/flow/test_lineage.py` pins that list.
 Where a state patch puts a translation table in place of the cohort
 statistic (`occupancy_group_tax` in MA, WI and NC), that column has no
 declared decider in the patched recipe. A translation table's stop row
@@ -94,6 +99,7 @@ stops the run. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
 `derive_group_rank`, `flag_unconfirmed_height`,
+`measure_outline_length_and_width` (`length`, `width`),
 `classify_manufactured_homes` (`p_manufactured_home`),
 `derive_duplicate_columns`, `classify_party_type` (`owner_type`,
 `buyer_type`, `seller_type`), a `derive_indicators` spec without
@@ -725,6 +731,8 @@ new verb, and a verb already here is reused for the same effect.
   rules; the column's one deciding step.
 - **override**: replace a decided value where a reviewed rule or a
   person says otherwise, and label it.
+- **measure**: write a measurement of each row's own geometry, with
+  the method in its `_source` (`measure_outline_length_and_width`).
 - **round**: round values (a value change).
 - **cast**: change a column's type, never its values.
 - **drop**: remove whole columns by a stated rule

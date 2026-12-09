@@ -119,6 +119,100 @@ def test_a_vote_adds_no_column_it_does_not_declare():
     assert undeclared_new_columns(resolve_by_vote, params, before, out.columns) == []
 
 
+#: A fabricated class vote in the shape of the building curate's
+#: decider: a residual on one dwelling, a guard that withdraws a class
+#: where no source states it, and height bands as a refinement.
+_ONE_DECIDER = {
+    'target': 'class_z',
+    'base_column': 'sources_w',
+    'decisions': [
+        {
+            'class': 'Multi-Family',
+            'source': 'multi',
+            'indicators': [{'type': 'numeric_at_least', 'column': 'count_a', 'min': 2}],
+        },
+        {
+            'class': 'Manufactured Home',
+            'source': 'shape',
+            'indicators': [
+                {
+                    'type': 'numeric_at_least',
+                    'column': 'long_b',
+                    'min': 3,
+                    'label': 'shape',
+                }
+            ],
+        },
+    ],
+    'guards': [
+        {
+            'class': 'Single-Family',
+            'require': [
+                {'type': 'equals', 'column': 'class_z', 'value': 'Manufactured Home'},
+                {'type': 'is_null', 'column': 'stated_c'},
+            ],
+            'indicators': [{'type': 'is_null', 'column': 'stated_c', 'label': 'guard'}],
+        }
+    ],
+    'refine': {
+        'base_output': 'before_v',
+        'default_source': 'band',
+        'decisions': [
+            {
+                'class': 'Low-Rise Multi-Family',
+                'require': [
+                    {'type': 'equals', 'column': 'before_v', 'value': 'Multi-Family'}
+                ],
+                'indicators': [
+                    {'type': 'numeric_at_most', 'column': 'floors_d', 'max': 3}
+                ],
+            }
+        ],
+    },
+}
+
+
+def test_a_vote_with_a_base_column_decides_its_target():
+    resolved = resolve_step_columns(resolve_by_vote, _ONE_DECIDER)
+    assert resolved.decides == {'class_z'}
+    assert {'sources_w', 'sources_w_source', 'stated_c', 'floors_d'} <= resolved.reads
+    assert {'class_z', 'class_z_source', 'before_v'} <= resolved.writes
+
+
+def test_the_decider_takes_the_sources_class_guards_and_bands_in_one_step():
+    curated = pd.DataFrame(
+        {
+            'sources_w': ['Retail', 'Single-Family', 'Single-Family', None, 'Office'],
+            'sources_w_source': ['fema', 'nsi', 'nsi', None, 'keyword'],
+            'count_a': [None, 4, None, None, None],
+            'long_b': [None, None, 4, 4, None],
+            'stated_c': [None, None, None, 'roll', None],
+            'floors_d': [None, 2, None, None, None],
+        }
+    )
+    # A target written before the step is rebuilt, not kept.
+    curated['class_z'] = 'stale'
+    before = list(curated.columns)
+    out = resolve_by_vote(_state(curated.copy()), **_ONE_DECIDER).curated
+    assert out['class_z'].astype(object).tolist() == [
+        'Retail',
+        'Low-Rise Multi-Family',
+        'Single-Family',
+        'Manufactured Home',
+        'Office',
+    ]
+    assert out['class_z_source'].astype(object).tolist() == [
+        'fema',
+        'multi+band',
+        'guard',
+        'shape',
+        'keyword',
+    ]
+    # The evidence column stays as its sources left it.
+    assert out['sources_w'].tolist() == curated['sources_w'].tolist()
+    assert undeclared_new_columns(resolve_by_vote, _ONE_DECIDER, before, out) == []
+
+
 def test_the_community_flag_decides_both_columns_it_writes():
     curated = pd.DataFrame(
         {

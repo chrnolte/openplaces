@@ -834,12 +834,21 @@ pipeline:
   - step: impute_n_dwellings
     target: n_dwellings_preliminary
 
-  # Determine base occupancy class via weighted consensus voting and fallback rules.
+  # The class the sources name, an evidence column the main vote reads
+  # as its base: the weighted vote of the occupancy block's evidence,
+  # then a reviewed roll keyword where it names another class. The
+  # keyword ranks ahead of the vote here instead of voting beside
+  # occupancy_group_tax, which reads the same roll. occupancy_type
+  # itself is decided once, by the main vote below
+  # (plans/occupancy-type-one-decider-gap.md).
   - step: classify_occupancy_by_source_vote
+    output: occupancy_type_prevote
 
-  # Apply keyword overrides, value-share flags, and conflict summaries.
+  # Reviewed keyword overrides of that class, the parcel's proposed
+  # class and the summary of disagreeing sources.
   - step: override_occupancy_by_keywords
     ruleset: parcel-occupancy-keywords.csv
+    target: occupancy_type_prevote
 
   # The roll's site-built statement, as the Manufactured Home vote's
   # shape guard reads it (occupancy block, shape_insufficient_alone),
@@ -961,6 +970,7 @@ pipeline:
   - step: classify_manufactured_homes
     ruleset: parcel-occupancy-keywords.csv
     update_occupancy: false
+    class_column: occupancy_type_prevote
 
   # Occupancy is decided in two steps, because the evidence answers two
   # different questions and almost no source answers both.
@@ -1160,17 +1170,22 @@ pipeline:
               - {type: equals, column: occupancy_class_footprint_fema, value: Single-Family}
               - {type: equals, column: occupancy_class_building_nsi, value: Single-Family}
 
-  # Question 2. Each decision is gated by question 1's answer, so the three
-  # classes partition cleanly instead of competing across populations.
-  # base_output snapshots the incoming class (from classify_occupancy_by_source_vote /
-  # override_occupancy_by_keywords) so the residual decisions below can refuse to
-  # overwrite a positively non-residential base -- permits confirmed
-  # ~2,650 New Hanover footprints (churches, retail, warehouses) that the
-  # Single-Family residual had claimed, an error CHEER cannot see because
-  # the survey labels only residential structures.
+  # Question 2, and the one step that decides occupancy_type
+  # (plans/occupancy-type-one-decider-gap.md). Each decision is gated by
+  # question 1's answer, so the three classes partition cleanly instead
+  # of competing across populations. A building no decision claims
+  # takes the class its sources name (base_column, the evidence column
+  # classify_occupancy_by_source_vote and override_occupancy_by_keywords
+  # wrote), with that class's label. The residual decisions below read
+  # the same column to refuse a positively non-residential base:
+  # permits confirmed about 2,650 New Hanover footprints (churches,
+  # retail, warehouses) that the Single-Family residual had claimed, an
+  # error CHEER cannot see because the survey labels only residential
+  # structures. After the vote, a state's guards (US-MA) and the height
+  # bands (refine, at the end of this step) apply in the same step.
   - step: resolve_by_vote
     target: occupancy_type
-    base_output: occupancy_type_prevote
+    base_column: occupancy_type_prevote
     decisions:
       # A travel trailer or park-model RV lived in as a dwelling
       # (plans/travel-trailers-in-building-inventory.md, 5.1 to 5.3;
@@ -1615,8 +1630,47 @@ pipeline:
           - {type: equals, column: priority_on_parcel, value: secondary, label: priority}
         indicators:
           - {type: equals, column: priority_on_parcel, value: secondary, label: priority}
+    # Split Multi-Family into height bands, last in this step. The same
+    # weighted vote as every other classification here, not a bespoke
+    # cascade: each band requires the pre-refinement class and scores a
+    # single story-count bound, and earliest-listed-wins turns three
+    # overlapping bounds into a cascade. A two-story building satisfies
+    # both the 3 and the 7 bound and takes Low-Rise; a footprint with no
+    # story count satisfies none, so no decision is eligible and it
+    # stays plain Multi-Family. occupancy_type_base, a scratch column
+    # dropped at the end, holds the class before the split.
+    #
+    # The band's token is appended to the deciding one
+    # (overture_count+nsi_fema+height_band). Replacing it made every
+    # banded Multi-Family read `height_band`, so a wrong call could not
+    # be traced to the evidence that made it (Harris County, TX: permits
+    # agree 5.6% where the inventory overrides NSI's Single-Family).
+    refine:
+      base_output: occupancy_type_base
+      default_source: height_band
+      decisions:
+        - class: Low-Rise Multi-Family
+          require:
+            - {type: equals, column: occupancy_type_base, value: Multi-Family}
+          indicators:
+            - {type: numeric_at_most, column: n_stories, max: 3}
+        - class: Mid-Rise Multi-Family
+          require:
+            - {type: equals, column: occupancy_type_base, value: Multi-Family}
+          indicators:
+            - {type: numeric_at_most, column: n_stories, max: 7}
+        - class: High-Rise Multi-Family
+          require:
+            - {type: equals, column: occupancy_type_base, value: Multi-Family}
+          indicators:
+            # Any recorded story count at all: the two bands above
+            # already claimed everything at 7 stories or fewer, so a
+            # count reaching this decision is 8+ by elimination.
+            - {type: not_null, column: n_stories}
 
-  # Second pass on small secondary Manufactured Home footprints
+  # Second pass on small secondary Manufactured Home footprints, the one
+  # step after the main vote that writes occupancy_type (a named second
+  # pass, tests/flow/test_lineage.py)
   # (plans/travel-trailers-in-building-inventory.md, "Primary-class
   # condition for parcel-level Manufactured Home labels", proposed rule
   # adopted by the user 2026-09-16). The vote above calls an elongated
@@ -1745,45 +1799,6 @@ pipeline:
                     indicators:
                       - {type: not_null, column: n_manufactured_home_units_parcel}
                       - {type: numeric_below, column: area_m2, max: 55}
-
-  # Split Multi-Family into height bands. This is the same weighted vote as
-  # every other classification here, not a bespoke cascade: each band
-  # requires the pre-refinement class and scores a single story-count bound,
-  # and earliest-listed-wins turns three overlapping bounds into a cascade.
-  # A two-story building satisfies both the 3 and the 7 bound and takes
-  # Low-Rise; a footprint with no story count satisfies none, so no decision
-  # is eligible and preserve_base leaves it as plain Multi-Family.
-  #
-  # append_source: the band is a refinement of a class already decided,
-  # so its token is appended to that decision's rather than replacing
-  # it (overture_count+nsi_fema+height_band). Replacing it made every
-  # banded Multi-Family read `height_band`, so a wrong call could not be
-  # traced to the evidence that made it (Harris County, TX: permits
-  # agree 5.6% where the inventory overrides NSI's Single-Family).
-  - step: resolve_by_vote
-    target: occupancy_type
-    base_output: occupancy_type_base
-    default_source: height_band
-    append_source: true
-    decisions:
-      - class: Low-Rise Multi-Family
-        require:
-          - {type: equals, column: occupancy_type_base, value: Multi-Family}
-        indicators:
-          - {type: numeric_at_most, column: n_stories, max: 3}
-      - class: Mid-Rise Multi-Family
-        require:
-          - {type: equals, column: occupancy_type_base, value: Multi-Family}
-        indicators:
-          - {type: numeric_at_most, column: n_stories, max: 7}
-      - class: High-Rise Multi-Family
-        require:
-          - {type: equals, column: occupancy_type_base, value: Multi-Family}
-        indicators:
-          # Any recorded story count at all: the two bands above already
-          # claimed everything at 7 stories or fewer, so a count reaching
-          # this decision is 8+ by elimination.
-          - {type: not_null, column: n_stories}
 
   # Split manufactured homes by how many factory-built sections they shipped
   # in. Same weighted vote as every other classification here, gated on the
@@ -1947,8 +1962,8 @@ pipeline:
     bearing_window_degrees: 15
 
   # The one step that decides n_dwellings, after the last writer of the
-  # class (the votes above and a state patch's correction right after
-  # the main vote). It starts from n_dwellings_preliminary and applies
+  # class (the main vote, with a state's guards, and the second pass).
+  # It starts from n_dwellings_preliminary and applies
   # three rules (plans/occupancy-and-dwellings-one-decider.md, rulings
   # of 2026-11-21 and 2026-11-22):
   # - The roll's 0 holds on a lot of one of stated_zero_classes (rule

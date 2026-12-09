@@ -174,22 +174,22 @@ def _run(recipe, rows: list[dict]) -> pd.DataFrame:
                 state, column=step['column'], indicators=step.get('indicators')
             )
 
+    # The fixture's occupancy_type is the class the sources name, which
+    # the pipeline writes into the evidence column the decider reads as
+    # its base (base_column).
+    curated = state.curated
+    curated['occupancy_type_prevote'] = curated['occupancy_type']
+    if 'occupancy_type_source' in curated:
+        curated['occupancy_type_prevote_source'] = curated['occupancy_type_source']
+
     # The votes and the parcel indicators the second occupancy pass
     # reads, in the recipe's own order.
     for step in recipe['pipeline']:
+        kwargs = {k: v for k, v in step.items() if k != 'step'}
         if step['step'] in PARCEL_INDICATOR_STEPS:
-            kwargs = {k: v for k, v in step.items() if k != 'step'}
             state = PARCEL_INDICATOR_STEPS[step['step']](state, **kwargs)
         elif step['step'] == 'resolve_by_vote' and step['target'] in VOTE_TARGETS:
-            state = resolve_by_vote(
-                state,
-                target=step['target'],
-                decisions=step['decisions'],
-                preserve_base=step.get('preserve_base', True),
-                base_output=step.get('base_output'),
-                default_source=step.get('default_source', 'vote'),
-                append_source=step.get('append_source', False),
-            )
+            state = resolve_by_vote(state, **kwargs)
     return state.curated
 
 
