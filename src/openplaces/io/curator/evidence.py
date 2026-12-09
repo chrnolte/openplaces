@@ -1007,7 +1007,9 @@ def split_curated_values(
     harmonize stage distributes raw reference values: overlap-area shares
     for ``improvement_value_market``/``n_dwellings``, dwelling-linked suppression,
     ``land_value_market``/``address`` whole on the dominant reference of principal
-    entities only, ``year_built`` as the linked references' mean.
+    entities only, ``year_built`` as the earliest year the linked
+    references state (never their mean: a mean of two lots' years is a
+    year no record states).
 
     It splits each basis (ruling M40b) into columns of its own: the
     `_market` columns from the reference's market values, the
@@ -1342,6 +1344,9 @@ def split_curated_values(
         ),
         tie_improvement_value=tie_value,
         tie_ref_area=tie_area,
+        # The earliest stated year, as a lot, an outline and a sale take
+        # it (plans/year-built-one-deciding-step.md, rule 2).
+        year_built_rule='min',
     )
 
     from openplaces.io.curator.provenance import record_sources

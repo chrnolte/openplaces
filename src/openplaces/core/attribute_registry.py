@@ -429,6 +429,43 @@ def get_null_placeholder(attr: str) -> object | None:
     return None if pd.isna(value) else value
 
 
+#: Inclusive years a stated construction year can take. A roll's
+#: "unknown" sentinels (1 in New Hanover NC, 999 in Currituck NC, 1000
+#: in Wayne NC, 3000 and 8505 in Cumberland NJ, 8104 in coastal Texas)
+#: fall outside it. One constant, read by every curate guard on
+#: `year_built` (buildings, lots, sales) through `resolve_valid_range`,
+#: so the three cannot drift apart.
+#: Measured 2026-12-09 on US: 12,129 curated lot years fell outside it.
+YEAR_BUILT_RANGE = (1500, 2035)
+
+#: Ranges a recipe may name instead of stating two numbers.
+NAMED_RANGES = {'YEAR_BUILT_RANGE': YEAR_BUILT_RANGE}
+
+
+def resolve_valid_range(bounds) -> tuple[float, float]:
+    """Return inclusive (min, max) bounds from a recipe's range entry.
+
+    Parameters
+    ----------
+    bounds : sequence of two numbers or str
+        Two numbers, or the name of a range in `NAMED_RANGES`
+        (`YEAR_BUILT_RANGE`), so several recipes share one range.
+
+    Raises
+    ------
+    ValueError
+        On an unknown name or an entry that is not two numbers.
+    """
+    if isinstance(bounds, str):
+        if bounds not in NAMED_RANGES:
+            raise ValueError(
+                f'unknown range {bounds!r}; named ranges: {sorted(NAMED_RANGES)}.'
+            )
+        bounds = NAMED_RANGES[bounds]
+    low, high = bounds
+    return float(low), float(high)
+
+
 # Attributes that name or locate a person: the parties to a deed and a
 # property's owner, mailing address included. One definition, because
 # two places act on it: an installation may choose to keep these in its

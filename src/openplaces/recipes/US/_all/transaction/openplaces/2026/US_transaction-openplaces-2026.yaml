@@ -90,9 +90,15 @@ pipeline:
   # 3,692,478; plans/open-items-outside-the-entity-transition.md).
   # M40b: each basis carried (here and in the parcel pass below), as
   # the bare names were.
+  #
+  # A year built outside YEAR_BUILT_RANGE (a roll's 999 for "unknown")
+  # is no year, here and in the parcel pass below, so it never wins
+  # the earliest year (the range the building and parcel curates use).
   - step: aggregate_from_entities
     recipe_id: US_property-spine-2026
     key: null
+    valid_range:
+      year_built: YEAR_BUILT_RANGE
     columns:
       land_value_market: sum
       improvement_value_market: sum
@@ -124,6 +130,8 @@ pipeline:
   - step: aggregate_from_entities
     recipe_id: US_parcel-spine-2026
     key: null
+    valid_range:
+      year_built: YEAR_BUILT_RANGE
     columns:
       area_ha: sum
       land_value_market: sum

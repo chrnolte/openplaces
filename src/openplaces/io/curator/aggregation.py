@@ -551,6 +551,7 @@ def aggregate_from_entities(
     keep: list[str] | None = None,
     order_by: dict | None = None,
     blocked_by: dict | None = None,
+    valid_range: dict | None = None,
 ) -> CurateState:
     """Reduce a reference entity's rows onto the curated rows they belong to.
 
@@ -707,8 +708,32 @@ def aggregate_from_entities(
         writes anything, so a sibling this same step fills does not
         block. A blocking column the curated table lacks blocks
         nothing. Default None.
+    valid_range : dict, optional
+        Per column, inclusive bounds as two numbers or the name of a
+        shared range (`{year_built: YEAR_BUILT_RANGE}`,
+        `core.attribute_registry.NAMED_RANGES`). A value outside them is
+        no value, on both sides: a reference row stating one contributes
+        nothing to the reduction, so a roll's 999 for "unknown" never
+        wins a `min` over a stated 1950, and a curated cell holding one
+        is emptied, with its label, before the step fills. The cell is
+        emptied even where the unit's reference states nothing, so the
+        same check holds on every row. Default None.
     """
+    from openplaces.core.attribute_registry import resolve_valid_range
+
     curated = state.curated
+    ranges = {c: resolve_valid_range(b) for c, b in (valid_range or {}).items()}
+    for column, (low, high) in ranges.items():
+        target = (rename or {}).get(column, column)
+        if target not in curated.columns:
+            continue
+        stated = pd.to_numeric(curated[target], errors='coerce')
+        outside = stated.notna() & ~stated.between(low, high)
+        if outside.any():
+            curated[target] = curated[target].where(~outside)
+            side = source_column(target)
+            if side in curated.columns:
+                curated[side] = curated[side].astype(object).where(~outside)
     all_columns = columns == 'all'
     if isinstance(columns, str) and not all_columns:
         raise ValueError(
@@ -885,6 +910,11 @@ def aggregate_from_entities(
             # contributes the minimum (see row_minimum).
             stated = pd.to_numeric(numeric[column], errors='coerce')
             numeric[column] = stated.where(stated >= minimum, float(minimum))
+    for column, (low, high) in ranges.items():
+        if column in numeric:
+            # A row stating a value outside the range states nothing.
+            stated = pd.to_numeric(numeric[column], errors='coerce')
+            numeric[column] = stated.where(stated.between(low, high))
     for column, sidecar in sidecars.items():
         if column in functions:
             numeric[sidecar] = reference[sidecar]

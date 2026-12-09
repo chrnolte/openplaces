@@ -89,15 +89,18 @@ def pick_first_value(
 
             priority:
               n_dwellings: [n_dwellings_overture, n_dwellings_parcel]
-              year_built: [year_built_parcel]
+              year_built: [year_built_parcel, year_built_footprint_ncdps]
               improvement_value_market: [improvement_value_market_parcel]
-    valid_range : dict of {feature: [min, max]}, optional
-        Inclusive plausibility bounds per feature. An out-of-range value
+    valid_range : dict of {feature: [min, max] or str}, optional
+        Inclusive plausibility bounds per feature, as two numbers or
+        the name of a shared range (`YEAR_BUILT_RANGE`,
+        `core.attribute_registry.NAMED_RANGES`). An out-of-range value
         in a candidate column is treated as missing, so selection falls
         through to the next source instead of shipping a sentinel (an
         assessor roll's year_built of 1 or 1000 meaning "unknown"), and
         provenance credits the source that actually supplied the value.
     """
+    from openplaces.core.attribute_registry import resolve_valid_range
     from openplaces.io.curator.provenance import record_source, record_sources
 
     curated = state.curated
@@ -108,7 +111,7 @@ def pick_first_value(
         sub = curated[cols]
         bounds = (valid_range or {}).get(feature)
         if bounds is not None:
-            lo, hi = float(bounds[0]), float(bounds[1])
+            lo, hi = resolve_valid_range(bounds)
             numeric = sub.apply(pd.to_numeric, errors='coerce')
             sub = sub.where(numeric.ge(lo) & numeric.le(hi))
         curated[feature] = sub.bfill(axis=1).iloc[:, 0]
@@ -294,15 +297,32 @@ def empty_selected_cells(
 REVIEWED_CORRECTION_SOURCE = 'reviewed_correction'
 
 
-# The columns it sets are named by the sidecar's rows, not by its
-# arguments, so it declares that it may write any column (a lineage
-# query lists it beside every column) and decides none: each cell it
-# sets overrides one entity's decided value.
+def _corrected_columns(arguments: dict) -> list[str]:
+    """The columns a corrections sidecar names, with their sidecars.
+
+    Read from the sidecar the step's `corrections_id` names, so a
+    lineage query lists the step beside the columns it sets and no
+    other. A sidecar that cannot be read declares every column.
+    """
+    from openplaces.io.curator.provenance import source_column
+    from openplaces.recipe import get_recipe_by_id
+
+    try:
+        table = get_recipe_by_id(arguments['corrections_id'], dtype=str)
+        named = sorted(set(table['column'].dropna()))
+    except (KeyError, FileNotFoundError, OSError, ValueError, TypeError):
+        return ['*']
+    return [*named, *(source_column(c) for c in named)]
+
+
+# The columns it sets are named by the sidecar's rows, which its
+# declaration reads, and it decides none: each cell it sets overrides
+# one entity's decided value.
 @_register(
     'apply_reviewed_corrections',
     phase='infer',
     reads=['{id_column}'],
-    writes=['*'],
+    writes=[_corrected_columns],
 )
 def apply_reviewed_corrections(
     state: CurateState,

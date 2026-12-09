@@ -28,11 +28,11 @@ after a later phase, and `tests/recipe/test_curate_phase_order.py` runs it
 over every curate recipe. A step that has to run out of order for a
 dependency reason declares `phase_override: <reason>` in the recipe (a
 control key like `enabled`, never passed to the step): the building
-recipe's `year_built` reconcile stays after the first votes because
-the indicators read that column as it stands (the roof, foundation
-and construction reconcile stays where it ran beside it), and the
-transaction recipe's temporal joins need `sale_year` and the folded deed
-rows. A separate assemble stage for the gather phase was measured and
+recipe's roof, foundation and construction reconcile stays after the
+first votes until moving it is measured, and the transaction recipe's
+temporal joins need `sale_year` and the folded deed rows. The
+building's `year_built` is decided once, by the reconcile-phase
+`pick_first_value` (roll, then NCDPS). A separate assemble stage for the gather phase was measured and
 rejected on 2026-09-29: gathering is 7% to 35% of a county's curate time
 (Galveston footprints 21 of 99 s, Lake transactions 8 of 111 s).
 
@@ -63,8 +63,8 @@ may declare two deciders of one column (`tests/flow/test_lineage.py`).
 writes: a vote that keeps the base class, a fill (`impute_n_dwellings`,
 `reconcile_land_use`), a translation table (`translate_descriptions`),
 a gate (`empty_selected_cells`) and a reviewed correction
-(`apply_reviewed_corrections`, which declares `*` because its sidecar
-names the columns). So the building class is decided once, by
+(`apply_reviewed_corrections`, which declares the columns its sidecar
+names). So the building class is decided once, by
 `classify_occupancy_by_source_vote`, and the steps after it
 (`override_occupancy_by_keywords`, the main vote, the second pass, the
 height bands) are writers of it.

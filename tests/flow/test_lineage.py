@@ -306,12 +306,18 @@ def test_one_step_decides_the_building_dwelling_count(admin_id):
 
 
 def test_a_reviewed_correction_is_listed_as_writing_the_chain():
-    # Cambridge's sidecar names the columns it sets, so the step
-    # declares that it may write any column and decides none.
+    # Cambridge's sidecar names the columns it sets, and the step
+    # declares those columns, read from the sidecar, and decides none.
     writers = _chain_writers('US-MA-CAM')
     building = 'US_building-openplaces-2026'
     for column in ('occupancy_type', 'n_dwellings'):
         assert ('apply_reviewed_corrections', False) in writers[(building, column)]
+    uses = [
+        use
+        for use in lineage.all_steps('US-MA-CAM')
+        if use.step == 'apply_reviewed_corrections'
+    ]
+    assert uses and all('year_built' not in use.writes for use in uses)
 
 
 @cache
@@ -381,9 +387,6 @@ _UNDECLARED_STEP_ALLOWLIST = {
     ('harmonize', 'link_geographic_ids'): 'nested output columns not checked yet',
     ('harmonize', 'carve_lumped_territories'): 'edits geometry, drops rows',
     ('harmonize', 'resolve_overlaps'): 'rewrites geometry; not checked yet',
-    ('enrich', 'enrich_footprints_from_reference_buildings'): (
-        'without columns, every reference column'
-    ),
     ('enrich', 'overlay_reference_polygons'): 'year columns and suffix not checked',
     ('enrich', 'enrich_parcels_from_reference_crosswalk'): (
         'names come from a column-notes file'
@@ -516,6 +519,25 @@ def test_a_dropped_column_is_not_written_and_says_where_it_leaves():
     assert 'order_columns' not in [use.step for use in lineage.writers(scratch, uses)]
     later = lineage.writes_after_decider(_every_pipeline(), load_registry().index)
     assert not [found for found in later if found[3] == 'order_columns']
+
+
+# Steps allowed to write a building's year built after the one step
+# that decides it (plans/year-built-one-deciding-step.md). A later
+# writer would be a second decider. round_to_integers stays until the
+# lot years a parcel geospine averaged are rebuilt: it still rounds
+# them (Somerville 132, Tyrrell 316 buildings, 2026-12-09). Empty the
+# set when it has nothing left to round.
+_YEAR_BUILT_WRITERS_AFTER_DECIDER = frozenset({'round_to_integers'})
+
+
+def test_no_step_writes_year_built_after_its_decider():
+    later = lineage.writes_after_decider(_every_pipeline(), ['year_built'])
+    found = {found[3] for found in later}
+    assert found <= _YEAR_BUILT_WRITERS_AFTER_DECIDER, sorted(later)
+    building = 'US_building-openplaces-2026'
+    uses = [use for use in lineage.all_steps() if use.recipe_id == building]
+    deciders = [use.step for use in uses if 'year_built' in use.decides]
+    assert deciders == ['pick_first_value']
 
 
 def test_drop_unregistered_columns_drops_by_its_rule():
