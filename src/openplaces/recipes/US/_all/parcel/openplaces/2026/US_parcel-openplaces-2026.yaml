@@ -86,6 +86,13 @@ pipeline:
     # written before that curate the same, and a parcel layer's own
     # style stays where no property states one.
     prefer: [n_stories, building_style]
+    # A year outside the range is no year (a roll's 999 or 3000 for
+    # "unknown"): on the lot's own cell, emptied before the fill, and on
+    # a property's row, so it never wins the earliest-year reduction.
+    # The same named range as the building and transaction curates.
+    # Measured 2026-12-09 on US: 12,129 curated lot years fell outside it.
+    valid_range:
+      year_built: YEAR_BUILT_RANGE
     columns:
       building_style: distinct
       year_built: min

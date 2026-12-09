@@ -48,14 +48,20 @@ def add_empty_columns(state: CurateState, columns: list[str]) -> CurateState:
     ----------
     columns : list of str
         Column names to declare. Each missing name is added as an
-        all-null column; present names are left unchanged.
+        all-null column (object dtype for a `_source` sidecar, float
+        otherwise); present names are left unchanged.
     """
     curated = state.curated
     added = [col for col in columns if col not in curated.columns]
     for col in added:
         # np.nan, not pd.NA: a float-NaN column survives arithmetic and
         # comparisons in later steps, where NAType raises on bool().
-        curated[col] = np.nan
+        # A provenance sidecar is text, so it is object dtype: a step
+        # labeling a row writes a token into it.
+        if col.endswith('_source'):
+            curated[col] = pd.Series(np.nan, index=curated.index, dtype=object)
+        else:
+            curated[col] = np.nan
     if added and state.verbose:
         print(
             f'  add_empty_columns: {len(added)} absent column(s) '

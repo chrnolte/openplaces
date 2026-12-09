@@ -149,6 +149,7 @@ def apportion_reference_values(
     built_area_min_coverage: float = 0.2,
     tie_improvement_value: pd.Series | None = None,
     tie_ref_area: pd.Series | None = None,
+    year_built_rule: str = 'mean',
 ) -> pd.DataFrame:
     """Apportion reference values to spine entities over an n:m link.
 
@@ -178,8 +179,8 @@ def apportion_reference_values(
       structure contains no dwellings), whose share the reference's other
       entities receive; fraction-split and summed. Unaffected by
       *equal_area_ref_ids*.
-    - ``year_built``: 0 treated as missing, mean over the entity's linked
-      references (unweighted).
+    - ``year_built``: 0 treated as missing, reduced over the entity's
+      linked references by *year_built_rule* (unweighted).
     - ``land_value_market``, ``land_value_market_imputed``,
       ``total_value_market``, ``land_value_assessed``,
       ``total_value_assessed``
@@ -278,6 +279,20 @@ def apportion_reference_values(
         *tie_improvement_value*, the improvement value of *ref_values* is
         read as `dominant_parcel.tie_breakers` reads it (market where
         stated, else assessed).
+    year_built_rule : {'mean', 'min'}, optional
+        How the years of an entity's several references combine. 'min'
+        takes the earliest stated year, the rule the curate stage uses
+        for a lot, an outline and a sale: a mean of 1925 and 1987 is a
+        year no record states, and rounding it later makes it look like
+        one. Default 'mean', the harmonize stage's rule, kept so no
+        harmonized table changes before the ingest wave reviews it
+        (plans/year-built-one-deciding-step.md).
+        Measured 2026-12-09 on US: 95,549 building years change with 'min'.
+
+    Raises
+    ------
+    ValueError
+        On a *year_built_rule* other than 'mean' or 'min'.
 
     Returns
     -------
@@ -285,6 +300,10 @@ def apportion_reference_values(
         Indexed by spine id (only ids appearing in *pairs*), with one column
         per apportioned value.
     """
+    if year_built_rule not in ('mean', 'min'):
+        raise ValueError(
+            f"year_built_rule is 'mean' or 'min'; got {year_built_rule!r}."
+        )
     value_cols = [c for c in APPORTIONED_VALUE_COLUMNS if c in ref_values.columns]
     empty = pd.DataFrame(index=pd.Index([], name=spine_id_col))
     if not value_cols:
@@ -447,9 +466,8 @@ def apportion_reference_values(
         )
 
     if 'year_built' in value_cols:
-        out['year_built'] = (
-            attrs['year_built'].replace(0, np.nan).groupby(spine_ids).mean()
-        )
+        years = attrs['year_built'].replace(0, np.nan).groupby(spine_ids)
+        out['year_built'] = getattr(years, year_built_rule)()
 
     dominant = None
     whole_allocations: dict[str, pd.DataFrame] = {}

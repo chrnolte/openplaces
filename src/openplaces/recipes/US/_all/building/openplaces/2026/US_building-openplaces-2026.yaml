@@ -114,6 +114,11 @@ pipeline:
       - n_dwellings_nsi
       - n_buildings_nsi
       - year_built_block_median_building_nsi
+      # The pick below labels only the years it finds, so in a unit
+      # whose roll states none (most of Wisconsin) the label column
+      # would be missing, and the delivery imputation reads it on
+      # every row (building_imputation.year_labels).
+      - year_built_source
       - occupancy_class_from_n_dwellings_overture
       - n_dwellings_overture
       - occupancy_type_property_shovels
@@ -513,6 +518,20 @@ pipeline:
   #   maintainer, 2026-10-28: NSI ships "as long as kept separate").
   #   NSI is their only source; the delivery imputes them where NSI
   #   has no point.
+  # - year_built: the year a record of the building states, the roll's
+  #   (the earliest of the building's lots, split_curated_values above)
+  #   and then NCDPS's per-building year (NC only; both its labels,
+  #   PARCEL DERIVED and NSI DERIVED, ruling "y1 ok", 2026-12-09). NSI's
+  #   census-block median (year_built_block_median_building_nsi) is a
+  #   statistic of the block, not a lane: it stays on the row as an
+  #   input of the delivery imputation, which fills the cells no record
+  #   states and marks them imputed (plans/year-built-one-deciding-
+  #   step.md). Against new-construction permits the roll agrees on
+  #   0.985 of 33,320 Wake NC buildings, NSI on 0.103.
+  #   Measured 2026-12-09 on US: 4,225,133 building years came from NSI's block median.
+  #   Out-of-range years (a roll's 999 or 3000 for "unknown") fall
+  #   through to the next lane; the range is shared with the parcel
+  #   and transaction curates.
   # Reconcile phase: runs before any vote (moved ahead of the Overture
   # vote 2026-09-29; neither reads the other's output).
   - step: pick_first_value
@@ -521,11 +540,13 @@ pipeline:
         [n_dwellings_parcel, n_dwellings_overture, n_dwellings_nsi]
       depreciated_replacement_cost: [structure_value_building_nsi]
       replacement_cost: [structure_value_full_building_nsi]
+      year_built: [year_built_parcel, year_built_footprint_ncdps]
     # A cost of 0 is NSI's empty value, not a building that costs
     # nothing to rebuild; the cap is the imputation's VALUE_CAP.
     valid_range:
       depreciated_replacement_cost: [1, 500000000]
       replacement_cost: [1, 500000000]
+      year_built: YEAR_BUILT_RANGE
 
   # Vote a single-source occupancy class from Overture counts (>=2 is Multi-Family,
   # <=1 is Single-Family) to serve as a low-weight fallback or tiebreaker.
@@ -758,25 +779,6 @@ pipeline:
         mapping:
           Single-Family: Single-Family
           Multi-Family: Multi-Family
-
-  # Reconcile year_built: the assessor's own value wins, NCDPS's
-  # original per-building year (validated against block-level variance
-  # 2026-08-25) outranks NSI's block median, which is a statistic. A
-  # reconcile step kept here, after the first votes, because the
-  # indicators above read year_built and n_stories as they stand at that
-  # point; moving these two reconciles up changes what the votes see.
-  - step: pick_first_value
-    phase_override: >-
-      the indicators derived above read year_built and n_stories before
-      these lanes are reconciled; moving the step changes the vote
-    priority:
-      year_built: [year_built_parcel, year_built_footprint_ncdps,
-                   year_built_block_median_building_nsi]
-    valid_range:
-      # Assessor sentinels for "unknown" (1 in New Hanover, 1000 in
-      # Wayne, 8104 in coastal Texas) are not years; out-of-range
-      # evidence falls through to the next lane.
-      year_built: [1500, 2035]
 
   # The number of stories, decided once (decide_stories): the first of
   # NSI's modeled count, FEMA's LiDAR height and CHEER's count that
@@ -2062,7 +2064,11 @@ pipeline:
 
   # Integer columns, then deterministic column order.
   # Round and cast float year_built/n_dwellings values to nullable
-  # integers. n_dwellings can carry the unrounded 3.5/14.5-unit
+  # integers. year_built is whole wherever a record states it; what
+  # is left to round is a curated lot year that is itself a mean,
+  # made before the curate (plans/year-built-one-deciding-step.md).
+  # Measured 2026-12-09 on US-NC-TYR: 316 buildings took such a lot year.
+  # n_dwellings can carry the unrounded 3.5/14.5-unit
   # midpoints impute_n_dwellings's occupancy-class fallback (_OCC_UNITS)
   # assigns to a size range with no exact count evidence; it flows into
   # this canonical column via decide_dwellings above, so it needs the

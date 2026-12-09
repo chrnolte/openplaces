@@ -13,6 +13,7 @@ import pandas as pd
 from openplaces.geo.polygon import overlay_polygons
 from openplaces.io.enricher import EnrichState, _register
 from openplaces.io.readers import get_entities
+from openplaces.io.steps import RECIPE_ARGUMENT
 from openplaces.recipe import get_recipe_by_id
 
 
@@ -31,7 +32,34 @@ def _evidence_suffix(reference_recipe: dict) -> str:
     return f'_{entity.entity_type}_{entity.source.source_id}'
 
 
-@_register('enrich_footprints_from_reference_buildings')
+def _attached_columns(arguments) -> list[str]:
+    """The evidence columns the step writes, for its declaration.
+
+    Each attached column under the suffix the step itself would use
+    (*suffix*, else the reference recipe's entity level and source).
+    Without *columns* the step attaches every reference column, which
+    is declared as `*`.
+    """
+    columns = arguments.get('columns')
+    if columns is None:
+        return ['*']
+    suffix = arguments.get('suffix')
+    if suffix is None:
+        recipe = arguments.get(RECIPE_ARGUMENT) or {}
+        reference_id = arguments.get('reference_building_recipe_id') or recipe.get(
+            'reference_building_recipe_id'
+        )
+        if not reference_id:
+            return ['*']
+        suffix = _evidence_suffix(get_recipe_by_id(reference_id))
+    return [f'{column}{suffix}' for column in columns]
+
+
+@_register(
+    'enrich_footprints_from_reference_buildings',
+    reads=['geometry'],
+    writes=[_attached_columns],
+)
 def enrich_footprints_from_reference_buildings(
     state: EnrichState,
     reference_building_recipe_id: str | None = None,
