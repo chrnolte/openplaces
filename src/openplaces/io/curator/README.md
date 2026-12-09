@@ -94,6 +94,7 @@ stops the run. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
 `derive_group_rank`, `flag_unconfirmed_height`,
+`measure_outline_length_and_width` (`length`, `width`),
 `classify_manufactured_homes` (`p_manufactured_home`),
 `derive_duplicate_columns`, `classify_party_type` (`owner_type`,
 `buyer_type`, `seller_type`), a `derive_indicators` spec without
@@ -725,6 +726,8 @@ new verb, and a verb already here is reused for the same effect.
   rules; the column's one deciding step.
 - **override**: replace a decided value where a reviewed rule or a
   person says otherwise, and label it.
+- **measure**: write a measurement of each row's own geometry, with
+  the method in its `_source` (`measure_outline_length_and_width`).
 - **round**: round values (a value change).
 - **cast**: change a column's type, never its values.
 - **drop**: remove whole columns by a stated rule

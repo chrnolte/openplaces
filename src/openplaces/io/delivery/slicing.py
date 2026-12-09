@@ -66,6 +66,46 @@ def _piece_ids(pieces: gpd.GeoSeries, taken: set) -> pd.Series:
     return distinct_centroid_codes(gpd.GeoDataFrame(geometry=pieces), taken)
 
 
+def _measure_pieces(sliced: pd.DataFrame, piece_geoms: gpd.GeoSeries) -> None:
+    """Measure each piece's `length` and `width` again, in place.
+
+    A piece is the delivered row's own outline, so its length and width
+    are the piece's, not the copy's it took its row from. Each is
+    measured by the method its `length_source` names in plain words
+    (`obm (minimum rotated rectangle)`); a row the curate left
+    unmeasured (a stand-in or a cluster outline, with no label) stays
+    empty, and so does one whose label names no known method.
+    """
+    from openplaces.geo.polygon import (
+        LENGTH_WIDTH_METHODS,
+        local_metric_crs,
+        measure_length_and_width,
+    )
+
+    columns = ('length', 'width')
+    if not set(columns) <= set(sliced.columns) or sliced.empty:
+        return
+    label_column = 'length_source'
+    labels = (
+        sliced[label_column].astype('string')
+        if label_column in sliced.columns
+        else pd.Series(pd.NA, index=sliced.index, dtype='string')
+    )
+    length = np.full(len(sliced), np.nan)
+    width = np.full(len(sliced), np.nan)
+    metric = piece_geoms.to_crs(local_metric_crs(piece_geoms)).array
+    for method, phrase in LENGTH_WIDTH_METHODS.items():
+        rows = labels.str.endswith(f'({phrase})').fillna(False).to_numpy(dtype=bool)
+        if rows.any():
+            length[rows], width[rows] = measure_length_and_width(metric[rows], method)
+    sliced['length'] = length
+    sliced['width'] = width
+    for column in columns:
+        sidecar = f'{column}_source'
+        if sidecar in sliced.columns:
+            sliced[sidecar] = sliced[sidecar].where(~np.isnan(length), pd.NA)
+
+
 def slice_at_unit_lines(
     pooled: gpd.GeoDataFrame,
     unit_column: str,
@@ -183,6 +223,7 @@ def slice_at_unit_lines(
         cents = piece_geoms.to_crs(METRIC_CRS).centroid.to_crs('epsg:4326')
         sliced['long'] = cents.x.to_numpy()
         sliced['lat'] = cents.y.to_numpy()
+    _measure_pieces(sliced, piece_geoms)
 
     kept_rows = frame.loc[keep_mask]
     out = pd.concat([kept_rows, sliced], ignore_index=True)
