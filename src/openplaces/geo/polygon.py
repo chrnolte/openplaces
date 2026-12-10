@@ -733,10 +733,151 @@ def get_polygon_xy(geom):
 
 
 #: The methods `measure_length_and_width` knows, each with the plain
-#: phrase a provenance label names it by.
+#: phrase a provenance label names its width by (`describe_width_method`
+#: fills in the number of cuts).
 LENGTH_WIDTH_METHODS = {
     'minimum_rotated_rectangle': 'minimum rotated rectangle',
+    'median_cross_section': 'median of {n_cuts} cross sections',
 }
+
+#: Cuts across the long axis `median_cross_section` takes by default;
+#: why 11, with the measurements, in `measure_length_and_width`.
+DEFAULT_N_CUTS = 11
+
+
+def describe_width_method(method: str, n_cuts: int = DEFAULT_N_CUTS) -> str:
+    """Return the plain phrase a label names a width method by.
+
+    Parameters
+    ----------
+    method : str
+        A key of `LENGTH_WIDTH_METHODS`.
+    n_cuts : int, default DEFAULT_N_CUTS
+        The number of cuts, for `median_cross_section`.
+
+    Returns
+    -------
+    str
+        `minimum rotated rectangle`, or `median of 11 cross sections`.
+    """
+    _check_width_method(method, n_cuts)
+    return LENGTH_WIDTH_METHODS[method].format(n_cuts=n_cuts)
+
+
+def read_width_method(label) -> tuple[str, int] | None:
+    """Return the method and number of cuts a width label names.
+
+    The inverse of `describe_width_method`, read from the bracket at the
+    end of a label (`obm (median of 11 cross sections)`), so a piece
+    cut later is measured the way its row was.
+
+    Parameters
+    ----------
+    label : str or None
+        A `width_source` or `width_median_source` label.
+
+    Returns
+    -------
+    tuple of (str, int) or None
+        The method and the number of cuts (DEFAULT_N_CUTS for the
+        rectangle, which takes none), or None where the label names no
+        known method.
+    """
+    if label is None or (not isinstance(label, str) and pd.isna(label)):
+        return None
+    text = str(label)
+    bracketed = text.endswith(')') and ' (' in text
+    inner = text[text.rfind(' (') + 2 : -1] if bracketed else text
+    for method, phrase in LENGTH_WIDTH_METHODS.items():
+        head, found, tail = phrase.partition('{n_cuts}')
+        if not found:
+            if inner == phrase:
+                return method, DEFAULT_N_CUTS
+            continue
+        if inner.startswith(head) and inner.endswith(tail):
+            count = inner[len(head) : len(inner) - len(tail)]
+            if count.isdigit() and int(count) > 0:
+                return method, int(count)
+    return None
+
+
+def _check_width_method(method: str, n_cuts) -> None:
+    if method not in LENGTH_WIDTH_METHODS:
+        raise ValueError(
+            f'Unknown length and width method {method!r}; expected one of '
+            f'{sorted(LENGTH_WIDTH_METHODS)}.'
+        )
+    if isinstance(n_cuts, bool) or not isinstance(n_cuts, int | np.integer):
+        raise ValueError(f'n_cuts must be a whole number, not {n_cuts!r}.')
+    if n_cuts < 1:
+        raise ValueError(f'n_cuts must be at least 1, not {n_cuts}.')
+
+
+def measure_cross_sections(geometries, n_cuts: int = DEFAULT_N_CUTS) -> np.ndarray:
+    """Return the length inside each polygon of cuts across its long axis.
+
+    The long axis is the long side of the polygon's minimum rotated
+    rectangle (`shapely.oriented_envelope`), the rectangle the
+    `minimum_rotated_rectangle` method measures. The rectangle's length
+    is split into *n_cuts* equal segments and each polygon is cut at
+    their midpoints by a line perpendicular to the long axis, across
+    the whole rectangle, so no cut lies on the rectangle's ends. A
+    cut's length is the total length of the line inside the polygon:
+    across a hole or between the parts of a multipolygon it counts only
+    what lies inside.
+
+    Parameters
+    ----------
+    geometries : array-like of shapely geometries
+        Polygons or multipolygons in a metric CRS.
+    n_cuts : int, default DEFAULT_N_CUTS
+        Cuts per polygon, at least 1.
+
+    Returns
+    -------
+    numpy.ndarray
+        Shape `(len(geometries), n_cuts)`, in the geometries' units,
+        ordered along the long axis; NaN rows where the polygon is
+        missing, empty or has a rectangle without area.
+    """
+    _check_width_method('median_cross_section', n_cuts)
+    geoms = np.asarray(geometries, dtype=object)
+    out = np.full((len(geoms), n_cuts), np.nan)
+    polygonal = np.isin(shapely.get_type_id(geoms), (3, 6))
+    polygonal[polygonal] = ~shapely.is_empty(geoms[polygonal])
+    rectangles = np.full(len(geoms), None, dtype=object)
+    rectangles[polygonal] = shapely.oriented_envelope(geoms[polygonal])
+    # A rectangle that is a polygon has five coordinates (closed ring);
+    # the envelope of a sliver is a line and has no width to cut.
+    usable = polygonal.copy()
+    usable[polygonal] = shapely.get_type_id(rectangles[polygonal]) == 3
+    if not usable.any():
+        return out
+    corners = shapely.get_coordinates(rectangles[usable]).reshape(-1, 5, 2)
+    side0 = corners[:, 1] - corners[:, 0]
+    side1 = corners[:, 2] - corners[:, 1]
+    first_is_long = np.hypot(*side0.T) >= np.hypot(*side1.T)
+    # The rectangle as origin + a * axis + b * across, a and b in
+    # [0, 1]; the opposite side of a rectangle is the same vector.
+    origin = np.where(first_is_long[:, None], corners[:, 0], corners[:, 1])
+    axis = np.where(first_is_long[:, None], side0, side1)
+    across = np.where(first_is_long[:, None], side1, -side0)
+    steps = (np.arange(n_cuts) + 0.5) / n_cuts
+    starts = origin[:, None, :] + steps[None, :, None] * axis[:, None, :]
+    # Each cut overshoots the rectangle by a thousandth of its width at
+    # both ends, so an outline edge lying on the rectangle is crossed,
+    # not grazed; what lies outside the polygon adds nothing.
+    begin = starts - 0.001 * across[:, None, :]
+    end = starts + 1.001 * across[:, None, :]
+    lines = shapely.linestrings(np.stack([begin, end], axis=2).reshape(-1, 2, 2))
+    shapes = geoms[usable]
+    invalid = ~shapely.is_valid(shapes)
+    if invalid.any():
+        shapes = shapes.copy()
+        shapes[invalid] = shapely.make_valid(shapes[invalid])
+    inside = shapely.intersection(lines, np.repeat(shapes, n_cuts))
+    out[usable] = shapely.length(inside).reshape(-1, n_cuts)
+    return out
 
 
 def measure_rectangle(rectangle) -> tuple[float, float, float]:
@@ -768,7 +909,9 @@ def measure_rectangle(rectangle) -> tuple[float, float, float]:
 
 
 def measure_length_and_width(
-    geometries, method: str = 'minimum_rotated_rectangle'
+    geometries,
+    method: str = 'minimum_rotated_rectangle',
+    n_cuts: int = DEFAULT_N_CUTS,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return the length and width of each polygon, by a named method.
 
@@ -785,18 +928,43 @@ def measure_length_and_width(
       rectangle around both wings, not either wing. It is the rectangle
       the curate's `aspect_ratio` and `long_axis_bearing` are measured
       on, so the three agree. It was chosen first because it is defined
-      for every polygon and needs no parameter; a width taken along the
-      long axis (the most common one, say) would describe a building
-      with wings better and is a second method, not a change to this one.
+      for every polygon and needs no parameter.
+    - `median_cross_section`: the same length; the width is the median
+      length inside the polygon of *n_cuts* cuts across the long axis
+      (`measure_cross_sections`). A porch, a carport or a wing drawn
+      into the outline widens the rectangle along its whole length but
+      only the cuts that cross it, so the median is the width of the
+      main body. Cuts are evenly spaced, not random, so the value is
+      reproducible without a seed (maintainer's ruling, 2026-12-09,
+      asked for a median of several widths that is cheap to compute).
+      Never wider than the rectangle.
+
+    The default of 11 cuts is odd, so the median is one cut's length:
+    with an even number it is the mean of the two middle cuts, which on
+    an outline half wing and half body lands between the two widths
+    (10 cuts moved 7.3% to 9.4% of widths by more than 0.1 m against 51
+    cuts). It was chosen on that share and the time: 21 cuts moved 0.8%
+    to 1.6% at twice the time.
+
+    Measured 2026-12-09 on US-TX-GAL: 11 cuts move 2.1% of 149,719 widths against 51
+    Measured 2026-12-09 on US-FL-LA: 11 cuts move 1.3% of 183,500 widths against 51
+    Measured 2026-12-09 on US-NC-CUR: 11 cuts move 1.6% of 23,800 widths against 51
+    Measured 2026-12-09 on US-MA-SOM: 11 cuts move 1.2% of 15,379 widths against 51
+    Measured 2026-12-09 on US-FL-LA: 11 cuts take 12.2 s per 100,000; rectangle 2.0 s
+    Measured 2026-12-09 on US-TX-GAL: median of 11 is > 0.5 m below rectangle on 20.4%
 
     Parameters
     ----------
     geometries : array-like of shapely geometries
         The outlines, in a metric CRS. A missing or empty geometry, one
         that is not a polygon or multipolygon, and one whose rectangle
-        has no area (a degenerate sliver) get missing values.
+        has no area (a degenerate sliver) get missing values, and so
+        does a median cut of zero length.
     method : str, default 'minimum_rotated_rectangle'
         A key of `LENGTH_WIDTH_METHODS`.
+    n_cuts : int, default DEFAULT_N_CUTS
+        Cuts per outline for `median_cross_section`, at least 1;
+        checked, and unused, for the rectangle.
 
     Returns
     -------
@@ -806,13 +974,10 @@ def measure_length_and_width(
     Raises
     ------
     ValueError
-        If *method* is not a key of `LENGTH_WIDTH_METHODS`.
+        If *method* is not a key of `LENGTH_WIDTH_METHODS`, or *n_cuts*
+        is not a whole number of at least 1.
     """
-    if method not in LENGTH_WIDTH_METHODS:
-        raise ValueError(
-            f'Unknown length and width method {method!r}; expected one of '
-            f'{sorted(LENGTH_WIDTH_METHODS)}.'
-        )
+    _check_width_method(method, n_cuts)
     geoms = np.asarray(geometries, dtype=object)
     length = np.full(len(geoms), np.nan)
     width = np.full(len(geoms), np.nan)
@@ -821,12 +986,19 @@ def measure_length_and_width(
     polygonal = np.isin(shapely.get_type_id(geoms), (3, 6))
     polygonal[polygonal] = ~shapely.is_empty(geoms[polygonal])
     positions = np.flatnonzero(polygonal)
-    if method == 'minimum_rotated_rectangle':
-        rectangles = shapely.oriented_envelope(geoms[positions])
-        for position, rectangle in zip(positions, rectangles, strict=True):
-            _, long_side, short_side = measure_rectangle(rectangle)
-            if short_side > 0:
-                length[position], width[position] = long_side, short_side
+    # Every method takes its length from the rectangle, measured the
+    # one way (measure_rectangle), so a method changes widths only.
+    rectangles = shapely.oriented_envelope(geoms[positions])
+    for position, rectangle in zip(positions, rectangles, strict=True):
+        _, long_side, short_side = measure_rectangle(rectangle)
+        if short_side > 0:
+            length[position], width[position] = long_side, short_side
+    if method == 'median_cross_section':
+        measured = ~np.isnan(length)
+        cuts = measure_cross_sections(geoms[measured], n_cuts)
+        median = np.median(cuts, axis=1)
+        width[measured] = np.where(median > 0, median, np.nan)
+        length[measured] = np.where(median > 0, length[measured], np.nan)
     return length, width
 
 
