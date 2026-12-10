@@ -130,6 +130,7 @@ class ImputationMethod(StrEnum):
     CLASSIFIED_USE = 'classified_use'
     OTHER_YEAR = 'other_year'
     NEXT_YEAR = 'next_year'
+    CURRENT_VALUE = 'current_value'
     PLACE_LOOKUP = 'place_lookup'
     COLUMN_RULE = 'column_rule'
     MODEL = 'model'
@@ -163,9 +164,10 @@ class MethodText:
 #: Every method: its label phrase and its one-line definition. A method
 #: is added here before any step writes it; :func:`mark_imputed` raises
 #: on a name that is not a key. Phrases ruled by the maintainer on
-#: 2026-11-27 (the column rule's generic form on 2026-11-28), except
-#: those of group_statistic, override and classified_use, which are
-#: proposed and await the ruling.
+#: 2026-11-27 (the column rule's generic form on 2026-11-28; current
+#: value with ruling D1, 2026-12-10), except those of
+#: group_statistic, override and classified_use, which are proposed
+#: and await the ruling.
 IMPUTATION_METHODS: dict[ImputationMethod, MethodText] = {
     ImputationMethod.CLASS_LOOKUP: MethodText(
         'from class',
@@ -220,6 +222,11 @@ IMPUTATION_METHODS: dict[ImputationMethod, MethodText] = {
         'from next year',
         "The same record's value from the next year of a dated source, where "
         'that year first states a building finished by the sale.',
+    ),
+    ImputationMethod.CURRENT_VALUE: MethodText(
+        'from current value',
+        "The record's value as of the run, carried to an earlier date where no "
+        'record states a change since then.',
     ),
     ImputationMethod.PLACE_LOOKUP: MethodText(
         'from zip',

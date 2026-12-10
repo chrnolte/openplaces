@@ -57,8 +57,8 @@ A registered step may declare the columns it reads, writes and decides
 may declare two deciders of one column (`tests/flow/test_lineage.py`).
 `pick_first_value`, `split_curated_values`, `divide_account_values`,
 `impute_from_group_statistic`, `classify_occupancy_by_source_vote`,
-`flag_manufactured_home_communities`, `decide_dwellings` and a
-`resolve_by_vote` with `preserve_base: false` or a `base_column` (its
+`flag_manufactured_home_communities`, `decide_dwellings`,
+`decide_dwellings_at_sale` and a `resolve_by_vote` with `preserve_base: false` or a `base_column` (its
 target and `flag_column`) decide. A step that keeps rows it does not
 claim only writes: a vote that keeps the base class, a fill
 (`impute_n_dwellings`, `reconcile_land_use`), a translation table
@@ -507,6 +507,24 @@ Steps are organized by the nature of the transformation:
   release that sorts last (`release_column`). The teardown rule, the
   window a consumer reads and the size of a change that counts belong
   to the consumer (ruling M27b, 2026-11-29).
+- `estimators/dwellings_at_sale.py` — `decide_dwellings_at_sale`
+  (infer), **the one step that decides a sale's
+  `at_sale_n_dwellings`** (ruling D1, 2026-12-10), after the state
+  patches' roll joins and before `drop_personal_columns`. First rule
+  that holds: stated at the sale (a cell a join stated, kept; the
+  roll of the sale's own year, read from the panel at the year the
+  joins used; a count on the sale's own record above 0, Wisconsin's
+  RETR `n_units`), nothing stood (the sale states vacant land, or its
+  year's roll states no count, building or living area on a sale not
+  marked improved; 0), built after the sale (today's year built after
+  the sale year; empty), changed after the sale (a later roll of the
+  panel states another count than today's; empty), no change stated
+  (the nearest later roll's count, else today's, marked imputed; the
+  Massachusetts patch switches it off until its counts are audited),
+  no count. `at_sale_n_dwellings_reason` names the rule on every row.
+  Florida's three roll passes no longer carry `n_dwellings`, so no
+  cell is written twice. Rule 5 reads only the sale's own property by
+  exact key (design limit L25: never another property's count).
 
 Alongside the step modules sit support modules that register no steps of their
 own: `occupancy.py` (shared, vocabulary-neutral occupancy helpers),
@@ -581,6 +599,7 @@ forward needs rather than `record_source`'s one-label-per-mask.
 | `imputed from next year (fldor)` | `next_year` | `take_next_roll_when_built` |
 | `imputed from zip` | `place_lookup` | `impute_postal_city` (harmonize) |
 | `imputed from <column>`: `imputed from occupancy type` for all three class rules (Secondary below the lot's largest, largest Secondary on a guarded lot, Single-Family share of 2 or more); `imputed from n dwellings overture (address point on another building of the lot)` for a Secondary building beside another building's address points | `column_rule` (with the column read) | `decide_dwellings` |
+| `imputed from sale vacant`, `imputed from property type`, `imputed from conveyance type`, `imputed from at sale n buildings` (nothing stood); `imputed from different year (fldor)` (a later roll); `imputed from current value (<source>)` (today's count) | `column_rule`, `other_year`, `current_value` | `decide_dwellings_at_sale` |
 | `imputed from model (<version>, open values only)` | `model` | delivery imputation (`io/building_imputation.py`); open to connectors |
 
 A value apportioned from a parcel to its buildings carries the methods of
@@ -727,7 +746,8 @@ new verb, and a verb already here is reused for the same effect.
 - **classify**: write a class on every row from evidence, by stated
   rules or votes.
 - **decide**: write the final value of a registry column by ordered
-  rules; the column's one deciding step.
+  rules; the column's one deciding step (`decide_dwellings`,
+  `decide_dwellings_at_sale`).
 - **override**: replace a decided value where a reviewed rule or a
   person says otherwise, and label it.
 - **measure**: write a measurement of each row's own geometry, with

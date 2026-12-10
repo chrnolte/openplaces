@@ -258,7 +258,13 @@ pipeline_patch:
             donation: not_a_sale
             exchange: not_a_sale
             agency_transfer: not_a_sale
-  - insert_before: drop_personal_columns
+  # The three roll passes run before the national
+  # `decide_dwellings_at_sale`, which reads the year each one used.
+  # None of them carries `n_dwellings` (ruling D1, 2026-12-10): the
+  # step reads the count of the roll row the passes chose, and decides
+  # every other sale's count by its rules, so no cell is written twice
+  # and no neighboring year's count stands without a rule saying why.
+  - insert_before: decide_dwellings_at_sale
     step:
       step: join_temporal_snapshot
       phase_override: >-
@@ -294,7 +300,7 @@ pipeline_patch:
       # land is classified use.
       columns: [tax_year, year_built, living_area_sqft, land_area_sqft,
                 total_value_market, land_value_market, land_value_assessed,
-                n_dwellings, n_buildings]
+                n_buildings]
   # A house finished in the year it sold is not on that year's roll,
   # whose assessment date falls early in the year: the sale says
   # improved, the roll says vacant lot. Where the next roll states the
@@ -302,7 +308,7 @@ pipeline_patch:
   # (`built_in_sale_year`, marked imputed; the maintainer's decision 3
   # of 2026-10-24).
   # Measured 2026-10-23 on US-FL-LA: 13.3% of improved sales had no improvement value in their sale-year roll and one in the next.
-  - insert_before: drop_personal_columns
+  - insert_before: decide_dwellings_at_sale
     step:
       step: take_next_roll_when_built
       phase_override: follows the backward pass above, same reason
@@ -320,7 +326,7 @@ pipeline_patch:
       structure_column: n_buildings
       columns: [tax_year, year_built, living_area_sqft, land_area_sqft,
                 total_value_market, land_value_market, land_value_assessed,
-                n_dwellings, n_buildings]
+                n_buildings]
   # A sale before the roll's first vintage has no earlier year to take;
   # the nearest later one is the only evidence there is. Restricted to
   # sales already improved at the time, so a bare lot cannot inherit the
@@ -328,7 +334,7 @@ pipeline_patch:
   # fallback so the difference is legible. `mark_unmatched` closes the
   # column: after this pass, an empty value would be indistinguishable
   # from a county the step skipped.
-  - insert_before: drop_personal_columns
+  - insert_before: decide_dwellings_at_sale
     step:
       step: join_temporal_snapshot
       phase_override: the forward pass of the gather above, same reason
@@ -347,4 +353,19 @@ pipeline_patch:
       source_token: fldor
       columns: [tax_year, year_built, living_area_sqft, land_area_sqft,
                 total_value_market, land_value_market, land_value_assessed,
-                n_dwellings, n_buildings]
+                n_buildings]
+  # The dwelling count at the sale date
+  # (plans/dwellings-at-sale-date.md): the roll of the sale's own
+  # year states it where the passes above
+  # found that roll; SDF's `sale_vacant` states vacant land (both
+  # spellings the files use); a later roll of the same panel, by the
+  # same two keys, states a change or, nearest first, the count.
+  - set: decide_dwellings_at_sale
+    params:
+      vacant_when: {column: sale_vacant, equals: ["Vacant land", "V"]}
+      improved_when: {column: sale_vacant, equals: ["Improved property", "I"]}
+      recipe_id: US-FL_property-fldor-2026
+      join_key: [parcel_id_admin2, parcel_id_local]
+      vintage_column: tax_year
+      count_column: n_dwellings
+      source_token: fldor

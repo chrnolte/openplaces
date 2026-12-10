@@ -54,7 +54,8 @@ def test_the_recipes_declare_what_the_categories_are_read_from():
     assert 'owner_name' in parcel['owner_type']
     assert {'tax_class_code', 'protected_area_owner_type'} <= set(parcel['owner_type'])
     sales = share_derived_from(get_recipe_by_id('US_transaction-openplaces-2026'))
-    assert sales == {'buyer_type': ['grantee'], 'seller_type': ['grantor']}
+    assert sales['buyer_type'] == ['grantee']
+    assert sales['seller_type'] == ['grantor']
 
 
 def test_a_restricted_rolls_owner_category_is_withheld_an_open_one_ships():

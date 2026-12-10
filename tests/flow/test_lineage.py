@@ -367,6 +367,29 @@ def test_one_step_decides_the_building_dwelling_count(admin_id):
     assert preliminary == ['pick_first_value']
 
 
+@pytest.mark.parametrize(
+    'admin_id', [None, 'US-FL-LA', 'US-MA-SOM', 'US-WI-DA', 'US-NC-PIT']
+)
+def test_one_step_decides_at_sale_n_dwellings(admin_id):
+    # plans/dwellings-at-sale-date.md (ruling D1):
+    # decide_dwellings_at_sale is the only writer of the count, and
+    # Florida's roll passes, which run before it, no longer carry it.
+    recipe_id = 'US_transaction-openplaces-2026'
+    steps = lineage.all_steps(admin_id) if admin_id else lineage.all_steps()
+    uses = [use for use in steps if use.recipe_id == recipe_id]
+    for column in ('at_sale_n_dwellings', 'at_sale_n_dwellings_source'):
+        writers = [use.step for use in lineage.writers(column, uses)]
+        assert writers == ['decide_dwellings_at_sale'], (column, writers)
+    deciders = [use for use in uses if 'at_sale_n_dwellings' in use.decides]
+    assert [use.step for use in deciders] == ['decide_dwellings_at_sale']
+    joins = [
+        use.position
+        for use in uses
+        if use.step in ('join_temporal_snapshot', 'take_next_roll_when_built')
+    ]
+    assert all(position < deciders[0].position for position in joins)
+
+
 def test_a_reviewed_correction_is_listed_as_writing_the_chain():
     # Cambridge's sidecar names the columns it sets, and the step
     # declares those columns, read from the sidecar, and decides none.
