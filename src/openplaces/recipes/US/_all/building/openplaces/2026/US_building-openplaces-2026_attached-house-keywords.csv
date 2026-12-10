@@ -1,0 +1,22 @@
+# Words in which a roll states an attached house -> is_attached.
+# Read by flag_attached_buildings (building curate) against the lot's
+# use label in words and its structure description, and by
+# classify_land_use (parcel curate) against the same texts on the lot
+# (maintainer's ruling TH1, 2026-12-09,
+# plans/land-use-class-one-deciding-step.md, "Attached houses"). Case
+# is ignored; the first row that reads a text decides. A row with
+# is_attached true reads the text as an attached house; an empty
+# is_attached is a stop row. No row reads "detached": the flag is true
+# or missing, never false. A state's or county's own words go in a
+# table beside its patch recipe, listed before this one.
+# The rows are the pattern stage 2 measured
+# (plans/active/architecture/occupancy-type-one-decider-gap), except
+# that "attached garage" is not read as an attached house (status
+# draft: awaiting the maintainer's reading).
+pattern,match_type,is_attached,status
+town ?(home|house),regex,true,draft
+row[ -]?(house|home),regex,true,draft
+\brow (end|inside|interior|middle|mid|center|unit)\b,regex,true,draft
+\b(end|inside|interior|middle) row\b,regex,true,draft
+semi-?detached,regex,true,draft
+(?<![a-z])attached(?![ -]?gar),regex,true,draft

@@ -240,8 +240,8 @@ share:
   derived_from:
     occupancy_type_parcel: [tax_class_label_parcel]
     occupancy_type_conflict: [occupancy_type_parcel, tax_class_label_parcel]
-    # Voted from occupancy_group_tax (its tiebreaker), NSI and FEMA in the
-    # parcel curate; its sidecar land_use_class_source_parcel is
+    # Read from the roll's label alone in the parcel curate
+    # (classify_land_use); its sidecar land_use_class_source_parcel is
     # dropped below. It goes where the roll's class goes (maintainer,
     # 2026-11-03), and so is withheld before the delivery's building
     # imputation reads it as a model input.

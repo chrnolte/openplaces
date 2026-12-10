@@ -1,0 +1,26 @@
+# New Jersey property classes (tax_class_code) -> land_use_class.
+# Read by classify_land_use in this patch (US-NJ_parcel-openplaces-2026)
+# of US_parcel-openplaces-2026, before the national keyword table.
+# Written from the class definitions of N.J.A.C. 18:12-2.2, never from
+# the classes that co-occur with a code in the data. Exact codes; case
+# is ignored. An empty class is a stop row: 15C (public property) and
+# 15F (other exempt) state an exemption, not a use.
+# status: "draft" rows are proposed in
+# plans/land-use-class-one-deciding-step.md and await the maintainer's
+# reading.
+pattern,match_type,land_use_class,status,definition
+1,exact,Vacant,draft,Vacant land
+2,exact,Residential,draft,"Residential (four families or less)"
+3A,exact,Agricultural,draft,Farm (regular)
+3B,exact,Agricultural,draft,Farm (qualified)
+4A,exact,Commercial,draft,Commercial
+4B,exact,Industrial,draft,Industrial
+4C,exact,Multi-Family,draft,Apartment
+5A,exact,Industrial,draft,Railroad class I
+5B,exact,Industrial,draft,Railroad class II
+15A,exact,Institutional,draft,Public school property
+15B,exact,Institutional,draft,Other school property
+15C,exact,,draft,Public property
+15D,exact,Institutional,draft,"Church and charitable property"
+15E,exact,Institutional,draft,Cemeteries and graveyards
+15F,exact,,draft,Other exempt

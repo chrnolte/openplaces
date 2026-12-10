@@ -57,11 +57,11 @@ A registered step may declare the columns it reads, writes and decides
 may declare two deciders of one column (`tests/flow/test_lineage.py`).
 `pick_first_value`, `split_curated_values`, `divide_account_values`,
 `impute_from_group_statistic`, `classify_occupancy_by_source_vote`,
-`flag_manufactured_home_communities`, `decide_dwellings` and a
-`resolve_by_vote` with `preserve_base: false` or a `base_column` (its
-target and `flag_column`) decide. A step that keeps rows it does not
-claim only writes: a vote that keeps the base class, a fill
-(`impute_n_dwellings`, `reconcile_land_use`), a translation table
+`classify_land_use`, `flag_manufactured_home_communities`,
+`flag_attached_buildings`, `decide_dwellings` and a `resolve_by_vote`
+with `preserve_base: false` or a `base_column` (its target and `flag_column`) decide. A step that
+keeps rows it does not claim only writes: a vote that keeps the base
+class, a fill (`impute_n_dwellings`), a translation table
 (`translate_descriptions`), a gate (`empty_selected_cells`) and a
 reviewed correction (`apply_reviewed_corrections`, which declares the
 columns its sidecar names). So the building class is
@@ -356,6 +356,42 @@ Steps are organized by the nature of the transformation:
   writes secondaries and reads primaries; it reads which labels carried
   the first pass through the `has_token` predicate, which matches whole
   `+`-separated parts of `occupancy_type_source`.
+- `land_use.py` — `classify_land_use` (infer), the lot's
+  `land_use_class` and its one decider: the use the assessor states,
+  read through one ordered table (a state's code table where its patch
+  names one, then the national keyword table on `tax_class_text`).
+  The first row that reads the label decides; a row with an empty
+  class is a stop row. A class where the label names a building type,
+  else the group it names (`Residential`). Nothing else is read: no
+  modeled occupancy, footprint, value or count, and no step writes the
+  class after it; a county rule that keeps a label from being read is
+  its `unread_where` parameter (the US-MA patch's road, water and open
+  space polygons without a roll record). A lot's label joins its
+  properties' labels with ` + `, and the lot takes a class only where
+  every part a row reads agrees. A state's code table lies beside the
+  state's patch recipe (`codes: [{column, table, recipe}]`), never
+  beside the national recipe. A lot whose class is Single-Family or
+  Residential takes Townhome where a building on it is attached, read
+  from the building spine's links by the rules of `attached.py`
+  (`building_recipe_id`, ruling TH1), or where its own roll texts
+  (label in words, structure description) state an attached house,
+  read through the same word tables with or without a building spine
+  (ruling LU1: a roll states townhouses on lots with no building of
+  their own); the sidecar then ends in `+attached`, one token for both
+  routes. A lot of any other class, or none, is never turned.
+- `attached.py` — `flag_attached_buildings` (infer), the building's
+  `is_attached` and its one decider (ruling TH1): true where the roll
+  states an attached house (the lot's label in words or its structure
+  description, read through the `attached-house-keywords` word table
+  and any patch's own table listed before it), else true where the
+  building's outline lies on two or more lots (its own
+  `n_parcels_per_building`, or the pieces the geospine cut from its
+  outline standing on two or more lots); missing otherwise, never
+  false. It adds no threshold: the lot links it reads keep their own
+  (10 m2 and 1/6 of the outline's largest overlap, chain snapping).
+  `attached_lots` is the same reading from the lot's side, for
+  `classify_land_use`, which runs before the building curate and also
+  reads the lot's own texts through `roll_states_attached`.
 - `party_type.py` — `classify_party_type` (infer), a party's category
   and never its name: the current owner of a parcel or property
   (`owner_type`), the buyer and seller of a sale (`buyer_type`,
@@ -707,6 +743,7 @@ entry; the table says what it did.
 |---|---|---|---|
 | `classify_parcel_land_use` | curate | 2026-08-15 | a wrapper over `resolve_by_vote`, which recipes call directly |
 | `cast_categoricals` | curate | 2026-11-28 | cast registry categoricals and sidecars to Categorical; changed no value, peak memory, time or file size, since the writer casts them back to text (`plans/cast-categoricals-changes-no-file.md`) |
+| `reconcile_land_use` | curate | 2026-12-09 | filled the lot's `land_use_class` by a vote of the cohort's NSI group, NSI and FEMA, and wrote `land_use_class_conflict`; the class is now the assessor's stated use alone, decided by `classify_land_use` (ruling L1, `plans/land-use-class-one-deciding-step.md`) |
 
 ### Verbs in use
 

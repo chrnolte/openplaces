@@ -663,35 +663,34 @@ def test_a_shed_in_a_community_stays_secondary(recipe):
     assert result.iloc[0] == 'Secondary'
 
 
-def test_park_signal_counts_only_on_the_rule_route(recipe):
-    # land_use_class_parcel == 'Manufactured Home Park' is trustworthy only
-    # where the parcel lane's own vote assigned it (that route carries a hard
-    # footprint-count require). A reconcile_land_use fill is an NSI/FEMA
-    # re-vote and must not score.
-    rule = _classify(
+def test_park_signal_counts_where_the_roll_states_a_park(recipe):
+    # land_use_class_parcel is read from the assessor's label alone
+    # (classify_land_use), so a lot class of Manufactured Home Park
+    # scores whatever its sidecar says; another lot class does not.
+    park = _classify(
         recipe,
         [
             {
                 'n_dwellings_overture': 1,
                 'land_use_class_parcel': 'Manufactured Home Park',
-                'land_use_class_source_parcel': 'rule',
+                'land_use_class_source_parcel': 'srca+keywords',
                 'p_manufactured_home': 0.8,
             }
         ],
     )
-    filled = _classify(
+    other = _classify(
         recipe,
         [
             {
                 'n_dwellings_overture': 1,
-                'land_use_class_parcel': 'Manufactured Home Park',
-                'land_use_class_source_parcel': 'nsi/fema',
+                'land_use_class_parcel': 'Residential',
+                'land_use_class_source_parcel': 'srca+keywords',
                 'p_manufactured_home': 0.8,
             }
         ],
     )
-    assert rule.iloc[0] == 'Manufactured Home'
-    assert filled.iloc[0] != 'Manufactured Home'
+    assert park.iloc[0] == 'Manufactured Home'
+    assert other.iloc[0] != 'Manufactured Home'
 
 
 def test_zero_evidence_footprint_falls_through_unclassified(recipe):
@@ -1757,7 +1756,7 @@ class TestRvDwelling:
         park = {
             'parcel_id': 'a',
             'land_use_class_parcel': 'RV Park',
-            'land_use_class_source_parcel': 'rule',
+            'land_use_class_source_parcel': 'srca+keywords',
             'priority_on_parcel': 'secondary',
         }
         out = _run(
@@ -1765,11 +1764,12 @@ class TestRvDwelling:
             [
                 {**park, 'length_m': 9.0, 'width_m': 3.5},
                 {**park, 'length_m': 10.0, 'width_m': 6.0},
-                # The parcel lane's fill route is not a park claim.
+                # A lot whose roll states no RV park is not a park
+                # claim.
                 {
                     **park,
                     'parcel_id': 'b',
-                    'land_use_class_source_parcel': 'nsi',
+                    'land_use_class_parcel': 'Recreation',
                     'length_m': 9.0,
                     'width_m': 3.5,
                 },

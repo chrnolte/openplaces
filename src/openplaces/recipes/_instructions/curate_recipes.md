@@ -60,12 +60,13 @@ threshold from review.
 Keyword tables (`*_land-use-keywords.csv`), class maps, id overrides — all sit
 beside the recipe. `src/openplaces` functions stay generic.
 
-**Adding a new source value can change classification.** The land-use keyword
-table matches on text; a county whose `tax_class_description` was previously empty starts
-voting the moment you map it. Check the new values against
-`US_parcel-openplaces-2026_land-use-keywords.csv` — `MAN-HOU` does not match
-`MANUFACTURED`, and `BUSINESS` does not match `COMMERCIAL`, so both would fall
-to the residual class until a pattern is added.
+**Adding a new source value can change classification.** The lot's
+`land_use_class` is read from the assessor's label alone, through
+`US_parcel-openplaces-2026_land-use-class-keywords.csv` (after a state's code
+table where its patch names one); a county whose `tax_class_description` was
+previously empty gets classes the moment you map it. Check the new values
+against that table: a label no row reads leaves the class empty (its
+`land_use_class_source` says `label not read`) until a row is added.
 
 **`order_columns` is computed, not listed.** Output order comes from the
 provenance suffix plus the registry's `sort` rank, so no per-recipe column list
@@ -74,9 +75,8 @@ is needed — which is another reason a mapped column must exist in the registry
 ## Downstream of curate
 
 Curated outputs are consumed by other curated outputs.
-`US_footprint-cheer-2026` pulls `tax_class_label`, `land_use_class` and
-`manufactured_home_community` from `US_parcel-openplaces-2026` through
-`copy_from_curated_entity`. **Re-curating parcels makes curated footprints stale**,
+`US_building-openplaces-2026` pulls `tax_class_label` and `land_use_class`
+from `US_parcel-openplaces-2026` through `copy_from_curated_entity`. **Re-curating parcels makes curated footprints stale**,
 so the parcel lane runs first and the footprint lane follows.
 
 Curated per-unit files write to `data_dir: core`, never `share`. A curated
