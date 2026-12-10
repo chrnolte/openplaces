@@ -12,18 +12,21 @@ from openplaces.io.curator import CurateState, _register
 #: The columns the step writes, each with its `_source` label.
 LENGTH_COLUMN = 'length'
 WIDTH_COLUMN = 'width'
+WIDTH_MEDIAN_COLUMN = 'width_median'
 
 
-def label_length_and_width(geometry_source: pd.Series, method: str) -> pd.Series:
-    """Return the `_source` label of a measured length and width.
+def label_length_and_width(
+    geometry_source: pd.Series, method: str, n_cuts: int | None = None
+) -> pd.Series:
+    """Return the `_source` label of a measured length or width.
 
     The outline's own source, then the method in plain words in
-    brackets (`obm (minimum rotated rectangle)`), the bracket form of an
-    observed label (`core.provenance.label_parts`): its tokens are the
-    outline's source and nothing else, so the delivery withholds the
-    measure wherever it withholds that source's values
-    (`io.delivery.redaction`, rule 2). A row without a
-    `geometry_source` is labeled with the method alone.
+    brackets (`obm (minimum rotated rectangle)`, `obm (median of 11
+    cross sections)`), the bracket form of an observed label
+    (`core.provenance.label_parts`): its tokens are the outline's source
+    and nothing else, so the delivery withholds the measure wherever it
+    withholds that source's values (`io.delivery.redaction`, rule 2).
+    A row without a `geometry_source` is labeled with the method alone.
 
     Parameters
     ----------
@@ -31,15 +34,18 @@ def label_length_and_width(geometry_source: pd.Series, method: str) -> pd.Series
         Each row's outline source.
     method : str
         A key of `openplaces.geo.polygon.LENGTH_WIDTH_METHODS`.
+    n_cuts : int, optional
+        The number of cuts, for `median_cross_section` (default
+        `geo.polygon.DEFAULT_N_CUTS`).
 
     Returns
     -------
     pandas.Series
         Object labels, indexed like *geometry_source*.
     """
-    from openplaces.geo.polygon import LENGTH_WIDTH_METHODS
+    from openplaces.geo.polygon import DEFAULT_N_CUTS, describe_width_method
 
-    phrase = LENGTH_WIDTH_METHODS[method]
+    phrase = describe_width_method(method, n_cuts or DEFAULT_N_CUTS)
     source = geometry_source.astype(object)
     known = source.notna() & source.astype(str).str.len().gt(0)
     labels = pd.Series(phrase, index=geometry_source.index, dtype=object)
@@ -97,20 +103,38 @@ def find_unmeasured_outlines(curated, entity=None):
     'measure_outline_length_and_width',
     phase='infer',
     reads=['geometry', 'geometry_source'],
-    writes=[LENGTH_COLUMN, WIDTH_COLUMN, 'length_source', 'width_source'],
-    decides=[LENGTH_COLUMN, WIDTH_COLUMN],
+    writes=[
+        LENGTH_COLUMN,
+        WIDTH_COLUMN,
+        WIDTH_MEDIAN_COLUMN,
+        'length_source',
+        'width_source',
+        'width_median_source',
+    ],
+    decides=[LENGTH_COLUMN, WIDTH_COLUMN, WIDTH_MEDIAN_COLUMN],
 )
 def measure_outline_length_and_width(
     state: CurateState,
-    method: str = 'minimum_rotated_rectangle',
+    n_cuts: int | None = None,
 ) -> CurateState:
     """Measure the length and width of each row's own outline, in meters.
 
-    Writes `length` and `width` on every row, with `length_source` and
-    `width_source` naming the outline's source and the method
-    (`label_length_and_width`). They are measurements of a drawn
-    outline, not estimates, so they carry no `imputed` marker. The
-    geometry is projected to the unit's local metric CRS
+    Writes `length` and `width`, the long and short sides of the
+    outline's minimum rotated rectangle, and `width_median`, the median
+    of *n_cuts* cross sections across that rectangle's long axis
+    (`geo.polygon.measure_length_and_width`, methods
+    `minimum_rotated_rectangle` and `median_cross_section`). Each has a
+    `_source` naming the outline's source and the method in plain words
+    (`obm (minimum rotated rectangle)`, `obm (median of 11 cross
+    sections)`; `label_length_and_width`). One column holds one kind of
+    value (ruling M38), so the median has a column of its own.
+    `width_median` is missing on the rows
+    `width` is, and also where the median cut crosses no part of the
+    outline (two parts with a gap between them in the middle).
+
+    They are measurements of a drawn outline, not estimates, so they
+    carry no `imputed` marker. The geometry is projected to the unit's
+    local metric CRS
     (`geo.polygon.local_metric_crs`) and measured by
     `geo.polygon.measure_length_and_width`. The measured outline is the
     row's own geometry: on a footprint the whole drawn outline, not its
@@ -137,36 +161,38 @@ def measure_outline_length_and_width(
     ----------
     state : CurateState
         The run; `state.curated` needs a geometry.
-    method : str, default 'minimum_rotated_rectangle'
-        A key of `openplaces.geo.polygon.LENGTH_WIDTH_METHODS`. It is
-        written into the labels in plain words, so the data says how
-        each value was measured.
+    n_cuts : int, optional
+        Cuts across the long axis for `width_median` (default
+        `geo.polygon.DEFAULT_N_CUTS`); named in `width_median_source`.
 
     Returns
     -------
     CurateState
-        With the four columns written.
+        With the six columns written.
 
     Raises
     ------
     ValueError
-        If *method* is unknown.
+        If *n_cuts* is not a whole number of at least 1.
     """
     from openplaces.geo.polygon import (
-        LENGTH_WIDTH_METHODS,
+        DEFAULT_N_CUTS,
+        describe_width_method,
         local_metric_crs,
         measure_length_and_width,
     )
     from openplaces.io.curator.provenance import source_column
 
-    if method not in LENGTH_WIDTH_METHODS:
-        raise ValueError(
-            f'measure_outline_length_and_width: unknown method {method!r}; '
-            f'expected one of {sorted(LENGTH_WIDTH_METHODS)}.'
-        )
+    rectangle, median = 'minimum_rotated_rectangle', 'median_cross_section'
+    n_cuts = DEFAULT_N_CUTS if n_cuts is None else n_cuts
+    try:
+        describe_width_method(median, n_cuts)
+    except ValueError as error:
+        raise ValueError(f'measure_outline_length_and_width: {error}') from None
     curated = state.curated
     length = np.full(len(curated), np.nan)
     width = np.full(len(curated), np.nan)
+    width_median = np.full(len(curated), np.nan)
     if 'geometry' in curated.columns and len(curated):
         geometry = curated.geometry
         measured = ~find_unmeasured_outlines(curated, state.recipe.get('entity'))
@@ -176,18 +202,33 @@ def measure_outline_length_and_width(
                 warnings.simplefilter('ignore')
                 metric = geometry[measured].to_crs(local_metric_crs(geometry[measured]))
             length[measured], width[measured] = measure_length_and_width(
-                metric.array, method
+                metric.array, rectangle
             )
+            width_median[measured] = measure_length_and_width(
+                metric.array, median, n_cuts
+            )[1]
     source = curated.get('geometry_source', pd.Series(pd.NA, index=curated.index))
-    has_value = ~np.isnan(length)
-    labels = label_length_and_width(source, method).where(has_value, pd.NA)
-    for column, values in ((LENGTH_COLUMN, length), (WIDTH_COLUMN, width)):
+    rectangle_label = label_length_and_width(source, rectangle)
+    written = (
+        (LENGTH_COLUMN, length, rectangle_label),
+        (WIDTH_COLUMN, width, rectangle_label),
+        (
+            WIDTH_MEDIAN_COLUMN,
+            width_median,
+            label_length_and_width(source, median, n_cuts),
+        ),
+    )
+    for column, values, labels in written:
         curated[column] = values
-        curated[source_column(column)] = labels.astype(object)
+        kept = labels.where(~np.isnan(values), pd.NA)
+        curated[source_column(column)] = kept.astype(object)
     state.curated = curated
     if state.verbose:
+        n_measured = int((~np.isnan(length)).sum())
+        n_median = int((~np.isnan(width_median)).sum())
         print(
-            f'  measure_outline_length_and_width: {int(has_value.sum()):,} '
-            f'of {len(curated):,} outlines measured ({method})'
+            f'  measure_outline_length_and_width: {n_measured:,} '
+            f'of {len(curated):,} outlines measured, '
+            f'{n_median:,} with a median width'
         )
     return state

@@ -587,12 +587,13 @@ pipeline:
   # The outline's own length and width, measured here on the outline
   # this recipe ships rather than folded from its buildings: an outline
   # cut at its lots is one row here and several buildings there. The
-  # method is written into length_source and width_source in plain
-  # words; a second method is a new value of `method`. A drawn outline
+  # method is written into each _source in plain words. width is the
+  # rectangle's short side; width_median, the median of 11 cuts across
+  # the long axis, is curated beside it and not shipped until the
+  # maintainer rules (io.delivery.UNRELEASED_COLUMNS). A drawn outline
   # is measured, a cluster outline kept whole included; a geometry
   # made from parcels gets none (CHEER thrust, 2026-12-09).
   - step: measure_outline_length_and_width
-    method: minimum_rotated_rectangle
 
   # The same format steps the building curate ends with: the two
   # column steps of every curate recipe

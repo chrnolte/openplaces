@@ -97,11 +97,6 @@ def test_a_degenerate_or_empty_geometry_is_missing(geom):
 def test_an_unknown_method_raises():
     with pytest.raises(ValueError, match='most_common_width'):
         measure_length_and_width([box(0, 0, 1, 1)], method='most_common_width')
-    frame = gpd.GeoDataFrame(
-        {'geometry_source': ['obm']}, geometry=[_at(box(0, 0, 5, 5))], crs=UTM
-    )
-    with pytest.raises(ValueError, match='most_common_width'):
-        measure_outline_length_and_width(_state(frame), method='most_common_width')
 
 
 def _outlines() -> gpd.GeoDataFrame:
@@ -138,12 +133,14 @@ def test_the_step_measures_drawn_outlines_and_leaves_the_rest_missing():
     # with no geometry and one with an empty geometry get no value
     # and no label.
     for row in ('b', 'd', 'e', 'f'):
-        assert pd.isna(out.loc[row, 'length']), row
-        assert pd.isna(out.loc[row, 'width']), row
-        assert pd.isna(out.loc[row, 'length_source']), row
-        assert pd.isna(out.loc[row, 'width_source']), row
+        for column in ('length', 'width', 'width_median'):
+            assert pd.isna(out.loc[row, column]), (row, column)
+            assert pd.isna(out.loc[row, f'{column}_source']), (row, column)
     measured = out['length'].notna()
     assert (out.loc[measured, 'length'] >= out.loc[measured, 'width']).all()
+    assert (
+        out.loc[measured, 'width'] >= out.loc[measured, 'width_median'] - 1e-6
+    ).all()
 
 
 def test_a_cluster_outline_a_source_drew_is_measured():
@@ -182,10 +179,12 @@ def test_the_label_names_the_outline_source_and_the_method():
     out = measure_outline_length_and_width(_state(_outlines())).curated
     for column in ('length_source', 'width_source'):
         assert out.loc['a', column] == 'obm (minimum rotated rectangle)'
+    assert out.loc['a', 'width_median_source'] == 'obm (median of 11 cross sections)'
     # Every method's phrase reaches the label.
     for method, phrase in LENGTH_WIDTH_METHODS.items():
-        labels = label_length_and_width(pd.Series(['msft', None]), method)
-        assert labels.tolist() == [f'msft ({phrase})', phrase]
+        labels = label_length_and_width(pd.Series(['msft', None]), method, 7)
+        filled = phrase.format(n_cuts=7)
+        assert labels.tolist() == [f'msft ({filled})', filled]
 
 
 def test_the_measures_are_not_marked_imputed():
@@ -194,6 +193,7 @@ def test_the_measures_are_not_marked_imputed():
     out = measure_outline_length_and_width(_state(_outlines())).curated
     assert not is_imputed(out['length_source']).any()
     assert not is_imputed(out['width_source']).any()
+    assert not is_imputed(out['width_median_source']).any()
 
 
 def test_a_restricted_outlines_length_and_width_never_ship():
@@ -218,6 +218,7 @@ def test_a_restricted_outlines_length_and_width_never_ship():
     # measure carried from its outline would) goes too.
     frame.loc['c', 'length_source'] = 'closedfp (minimum rotated rectangle)'
     frame.loc['c', 'width_source'] = 'closedfp (minimum rotated rectangle)'
+    frame.loc['c', 'width_median_source'] = 'closedfp (median of 11 cross sections)'
     source = {
         'source_id': 'closedfp',
         'entity_type': 'footprint',
@@ -229,10 +230,16 @@ def test_a_restricted_outlines_length_and_width_never_ship():
     assert 'a' not in shipped.index
     assert pd.isna(shipped.loc['c', 'length'])
     assert pd.isna(shipped.loc['c', 'width'])
+    assert pd.isna(shipped.loc['c', 'width_median'])
     assert shipped.loc['c', 'length_source'] == 'withheld'
+    assert shipped.loc['c', 'width_median_source'] == 'withheld'
     # The open outline's measures ship.
     assert shipped.loc['b', 'length'] == pytest.approx(20.0, rel=1e-3)
     assert shipped.loc['b', 'width_source'] == 'obm (minimum rotated rectangle)'
+    assert shipped.loc['b', 'width_median'] == pytest.approx(9.0, rel=1e-3)
+    assert shipped.loc['b', 'width_median_source'] == (
+        'obm (median of 11 cross sections)'
+    )
     assert counts['closedfp']['rows'] == 1
 
 
@@ -266,6 +273,30 @@ def test_a_piece_the_delivery_cuts_is_measured_again():
     assert pd.isna(sliced['length_source'].iloc[2])
 
 
+def test_a_piece_the_delivery_cuts_gets_its_own_median_width():
+    # An uncut 30 m outline: a 4 m body with a 10 m wing at its west
+    # end. Cut at x = 10, the east piece is all body (median 4 m) and
+    # the west piece all wing (10 m).
+    pieces = gpd.GeoSeries([_at(box(0, 0, 10, 10)), _at(box(10, 0, 30, 4))], crs=UTM)
+    label = 'obm (median of 11 cross sections)'
+    rect = 'obm (minimum rotated rectangle)'
+    sliced = pd.DataFrame(
+        {
+            'length': [30.0, 30.0],
+            'width': [10.0, 10.0],
+            'width_median': [4.0, 4.0],
+            'length_source': [rect, rect],
+            'width_source': [rect, rect],
+            'width_median_source': [label, label],
+        }
+    )
+    _measure_pieces(sliced, pieces)
+    assert sliced['width_median'].tolist() == pytest.approx([10.0, 4.0], rel=1e-3)
+    assert sliced['width'].tolist() == pytest.approx([10.0, 4.0], rel=1e-3)
+    assert sliced['length'].tolist() == pytest.approx([10.0, 20.0], rel=1e-3)
+    assert sliced['width_median_source'].tolist() == [label, label]
+
+
 def test_the_cheer_footprint_bundle_ships_length_and_width():
     from openplaces.io.delivery import share_columns
     from openplaces.recipe import get_recipe_by_id
@@ -279,3 +310,30 @@ def test_the_cheer_footprint_bundle_ships_length_and_width():
     assert steps.index('measure_outline_length_and_width') < order
     drop = recipe['pipeline'][order].get('drop') or []
     assert 'length' not in drop and 'width' not in drop
+    # width_median is curated but not shipped until the maintainer
+    # rules: not under share, and kept out of the evidence file, which
+    # otherwise takes every curated column no share lists.
+    assert 'width_median' not in columns
+
+
+def test_width_median_leaves_in_no_delivered_file():
+    from openplaces.io.delivery import (
+        UnreleasedColumnError,
+        _is_never_delivered,
+        _refuse_unreleased_columns,
+    )
+
+    assert _is_never_delivered('width_median')
+    assert _is_never_delivered('width_median_source')
+    assert not _is_never_delivered('width')
+    assert not _is_never_delivered('width_source')
+    with pytest.raises(UnreleasedColumnError):
+        _refuse_unreleased_columns(['length', 'width', 'width_median'])
+
+
+def test_width_median_is_registered():
+    from openplaces.core.attribute_registry import load_registry
+
+    registry = load_registry()
+    assert registry.loc['width_median', 'unit'] == 'm'
+    assert registry.loc['width_median', 'data_type'] == 'float'

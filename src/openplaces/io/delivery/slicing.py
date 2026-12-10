@@ -67,43 +67,60 @@ def _piece_ids(pieces: gpd.GeoSeries, taken: set) -> pd.Series:
 
 
 def _measure_pieces(sliced: pd.DataFrame, piece_geoms: gpd.GeoSeries) -> None:
-    """Measure each piece's `length` and `width` again, in place.
+    """Measure each piece's `length`, `width` and `width_median` again.
 
-    A piece is the delivered row's own outline, so its length and width
-    are the piece's, not the copy's it took its row from. Each is
-    measured by the method its `length_source` names in plain words
-    (`obm (minimum rotated rectangle)`); a row the curate left
-    unmeasured (a stand-in or a cluster outline, with no label) stays
-    empty, and so does one whose label names no known method.
+    A piece is the delivered row's own outline, so its measures are the
+    piece's, not the copy's it took its row from. Each width is measured
+    by the method its `_source` names in plain words (`obm (minimum
+    rotated rectangle)` for `length` and `width`, `obm (median of 11
+    cross sections)` for `width_median`; `geo.polygon.read_width_method`).
+    A row the curate left unmeasured (a stand-in, with no label) stays
+    empty, and so does one whose label names no known method. Changed in
+    place.
     """
-    from openplaces.geo.polygon import (
-        LENGTH_WIDTH_METHODS,
-        local_metric_crs,
-        measure_length_and_width,
-    )
+    from openplaces.geo.polygon import local_metric_crs
 
-    columns = ('length', 'width')
-    if not set(columns) <= set(sliced.columns) or sliced.empty:
+    # Each label column, and the columns its measure fills: position 0
+    # of the measure is the length, position 1 the width.
+    measures = []
+    if {'length', 'width'} <= set(sliced.columns):
+        measures.append(('width_source', {'length': 0, 'width': 1}))
+    if 'width_median' in sliced.columns:
+        measures.append(('width_median_source', {'width_median': 1}))
+    if sliced.empty or not measures:
         return
-    label_column = 'length_source'
+    metric = piece_geoms.to_crs(local_metric_crs(piece_geoms)).array
+    for label_column, columns in measures:
+        measured = _measure_by_label(sliced, label_column, metric)
+        for column, position in columns.items():
+            values = measured[position]
+            sliced[column] = values
+            sidecar = f'{column}_source'
+            if sidecar in sliced.columns:
+                sliced[sidecar] = sliced[sidecar].where(~np.isnan(values), pd.NA)
+
+
+def _measure_by_label(
+    sliced: pd.DataFrame, label_column: str, metric
+) -> tuple[np.ndarray, np.ndarray]:
+    """Length and width of each piece by the method its label names."""
+    from openplaces.geo.polygon import measure_length_and_width, read_width_method
+
     labels = (
-        sliced[label_column].astype('string')
+        sliced[label_column].astype(object)
         if label_column in sliced.columns
-        else pd.Series(pd.NA, index=sliced.index, dtype='string')
+        else pd.Series(None, index=sliced.index, dtype=object)
     )
+    methods = labels.map(read_width_method)
     length = np.full(len(sliced), np.nan)
     width = np.full(len(sliced), np.nan)
-    metric = piece_geoms.to_crs(local_metric_crs(piece_geoms)).array
-    for method, phrase in LENGTH_WIDTH_METHODS.items():
-        rows = labels.str.endswith(f'({phrase})').fillna(False).to_numpy(dtype=bool)
-        if rows.any():
-            length[rows], width[rows] = measure_length_and_width(metric[rows], method)
-    sliced['length'] = length
-    sliced['width'] = width
-    for column in columns:
-        sidecar = f'{column}_source'
-        if sidecar in sliced.columns:
-            sliced[sidecar] = sliced[sidecar].where(~np.isnan(length), pd.NA)
+    for named in set(methods.dropna()):
+        rows = np.array([m == named for m in methods], dtype=bool)
+        method, n_cuts = named
+        length[rows], width[rows] = measure_length_and_width(
+            metric[rows], method, n_cuts
+        )
+    return length, width
 
 
 def slice_at_unit_lines(

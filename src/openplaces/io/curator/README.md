@@ -100,7 +100,7 @@ stops the run. The steps that build a column of their
 own on every row decide it too: `collect_link_ids`,
 `derive_admin_attribute`, `apportion_common_land`, `derive_group_count`,
 `derive_group_rank`, `flag_unconfirmed_height`,
-`measure_outline_length_and_width` (`length`, `width`),
+`measure_outline_length_and_width` (`length`, `width`, `width_median`),
 `classify_manufactured_homes` (`p_manufactured_home`),
 `derive_duplicate_columns`, `classify_party_type` (`owner_type`,
 `buyer_type`, `seller_type`), a `derive_indicators` spec without
@@ -117,6 +117,21 @@ the table, and the audit counts such a removal as declared.
 `merge_enrichments` declares
 the columns it fills but not the enrichment columns it reads, since
 those recipes are named inside its list of specs.
+
+**An outline's length and width are measured, and the method is in
+the data.** `measure_outline_length_and_width` (the CHEER footprint
+curate) writes `length` and `width`, the long and short sides of the
+minimum rotated rectangle, and `width_median`, the median length
+inside the outline of `n_cuts` cuts across the long axis (default
+`geo.polygon.DEFAULT_N_CUTS`, 11), which a porch or wing does not
+widen. One column holds one kind of value (ruling M38), so the
+median has a column of its own. Each `_source` names the
+method in plain words (`obm (minimum rotated rectangle)`, `obm (median
+of 11 cross sections)`), and the delivery measures a piece it cuts at
+a unit line by the method the label names. A geometry made from
+parcels (`parcel.<source>`, also behind `condo_cluster.`) gets none.
+`width_median` is in `io.delivery.UNRELEASED_COLUMNS` until its
+release is ruled on.
 
 **A lot is a manufactured-home park by one rule, on the building
 side.** `flag_manufactured_home_communities`, after the class votes,
