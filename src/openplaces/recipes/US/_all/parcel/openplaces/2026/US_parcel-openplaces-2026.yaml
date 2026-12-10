@@ -408,73 +408,10 @@ pipeline:
     statistic: mode
     output: occupancy_group_tax
 
-  # Derivation layer: compute every named precursor the vote below scores
-  # against. Values only -- no thresholds live here, so each cutoff appears
-  # exactly once, in the decision that applies it.
+  # Footprint coverage of the lot, delivered as evidence; no step of
+  # this recipe decides on it.
   - step: derive_indicators
     indicators:
-      # One ordered keyword vocabulary replacing the twelve inline regexes
-      # the rules used to each restate. Because first match wins, a parcel
-      # can only ever be assigned one keyword class -- which is what stops
-      # the park and standalone manufactured-home patterns (the latter a
-      # strict superset of the former) from both claiming the same parcel
-      # and being separated by rule order rather than by evidence.
-      #
-      # The Multi-Family row sits after Condominium, Townhome, the
-      # manufactured-home rows and Vacant, so a label naming one of
-      # those keeps it (CONDO - TWO FAMILY is a Condominium), and
-      # before the non-residential rows, so an apartment building an
-      # assessor taxes as commercial (COMMERCIAL | MULTI FAMILY
-      # DWELLING) reads Multi-Family. Its lookahead refuses mixed-use
-      # labels (MIXED, STORE, RETAIL, OFFICE) outright, so a store with
-      # flats above keeps its non-residential class. "Family" alone
-      # never matches: only a count (two, 3, four) or MULTI qualifies
-      # it, so single family and MULTIPLE HOUSES stay out.
-      - output: keyword_class
-        type: ruleset_class
-        column: tax_class_label
-        ruleset: land-use-keywords.csv
-
-      # The structure description read through the same rules, but only
-      # where the land use named no class (where_null): the two are
-      # readings of one assessor record, and letting both fire would
-      # reach a decision's min_score from a single field. It follows
-      # that a style never overrides a land use that names a class: a
-      # Boston three family whose style reads Row Middle stays
-      # Multi-Family, not Townhome. Sampson County NC is the measured
-      # gain: style names manufactured homes on 183 parcels whose land
-      # use names no class (2026-09-13). building_style stays out of
-      # tax_class_label (see the parcel spine's derive_use_classes)
-      # so cohort statistics keyed on it do not fragment on style text.
-      - output: style_class
-        type: ruleset_class
-        column: building_style
-        ruleset: land-use-keywords.csv
-        where_null: keyword_class
-
-      # The same reading with no guard, for the one question the guard
-      # must not silence: does the structure description name an
-      # institutional residence? Boston's roll files nursing homes and
-      # day-care centers under "residential | apartments" with the
-      # style ELDERLY HOME or DAY CARE CENTER, and with the style
-      # silenced 138 such parcels read Multi-Family (measured
-      # 2026-09-28 on US-MA-BOS by the multifamily session). Read only
-      # by the Multi-Family veto and the Institutional decision below;
-      # it never asserts a residential class on its own.
-      - output: style_class_unguarded
-        type: ruleset_class
-        column: building_style
-        ruleset: land-use-keywords.csv
-
-      # Log-space z-score of max footprint area within its assessor use
-      # cohort. Used to identify vacant parcels.
-      - output: footprint_area_log_zscore
-        type: group_statistic
-        group_column: tax_class_label
-        value_column: max_footprint_area_m2
-        transform: log1p
-        statistic: zscore
-
       # Real, clipped footprint coverage share of the parcel's own area --
       # footprint_area_m2_in_parcel is bounded to the parcel's own area by
       # construction (unlike footprint_area_m2_dominant/_primary, which
@@ -496,406 +433,36 @@ pipeline:
         numerator: footprint_area_m2_primary
         denominator: own_area
 
-  # Vote a land-use class from the derived precursors above. Same weighted
-  # vote as every other classification in the pipeline (see resolve_by_vote):
-  # each decision scores its indicators, the highest eligible score wins, and
-  # ties fall to the earliest listed decision.
-  - step: resolve_by_vote
-    target: land_use_class
-    # This vote *is* the classification, not a correction to one: parcels no
-    # decision claims stay null for reconcile_land_use to fill below.
-    preserve_base: false
-    default_source: rule
-    flag_column: manufactured_home_community
-    flag_class: Manufactured Home Park
-    score_columns:
-      Vacant: land_use_vacancy_score
-    review_column: land_use_review
-    review_margin: 1.0
-    decisions:
-      # A second decider of the park, to be removed: the building curate's
-      # flag_manufactured_home_communities applies the park rule decided
-      # 2026-11-22 (median aspect of 3 or more homes, or 8 homes). This
-      # lot-side decision is a proxy that runs before the buildings have
-      # classes. A second parcel pass after the building curate will make
-      # the lot's park class read the building-side flag
-      # (plans/occupancy-and-dwellings-one-decider.md, O5).
-      # Park scale is now a hard precondition rather than one more vote.
-      # Previously a parcel with manufactured-home keyword + group evidence
-      # but no park-scale footprint count tied this decision against the
-      # standalone Manufactured Home below and won purely by being listed
-      # first -- contradicting that decision's own "excludes multi-unit
-      # parks" intent. The require makes the footprint count decide.
-      - class: Manufactured Home Park
-        min_score: 2
-        require:
-          - type: count_at_least
-            column: n_small_elongated_buildings_per_parcel
-            min: 4
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Manufactured Home Park}
-              - {type: equals, column: style_class, value: Manufactured Home Park}
-          - {type: in_set, column: occupancy_group_tax, values: [Manufactured Home]}
-          # Dominant FEMA building group on the parcel.
-          - {type: in_set, column: occupancy_group_footprint_fema, values: [Manufactured Home]}
-
-      # RV evidence (the keyword or style) is required. The recreation
-      # group and a footprint count alone also describe clubhouses,
-      # golf courses, bowling alleys and stadiums, and scored 2 on
-      # their own. Measured 2026-10-18 on US: 910 of 943 curated RV
-      # Park parcels had no RV keyword or style, among them country
-      # club houses in Wake County, NC and Fenway Park in Boston.
-      - class: RV Park
-        min_score: 2
-        require:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: RV Park}
-              - {type: equals, column: style_class, value: RV Park}
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: RV Park}
-              - {type: equals, column: style_class, value: RV Park}
-          - {type: in_set, column: occupancy_group_tax, values: [Entertainment/Recreation]}
-          # A lot with an RV keyword needs 4 or more buildings (or the
-          # recreation group) for its second point; without it the
-          # keyword alone makes a 1 to 3 building lot a park. Largest
-          # unit of the 13 in plans/rule-thresholds-inventory.md:
-          # Measured 2026-11-24 on US-NC-NHA: off, 28 lots change.
-          - {type: count_at_least, column: n_buildings_per_parcel, min: 4}
-
-      # Standalone Manufactured Home (excludes multi-unit parks).
-      - class: Manufactured Home
-        min_score: 2
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Manufactured Home}
-              - {type: equals, column: style_class, value: Manufactured Home}
-          - {type: in_set, column: occupancy_group_tax, values: [Manufactured Home]}
-          - {type: in_set, column: occupancy_group_footprint_fema, values: [Manufactured Home]}
-
-      # Multiple Single-Family homes on a single parcel.
-      # Requires min_score 4 to ensure genuine multiplicity evidence is present.
-      #
-      # Footprints alone reach that score (two primary outlines, none
-      # small and elongated, a FEMA single-family reading, any land
-      # share), so the roll gets a veto: a land use naming a
-      # non-residential class, with no residential word beside it,
-      # keeps the lot out. The lot then falls to that class's own
-      # decision below. Vacant and commercial land with a few sheds
-      # or service buildings had drawn as homes on the value pages.
-      # Measured 2026-10-19 on US-TX-HAR: 954 of 10,655 MSF lots vetoed
-      # Measured 2026-10-19 on US-NC-MEC: 74 of 941 MSF lots vetoed
-      # Measured 2026-10-19 on US-NC-BRU: 13 of 538 MSF lots vetoed
-      # In Harris 579 read open_space | vacant and 561 of the 954 have
-      # no improvement value; in Mecklenburg most are convenience
-      # stores and industrial land. A commercial code beside SINGLE
-      # FAMILY RESIDENTIAL stays MSF, as do 49 of Brunswick's 62
-      # commercial-keyword MSF lots.
-      - class: Multiple Single-Family
-        min_score: 4
-        require:
-          - type: none_of
-            indicators:
-              - type: all_of
-                indicators:
-                  - type: in_set
-                    column: keyword_class
-                    values:
-                      [Vacant, Industrial, Commercial, Retail, Office,
-                       Institutional]
-                  - type: none_of
-                    indicators:
-                      - type: keyword
-                        column: tax_class_label
-                        pattern: 'RESID|FAMILY|DWELL|HOMESITE|\bRES\b|\bSFR\b'
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Multiple Single-Family}
-              - {type: equals, column: style_class, value: Multiple Single-Family}
-          - {type: count_at_least, column: n_primary_buildings_per_parcel, min: 2}
-          - {type: numeric_at_most, column: n_small_elongated_buildings_per_parcel, max: 0}
-          # Backing occupancy classification.
-          - type: any_of
-            indicators:
-              - {type: in_set, column: occupancy_group_tax, values: [Single Family]}
-              - {type: in_set, column: occupancy_group_footprint_fema, values: [Single Family]}
-          # Minimum land value share to filter out condominiums.
-          # negligible_value_share is the one 1% cutoff for "almost
-          # none of the recorded value": anchored here, aliased by the
-          # Condominium, Townhome, Vacant and Mostly Vacant decisions.
-          # Three read the land share, two the improvement share. The
-          # building curate's 0.025 (mh_value_share_max) is a separate
-          # value, not aligned with this one.
-          - type: value_share_at_least
-            value: land_value_market
-            total: [land_value_market, improvement_value_market]
-            min_ratio: &negligible_value_share 0.01
-
-      # Condominiums: characterized by near-zero land value and non-zero improvement value.
-      - class: Condominium
-        min_score: 2
-        indicators:
-          - type: value_share_below
-            value: land_value_market
-            total: [land_value_market, improvement_value_market]
-            max_ratio: *negligible_value_share
-            include_zero: true
-          - type: any_of
-            indicators:
-              - type: in_set
-                column: occupancy_group_tax
-                values: [Multi Family, Single Family]
-              - type: in_set
-                column: occupancy_group_footprint_fema
-                values: [Multi Family, Single Family]
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Condominium}
-              - {type: equals, column: style_class, value: Condominium}
-
-      # Townhomes: single-footprint structures genuinely spanning multiple
-      # separately-parceled units (horizontally adjacent, each with its own
-      # parcel) -- max_parcels_per_footprint confirms that separation
-      # directly. max_dwellings_per_building alone (multiple confirmed
-      # dwellings on ONE footprint, regardless of how many parcels it spans)
-      # is deliberately excluded here: that pattern is a vertically-stacked
-      # condo/multi-family building on a single parcel, not a townhome --
-      # see Condominium above, and the Multi-Family decision below and
-      # its reconcile_land_use default.
-      - class: Townhome
-        min_score: 4
-        indicators:
-          - {type: numeric_at_most, column: n_buildings_per_parcel, max: 1}
-          - type: any_of
-            indicators:
-              - {type: numeric_at_least, column: max_parcels_per_footprint, min: 2}
-              - {type: equals, column: keyword_class, value: Townhome}
-              - {type: equals, column: style_class, value: Townhome}
-          - type: any_of
-            indicators:
-              - type: in_set
-                column: occupancy_group_tax
-                values: [Multi Family, Single Family]
-              - type: in_set
-                column: occupancy_group_footprint_fema
-                values: [Single Family, Multi Family]
-          # Excludes Condominium pattern by requiring a minimal land-value share.
-          - type: value_share_at_least
-            value: land_value_market
-            total: [land_value_market, improvement_value_market]
-            min_ratio: *negligible_value_share
-
-      # Multi-Family where the assessor's own land use says so: a unit
-      # count or building type (two/three family, duplex, decker,
-      # apartments). HAZUS counts a duplex or two-family as
-      # Multi-Family (RES3A/RES3B), and this vocabulary has no
-      # separate duplex class. The land use alone suffices, as it does
-      # for the non-residential keyword classes below: NSI and FEMA
-      # model occupancy while the roll records it, and without this
-      # decision reconcile_land_use lets the two of them outvote it.
-      #
-      # The structure description counts only with an independent
-      # Multi Family reading from the assessor cohort (occupancy_group_tax) or
-      # FEMA. The ruleset has no Single-Family row, so a land use
-      # saying single family leaves keyword_class empty and where_null
-      # cannot silence the style there: Seminole County FL carries
-      # MULTI FAMILY < 10 UNITS styles on parcels its DOR code calls
-      # single family. The corroboration keeps such a style from
-      # asserting the class on its own. (Such a row was measured and
-      # not added: it would also silence the Row Middle and Townhouse
-      # styles that correctly mark single-family attached homes.)
-      #
-      # Score 1 loses to Condominium, Townhome and Vacant wherever
-      # their own evidence reaches 2 or more, and ties only with the
-      # min_score-1 classes below, which it precedes. Parcels this
-      # decision does not claim still reach Multi-Family through the
-      # reconcile_land_use default. Plain Multi-Family, never a height
-      # band: the footprint occupancy vote bands its own class by
-      # n_stories and does not read this one.
-      # Measured 2026-09-13 on US: in memory on nine counties, classes moved on 0.02% to 0.41% of
-      # parcels in seven, 2.39% in Boston (two- and three-family row
-      # houses leaving Townhome) and 4.14% in Wilson NC (apartments
-      # its roll files as COMMERCIAL or RESIDENTIAL Multi Family
-      # Dwelling, previously Commercial or Single-Family).
-      #
-      # Two vetoes (2026-09-28, from the multifamily session's replay):
-      # the structure description names an institutional residence,
-      # which the land-use lookahead cannot see (Boston: 138 nursing
-      # homes and day-care centers filed as apartments), and the
-      # structure evidence reads Manufactured Home (Polk County FL: 675
-      # mobile homes on lots the DOR codes multi-family under ten units).
-      # A vetoed parcel falls to the Institutional decision or to the
-      # reconcile_land_use default, where the structure evidence wins,
-      # as it did before this decision existed.
-      - class: Multi-Family
-        min_score: 1
-        require:
-          - type: none_of
-            indicators:
-              - {type: equals, column: style_class_unguarded, value: Institutional}
-              - type: in_set
-                column: occupancy_group_tax
-                values: [Manufactured Home]
-              - type: in_set
-                column: occupancy_group_footprint_fema
-                values: [Manufactured Home]
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Multi-Family}
-              - type: all_of
-                indicators:
-                  - {type: equals, column: style_class, value: Multi-Family}
-                  - type: any_of
-                    indicators:
-                      - type: in_set
-                        column: occupancy_group_tax
-                        values: [Multi Family]
-                      - type: in_set
-                        column: occupancy_group_footprint_fema
-                        values: [Multi Family]
-
-      # Vacant land based on negligible building area, low improvement value, or keyword evidence.
-      - class: Vacant
-        min_score: 2
-        indicators:
-          - {type: numeric_at_most, column: footprint_area_log_zscore, max: -1.5}
-          - type: value_share_below
-            value: improvement_value_market
-            total: [improvement_value_market, land_value_market]
-            max_ratio: *negligible_value_share
-            include_zero: true
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Vacant}
-              - {type: equals, column: style_class, value: Vacant}
-          - {type: numeric_at_most, column: n_buildings_per_parcel, max: 0}
-
-      # Vacant in area, not just improvement value: this parcel's total real
-      # footprint coverage is a vanishingly small share of its own area --
-      # corroborated by near-zero improvement value, so a large, actively-
-      # used, low-coverage parcel (e.g. a working farm with one real
-      # farmhouse) does not also qualify. Threshold from Carteret County, NC:
-      # ordinary Single-Family parcels' footprint-area share has a median of
-      # ~12%, a 10th-percentile of ~4%, and even its most extreme 0.1
-      # percentile is ~0.03% -- above this rule's 0.05% cutoff, but the real
-      # protection against false positives is the improvement-value
-      # indicator: every non-Vacant Carteret parcel below this cutoff already
-      # has exactly $0 recorded improvement value (i.e. very likely more
-      # instances of the same empty-cohort mislabeling the derive_use_classes
-      # fix addresses, not genuine developed homes). Catches a
-      # ~51,500-acre national-forest tract in Carteret with a
-      # handful of small structures (footprint_area_share ~7e-6), which the
-      # existing Vacant rule cannot: its footprint z-score is computed
-      # relative to its own near-empty assessor-use cohort, so a few small
-      # structures look anomalously *large* there, not small, and it has
-      # some real footprints (n_buildings_per_parcel=9), so Vacant's
-      # zero-footprint indicator doesn't fire either.
-      - class: Mostly Vacant
-        min_score: 2
-        indicators:
-          - {type: numeric_at_most, column: footprint_area_share, max: 0.0005}
-          - type: value_share_below
-            value: improvement_value_market
-            total: [improvement_value_market, land_value_market]
-            max_ratio: *negligible_value_share
-            include_zero: true
-
-      # The coarse non-residential classes below keep min_score 1 (assessor
-      # codes are the only evidence for many of them), but their evidence is
-      # now disjoint: keyword_class holds exactly one value per parcel, and
-      # no occupancy_group_tax value appears in more than one decision's in_set.
-      # Previously a bank parcel scored Office and Commercial equally and
-      # Office won by list position; the same held for Retail vs Commercial.
-      # Making the evidence mutually exclusive removes the tie at its source,
-      # which is safer than raising thresholds that would leave keyword-only
-      # parcels unclassified.
-      - class: Retail
-        min_score: 1
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Retail}
-              - {type: equals, column: style_class, value: Retail}
-          - {type: in_set, column: occupancy_group_tax, values: [Retail]}
-
-      - class: Office
-        min_score: 1
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Office}
-              - {type: equals, column: style_class, value: Office}
-          - type: in_set
-            column: occupancy_group_tax
-            values: [Bank, Medical Office, Professional Technical Services]
-
-      # Wholesale sits here, not under Commercial: the land-use class map
-      # already maps it to Industrial, and having both decisions claim it
-      # was a straight contradiction between the rule vote and the crosswalk
-      # fallback over the very same raw value.
-      - class: Industrial
-        min_score: 1
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Industrial}
-              - {type: equals, column: style_class, value: Industrial}
-          - type: in_set
-            column: occupancy_group_tax
-            values:
-              [Heavy Industrial, Light Industrial, Wholesale,
-               Food/Drug/Chemical, Metals/Minerals processing, High Technology,
-               Construction]
-
-      # Institutional land-use (hospitals, schools, churches, etc.).
-      - class: Institutional
-        min_score: 1
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Institutional}
-              - {type: equals, column: style_class, value: Institutional}
-              # An institutional residence named by the structure
-              # description outranks a generic residential land use
-              # (see the Multi-Family veto above).
-              - {type: equals, column: style_class_unguarded, value: Institutional}
-          - type: in_set
-            column: occupancy_group_tax
-            values:
-              [Hospital, Nursing Home, Institutional Dormitory, Church,
-               Government Services, Emergency Response, Average School,
-               College/University]
-
-      # Catch-all for commercial parcels (e.g. hotels, garages, restaurants).
-      - class: Commercial
-        min_score: 1
-        indicators:
-          - type: any_of
-            indicators:
-              - {type: equals, column: keyword_class, value: Commercial}
-              - {type: equals, column: style_class, value: Commercial}
-          - type: in_set
-            column: occupancy_group_tax
-            values: ['Personal & Repair Services', Hotel, Garage]
-
-  # Reconcile default land use via voting across assessor, NSI, and FEMA source classes.
-  - step: reconcile_land_use
-    output: land_use_class
-    columns:
-      - {column: occupancy_group_tax, label: parcel}
-      - {column: occupancy_group_building_nsi, label: nsi}
-      - {column: occupancy_group_footprint_fema, label: fema}
-    tiebreaker: occupancy_group_tax
-    class_map_id: US_parcel-openplaces-2026_land-use-class-map
-    conflict_column: land_use_class_conflict
-    report: land-use-evidence-conflicts.csv
+  # The lot's land-use class is the use its assessor states (maintainer's
+  # ruling L1, 2026-12-09; plans/land-use-class-one-deciding-step.md),
+  # read through one ordered table: a state's code table where a patch
+  # names one, then the national keyword table on the label in words.
+  # The first row that reads the label decides: a building type where
+  # the label names one, else the group it names ("Residential"); a
+  # stop row leaves the class empty. Nothing else writes the class: no
+  # modeled occupancy, footprint, value or count, and no later fill. A
+  # lot whose assessor states nothing has no class, and its buildings
+  # keep their own occupancy_type. The statement itself stays on the
+  # lot in tax_class_code, tax_class_description and tax_class_text.
+  # A lot reads Townhome where its label says so, and where its label
+  # states a house or only a residential use (Single-Family,
+  # Residential) and a building on it is attached (maintainer's ruling
+  # TH1, 2026-12-09): the roll states an attached house, or the
+  # building's outline lies on two or more lots. The lot reads it from
+  # its buildings through the building spine's links, by the same rules
+  # and word table as the building curate's flag_attached_buildings
+  # (this curate runs first, so it cannot read that column). Such a
+  # lot also reads Townhome where its own label or structure
+  # description states an attached house, through the same word table
+  # (maintainer's ruling LU1, 2026-12-10): a roll states townhouses on
+  # lots with no building of their own in the building spine.
+  # Design limits checked: L4 (no imagery-derived input reaches the
+  # class), L6 and L19 (no weighted vote, no vectorized text), L16 (no
+  # conflict column against modeled occupancy), L25 (no fill from the
+  # value co-occurring with a label), L27 (stored links only, no wall
+  # test, no tolerance, no chaining of outlines); L15 not approached.
+  - step: classify_land_use
+    building_recipe_id: US_building-spine-2026
 
   # Derive stories from FEMA LiDAR height, at the building curate's
   # 3.5 m per story (the height includes the roof); one floor height
@@ -909,9 +476,11 @@ pipeline:
 
   # Impute missing land_value_market for residential parcels using local per-area lot rates.
   - step: impute_land_value
+    # Residential is the group a label takes where it names no building
+    # type (classify_land_use); such a lot is residential as before.
     residential_classes:
       [Single-Family, Multi-Family, Manufactured Home, Manufactured Home Park,
-       Multiple Single-Family, Townhome, Condominium]
+       Multiple Single-Family, Townhome, Condominium, Residential]
     footprint_area_column: footprint_area_m2_in_parcel
     parcel_area_column: area_ha
     peer_group_column: tax_class_label
@@ -1013,9 +582,7 @@ pipeline:
   # person running this chose to keep them (`python -m
   # openplaces.config --keep-personal-columns true`; ruling M31,
   # 2026-11-28); the parcel's own address is not personal and stays.
-  # Then every column the registry does not know leaves: the land-use
-  # rule inputs (keyword_class, style_class, style_class_unguarded),
-  # the review flag of the land-use vote (land_use_review), the
+  # Then every column the registry does not know leaves: the
   # transaction link flag (is_transacted) and per-area ratios of
   # dropped intermediates.
   - step: drop_personal_columns
@@ -1043,10 +610,6 @@ pipeline:
       - address_number_dwelling_footprint
       - city_dwelling_footprint
       - postal_code_dwelling_footprint
-      # Internal scoring inputs to classify_parcel_land_use, not meaningful
-      # standalone -- same treatment as the footprint recipe's own
-      # p_manufactured_home.
-      - footprint_area_log_zscore
       # Raw absolute footprint-area building blocks: each footprint's full,
       # unclipped area credited to its one dominant parcel (see
       # summarize_footprint_morphology) -- can exceed the parcel's own area,
@@ -1056,7 +619,6 @@ pipeline:
       - max_footprint_area_m2
       - footprint_area_m2_dominant
       - footprint_area_m2_primary
-      - land_use_vacancy_score
       # The geospine's lot dwelling count before a roll's count left
       # the lot, kept for the parcel spine's estimate_property_counts
       # only; divide_account_values decides n_dwellings.

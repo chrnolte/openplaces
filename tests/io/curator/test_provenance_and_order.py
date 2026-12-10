@@ -127,18 +127,15 @@ def test_order_columns_original_variant_follows_its_base():
     assert cols.index('city_original') == cols.index('city') + 1
 
 
-def test_order_columns_recognizes_parcel_flags():
-    # land_use_review/manufactured_home_community are the parcel lane's
-    # analogs of occupancy_type_conflict/manufactured_home_community on
-    # footprints -- _FLAG_COLUMNS needs both recognized so they land in the
-    # flags band (after canonical/sources/evidence) rather than falling
-    # through to the unranked-canonical bucket.
+def test_order_columns_recognizes_flags():
+    # _FLAG_COLUMNS lands the flags in the flags band (after
+    # canonical/sources/evidence) rather than letting them fall through
+    # to the unranked-canonical bucket.
     df = pd.DataFrame(
         {
             'land_use_class': ['Manufactured Home Park'],
             'n_parcels_per_footprint': [1],
-            'land_use_class_conflict': [pd.NA],
-            'land_use_review': [False],
+            'occupancy_type_conflict': [pd.NA],
             'manufactured_home_community': [True],
             'geometry': [None],
         }
@@ -148,9 +145,8 @@ def test_order_columns_recognizes_parcel_flags():
     def before(a, b):
         return cols.index(a) < cols.index(b)
 
-    assert before('n_parcels_per_footprint', 'land_use_class_conflict')
-    assert before('land_use_class_conflict', 'land_use_review')
-    assert before('land_use_review', 'manufactured_home_community')
+    assert before('n_parcels_per_footprint', 'occupancy_type_conflict')
+    assert before('occupancy_type_conflict', 'manufactured_home_community')
 
 
 def test_order_columns_drops_multiple_transient_columns():

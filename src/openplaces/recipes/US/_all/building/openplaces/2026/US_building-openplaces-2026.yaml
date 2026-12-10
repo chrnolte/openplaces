@@ -135,14 +135,13 @@ pipeline:
 
 
 
-  # Link the curated parcel attributes (occupancy, use group, and community
-  # flags) by parcel_id to drive the downstream reconciliation and inference
-  # steps. manufactured_home_community seeds classify_occupancy_by_source_vote below
-  # with the parcel lane's one-pass classification; flag_manufactured_home_
-  # communities later intentionally overwrites it under the same name with
-  # the richer, footprint-occupancy-based refinement (see that step's
-  # docstring) -- not a name collision to fix, the final value there is
-  # meant to supersede this seed.
+  # Link the curated parcel attributes (occupancy and use group) by
+  # parcel_id to drive the downstream reconciliation and inference
+  # steps. The lot's land-use class is the use its assessor states
+  # (classify_land_use in the parcel curate), so a decision below that
+  # reads it reads the roll, never a model. The park flag
+  # (manufactured_home_community) is decided here, by
+  # flag_manufactured_home_communities, from the buildings' own classes.
   - step: copy_from_curated_entity
     recipe_id: US_parcel-openplaces-2026
     columns:
@@ -152,14 +151,10 @@ pipeline:
       # for cohort grouping; they must not reach a text rule.
       tax_class_text: tax_class_text_parcel
       occupancy_group_tax: occupancy_group_tax
-      manufactured_home_community: manufactured_home_community
       occupancy_group_footprint_fema: occupancy_group_footprint_fema
       land_use_class: land_use_class_parcel
-      # 'rule' marks the parcel lane's own weighted vote, whose inputs include
-      # assessor keywords and footprint morphology. Any other token marks a
-      # reconcile_land_use fill, voted purely from occupancy_group_tax /
-      # occupancy_group_building_nsi / occupancy_group_footprint_fema -- NSI and FEMA under a
-      # second name. Only the rule route may carry weight downstream.
+      # The rolls the class was read from and the table kind
+      # (`wiscedu+override`), for redaction in delivery.
       land_use_class_source: land_use_class_source_parcel
       # Dwelling kinds the parcel's roll or building record lists
       # (declared all-null on the parcel where no source states them).
@@ -951,14 +946,16 @@ pipeline:
                   - {type: numeric_at_least, column: n_stories, min: 2}
                   - {type: is_null, column: n_stories}
               # A house the roll calls Single-Family, on land the roll
-              # calls Single-Family, alone on its parcel: here two
-              # Overture points are a corner lot addressed on both
-              # streets or a second house number, not a second
-              # dwelling. The guard above lets them through on any
-              # house of two stories. Both roll columns and the one
-              # parcel are required so that a townhome row (CHEER's
-              # Multi-Family) keeps its count. A null parcel count is
-              # read as one parcel, as in the replay that chose this.
+              # calls Single-Family or residential (the group its
+              # label names where it names no house type), alone on
+              # its parcel: here two Overture points are a corner lot
+              # addressed on both streets or a second house number,
+              # not a second dwelling. The guard above lets them
+              # through on any house of two stories. Both roll columns
+              # and the one parcel are required so that a townhome row
+              # (CHEER's Multi-Family) keeps its count. A null parcel
+              # count is read as one parcel, as in the replay that
+              # chose this.
               # Measured 2026-11-09 on US-NC: on 1,725 Overture-alone Multi-Family calls (permits Single-Family on 1,679), Multi-Family F1 +0.048 [0.046, 0.050] against strong-tier permits in NHA, PIT, BRU, WAK and SAM, no surveyed row moved
               - type: none_of
                 indicators:
@@ -967,9 +964,9 @@ pipeline:
                       - type: equals
                         column: occupancy_statement_parcel
                         value: Single-Family
-                      - type: equals
+                      - type: in_set
                         column: land_use_class_parcel
-                        value: Single-Family
+                        values: [Single-Family, Residential]
                       - type: any_of
                         indicators:
                           - {type: is_null, column: n_parcels_per_building}
@@ -1135,14 +1132,10 @@ pipeline:
           - type: any_of
             indicators:
               - {type: equals, column: dwelling_multiplicity, value: single}
+              # The roll states an RV park (the lot's land-use class is
+              # read from its label alone).
               - &rv_park_parcel
-                type: all_of
-                indicators:
-                  - {type: equals, column: land_use_class_parcel, value: RV Park}
-                  # `rule`, also with a bracket (`rule (assessed values)`).
-                  - type: keyword
-                    column: land_use_class_source_parcel
-                    pattern: '^rule(?: \(|$)'
+                {type: equals, column: land_use_class_parcel, value: RV Park}
               - &one_rv_unit_on_roll
                 type: all_of
                 indicators:
@@ -1421,27 +1414,17 @@ pipeline:
                             column: improvement_value_market_parcel
                             max: 0
                           - {type: not_null, column: parcel_id}
-          # The parcel lane's park classification, restricted to its rule
-          # route. That route carries a hard require on
-          # n_small_elongated_buildings_per_parcel >= 4 -- footprint
-          # morphology, independent of NSI. Rows filled by reconcile_land_use
-          # instead are an NSI/FEMA re-vote under a second name and are
-          # excluded by the source check. Read here rather than the joined
+          # The roll states a manufactured home park: the lot's land-use
+          # class, read from its label alone. Not the
           # manufactured_home_community flag, which
-          # flag_manufactured_home_communities later overwrites from THIS
+          # flag_manufactured_home_communities later decides from THIS
           # vote's own output -- scoring that would be a feedback loop.
-          - type: all_of
+          - type: equals
             label: parcel_park
-            indicators:
-              - type: equals
-                column: land_use_class_parcel
-                value: Manufactured Home Park
-              # `rule`, also with a bracket (`rule (assessed values)`).
-              - type: keyword
-                column: land_use_class_source_parcel
-                pattern: '^rule(?: \(|$)'
-          # A habitable-size structure on a manufactured-home-community
-          # parcel is one of the community's homes, not an accessory
+            column: land_use_class_parcel
+            value: Manufactured Home Park
+          # A habitable-size structure on a lot whose roll states a park
+          # is one of the community's homes, not an accessory
           # building. Weight 2 rests on the pair holding together: the
           # parcel must be a community AND this footprint must be big
           # enough to live in, so it outscores the Secondary residual
@@ -1450,7 +1433,9 @@ pipeline:
             weight: 2
             label: parcel_community
             indicators:
-              - {type: equals, column: manufactured_home_community, value: true}
+              - type: equals
+                column: land_use_class_parcel
+                value: Manufactured Home Park
               - {type: numeric_at_least, column: habitable_size_ratio, min: 1.0}
       - class: Multi-Family
         source: multi_family
@@ -1937,6 +1922,23 @@ pipeline:
     aligned_homes_at_least: 3
     min_aspect: *mh_aspect_min
     bearing_window_degrees: 15
+
+  # The one step that decides is_attached: a building joined to a
+  # neighbor (maintainer's ruling TH1, 2026-12-09,
+  # plans/land-use-class-one-deciding-step.md, "Attached houses").
+  # True where the roll states an attached house (the lot's label in
+  # words or its structure description, read through
+  # US_building-openplaces-2026_attached-house-keywords.csv), else
+  # where the building's outline lies on two or more lots (its own
+  # n_parcels_per_building, or the pieces cut from its outline standing
+  # on two or more lots). Missing otherwise: no source states
+  # "detached". It adds no threshold; the lot links it reads keep an
+  # overlap of 10 m2 and 1/6 of the outline's largest (the footprint
+  # geospine's link_to_reference). The parcel curate's
+  # classify_land_use reads the same two rules for the lot's Townhome.
+  # A state's or county's own words go in a table beside its patch,
+  # listed in `tables` before the national one.
+  - step: flag_attached_buildings
 
   # The one step that decides n_dwellings, after the last writer of the
   # class (the main vote, with a state's guards, and the second pass).

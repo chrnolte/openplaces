@@ -21,14 +21,17 @@ def test_spine_links_polygon_type_after_the_checkpoint_in_massachusetts():
     assert link['spine_key'] == link['ref_key'] == 'parcel_id_admin2'
 
 
-def test_curate_blanks_land_use_after_the_vote_in_massachusetts_only():
-    steps = _steps('US_parcel-openplaces-2026', 'US-MA-WIN')
-    names = [s['step'] for s in steps]
-    i = names.index('reconcile_land_use')
-    assert names[i + 1] == 'empty_selected_cells'
-    assert steps[i + 1]['column'] == ['land_use_class']
-    other = [s['step'] for s in _steps('US_parcel-openplaces-2026', 'US-NC-NHA')]
-    assert other[other.index('reconcile_land_use') + 1] != 'empty_selected_cells'
+def _classify(admin):
+    steps = _steps('US_parcel-openplaces-2026', admin)
+    return next(s for s in steps if s['step'] == 'classify_land_use')
+
+
+def test_curate_reads_no_label_on_road_polygons_in_massachusetts_only():
+    groups = _classify('US-MA-WIN')['unread_where']
+    polygon = [g for g in groups if any(i.get('column') == 'polygon_type' for i in g)]
+    assert len(polygon) == 1
+    assert set(polygon[0][0]['values']) == {'ROW', 'WATER', 'RAIL_ROW', 'PRIV_ROW'}
+    assert not _classify('US-NC-NHA').get('unread_where')
 
 
 def test_polygon_type_is_registered():

@@ -30,6 +30,13 @@
 #   - Empty decides nothing.
 # Measured 2026-11-29 on US-NJ-CU: 4,343 of 70,576 parcels lie at least half on open space; not_classified to public_local 2,622, to public_state 1,227, to nonprofit_conservation 494.
 # Measured 2026-11-29 on US-NJ: 95,093 polygons; Municipal 37,849, State 32,149, County 16,868, Nonprofit 7,746, Regional 405, Private 49, Federal 24, empty 3.
+#
+# 3. The land-use class reads the state's property class codes first
+# (tax_class_code; N.J.A.C. 18:12-2.2), through
+# US-NJ_parcel-openplaces-2026_land-use-class-codes.csv (beside this
+# patch), then the
+# national keyword table. The rows are a draft awaiting the
+# maintainer's reading (plans/land-use-class-one-deciding-step.md).
 
 admin_id: US-NJ
 stage: curate
@@ -77,3 +84,10 @@ pipeline_patch:
           owner_type_column: protected_area_owner_type
           mapping:
             NGO: nonprofit_conservation
+  # Item 3.
+  - set: classify_land_use
+    params:
+      codes:
+        - column: tax_class_code
+          table: land-use-class-codes
+          recipe: US-NJ_parcel-openplaces-2026

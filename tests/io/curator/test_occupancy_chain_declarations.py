@@ -20,7 +20,8 @@ from openplaces.io.curator.imputers import (
     impute_n_dwellings,
 )
 from openplaces.io.curator.indicators import indicator_columns
-from openplaces.io.curator.reconcilers import reconcile_land_use, resolve_by_vote
+from openplaces.io.curator.land_use import classify_land_use
+from openplaces.io.curator.reconcilers import resolve_by_vote
 from openplaces.io.steps import resolve_step_columns, undeclared_new_columns
 
 DECISIONS = [
@@ -242,10 +243,15 @@ def test_fills_write_and_a_cohort_statistic_decides():
     assert 'occupancy_type_building_nsi' in fill.reads
 
     land_use = resolve_step_columns(
-        reconcile_land_use, {'columns': [{'column': 'group_a', 'label': 'a'}]}
+        classify_land_use,
+        {
+            'codes': [{'column': 'code_a', 'table': 'codes-b', 'recipe': 'r'}],
+            'building_recipe_id': 'buildings-c',
+        },
     )
-    assert land_use.decides == frozenset()
-    assert {'group_a', 'occupancy_group_tax', 'land_use_class'} <= land_use.reads
+    assert land_use.decides == {'land_use_class'}
+    assert land_use.writes == {'land_use_class', 'land_use_class_source'}
+    assert {'tax_class_text', 'code_a', 'building_style'} <= land_use.reads
 
     cohort = resolve_step_columns(
         impute_from_group_statistic,

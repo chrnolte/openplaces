@@ -236,12 +236,8 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
             ('aggregate_from_entities', False),
             ('divide_account_values', True),
         ],
-        (parcel, 'land_use_class'): [
-            ('resolve_by_vote', True),
-            ('reconcile_land_use', False),
-        ],
+        (parcel, 'land_use_class'): [('classify_land_use', True)],
         (parcel, 'occupancy_group_tax'): [('impute_from_group_statistic', True)],
-        (parcel, 'manufactured_home_community'): [('resolve_by_vote', True)],
         (building, 'occupancy_type'): [
             ('resolve_by_vote', True),
             ('resolve_by_vote', False),
@@ -252,10 +248,53 @@ def test_occupancy_chain_declares_its_writers_and_deciders():
         ],
         (building, 'occupancy_group_tax'): [('copy_from_curated_entity', False)],
         (building, 'manufactured_home_community'): [
-            ('copy_from_curated_entity', False),
             ('flag_manufactured_home_communities', True),
         ],
     }
+
+
+#: Steps allowed to write the lot's land_use_class after its decider
+#: (plans/land-use-class-one-deciding-step.md): none. A county rule
+#: that keeps a label from being read is a parameter of the decider
+#: (`unread_where`), never a later writer.
+_LAND_USE_WRITERS_AFTER_DECIDER: tuple = ()
+
+
+@pytest.mark.parametrize(
+    'admin_id',
+    [None, 'US-MA-SOM', 'US-MA-BOS', 'US-NJ-CU', 'US-WI-VI', 'US-TX-HAR', 'US-NC-WAK'],
+)
+def test_one_step_decides_the_lot_land_use_class(admin_id):
+    parcel = 'US_parcel-openplaces-2026'
+    steps = lineage.all_steps(admin_id) if admin_id else lineage.all_steps()
+    uses = [use for use in steps if use.recipe_id == parcel]
+    writers = lineage.writers('land_use_class', uses)
+    deciders = [use for use in writers if 'land_use_class' in use.decides]
+    assert [use.step for use in deciders] == ['classify_land_use']
+    later = [use.step for use in writers if use.position > deciders[0].position]
+    assert tuple(later) == _LAND_USE_WRITERS_AFTER_DECIDER
+    earlier = [use.step for use in writers if use.position < deciders[0].position]
+    assert earlier == []
+
+
+@pytest.mark.parametrize(
+    'admin_id',
+    [None, 'US-MA-SOM', 'US-MD-MO', 'US-NJ-CU', 'US-TX-HAR', 'US-NC-WAK'],
+)
+def test_one_step_decides_is_attached(admin_id):
+    # Ruling TH1 (2026-12-09): one column on the building, one deciding
+    # step, no writer before or after it in the building curate. The
+    # CHEER footprint curate carries the building's columns onto the
+    # outlines (aggregate_from_entities) and decides nothing.
+    steps = lineage.all_steps(admin_id) if admin_id else lineage.all_steps()
+    writers = lineage.writers('is_attached', steps)
+    building = [u for u in writers if u.recipe_id == 'US_building-openplaces-2026']
+    assert [use.step for use in building] == ['flag_attached_buildings']
+    assert 'is_attached' in building[0].decides
+    deciders = [(u.recipe_id, u.step) for u in writers if 'is_attached' in u.decides]
+    assert deciders == [('US_building-openplaces-2026', 'flag_attached_buildings')]
+    others = {(u.recipe_id, u.step) for u in writers} - set(deciders)
+    assert others <= {('US_footprint-cheer-2026', 'aggregate_from_entities')}
 
 
 def test_class_decider_reads_the_occupancy_evidence():

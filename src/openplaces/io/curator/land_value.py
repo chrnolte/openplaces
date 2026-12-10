@@ -31,6 +31,7 @@ _DEFAULT_RESIDENTIAL_CLASSES = [
     'Multiple Single-Family',
     'Townhome',
     'Condominium',
+    'Residential',
 ]
 
 _RATE_STATISTICS = ('mean', 'median', 'min', 'max')
