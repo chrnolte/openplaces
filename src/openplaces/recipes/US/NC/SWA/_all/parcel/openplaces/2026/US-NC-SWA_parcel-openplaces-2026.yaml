@@ -1,0 +1,49 @@
+# Patch: Swain County building improvement codes.
+#
+# Where no use description reached the spine, a Swain parcel's
+# tax_class_label is the county's building improvement code (01, 01R,
+# 02, 97V), which the state table does not read (codes mean other
+# things in other counties). This patch runs a second
+# translate_descriptions after the state's, reading the county's own
+# code list (US-NC-SWA_parcel-openplaces-2026_occupancy-group-tax.csv,
+# beside this patch), only for cells the state table left empty.
+#
+# Source: Swain County, "Swain County 2021 Real Property Schedule of
+# Values", Appendix A, "Definitions, Building Improvement Codes"
+# (download page "Schedule of Values During Reappraisal 2021",
+# https://www.swaincountync.gov/download/schedule-of-values-during-reappraisal-2021/),
+# read 2026-12-09. Terms: the county site states none beyond
+# "Copyright 2025 - County of Swain, North Carolina, All rights
+# reserved"; no terms of use or licence was found. The table holds
+# the county's descriptions of its codes, no parcel data.
+# Maintainer's ruling "NC2 Swain table", 2026-12-10
+# (plans/nc-unread-lot-labels.md).
+#
+# Why the county's and not everyone's: measured 2026-12-09 on
+# US-NC-SWA, 250 of 253 buildings whose lot label no row read carry
+# one of these codes; the state table reads whole text labels only.
+#
+# Design limits checked: L25 (no fill from a co-occurring value: each
+# row restates the county's own description of its code), L19 (exact
+# lookup, no vectorized label text), L22 (tax_class_label is read and
+# never overwritten).
+
+admin_id: US-NC-SWA
+stage: curate
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_parcel-openplaces-2026
+pipeline_patch:
+  - insert_after: translate_descriptions
+    step:
+      step: translate_descriptions
+      output: occupancy_group_tax
+      columns: [tax_class_label]
+      keywords: occupancy-group-tax
+      recipe: US-NC-SWA_parcel-openplaces-2026
+      fill_only: true

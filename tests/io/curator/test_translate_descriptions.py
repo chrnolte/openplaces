@@ -53,7 +53,9 @@ def tables(tmp_path, monkeypatch):
         path.write_text(text, encoding='utf-8')
         overrides[f'recipe-{source}'] = path
 
-    monkeypatch.setattr(translation, '_keywords_path', lambda state, name: shared)
+    monkeypatch.setattr(
+        translation, '_keywords_path', lambda state, name, recipe_id=None: shared
+    )
     monkeypatch.setattr(
         translation,
         'resolve_source_recipe',
