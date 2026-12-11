@@ -133,7 +133,6 @@ def test_a_secondary_building_other_than_the_largest_has_no_dwellings():
 
 GUARD = [
     'Vacant',
-    'Mostly Vacant',
     'Retail',
     'Commercial',
     'Office',

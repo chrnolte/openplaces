@@ -11,12 +11,14 @@
 # table beside its patch recipe, listed before this one.
 # The rows are the pattern stage 2 measured
 # (plans/active/architecture/occupancy-type-one-decider-gap), except
-# that "attached garage" is not read as an attached house (status
-# draft: awaiting the maintainer's reading).
+# that the bare word "attached" is read only next to a house word
+# ("single family attached", "attached dwelling"), so "attached
+# garage", "attached carport" or "attached shed" is not read as an
+# attached house (status draft: awaiting the maintainer's reading).
 pattern,match_type,is_attached,status
 town ?(home|house),regex,true,draft
 row[ -]?(house|home),regex,true,draft
 \brow (end|inside|interior|middle|mid|center|unit)\b,regex,true,draft
 \b(end|inside|interior|middle) row\b,regex,true,draft
 semi-?detached,regex,true,draft
-(?<![a-z])attached(?![ -]?gar),regex,true,draft
+(?<![a-z])((single[ -]?family|sfr|dwelling|residence|residential|house|home|townhouse|unit)s?[ -]?attached(?![ -]?(gar|carport|shed|deck|porch))|attached[ -]?(single[ -]?family|sfr|dwelling|residence|residential|house|home|townhouse|unit)s?)(?![a-z]),regex,true,draft
