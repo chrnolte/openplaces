@@ -495,10 +495,10 @@ def test_tier1_gracefully_skipped_when_city_missing():
     assert out['land_value_market_imputed_source'].iloc[-1] == RESIDENTIAL_RATE
 
 
-def test_improvement_value_imputed_clipped_at_zero():
+def test_improvement_value_imputed_missing_where_land_reaches_it():
     # Donor rate (2000/m2 of lot) applied to the candidate's area would
-    # exceed its own improvement_value_market -> improvement_value_market_imputed must
-    # clip at 0, not go negative.
+    # exceed its own improvement_value_market -> the remainder is left
+    # missing, with no label, never 0 and never negative.
     donors = [
         _row(
             land_use_class='Single-Family',
@@ -517,7 +517,28 @@ def test_improvement_value_imputed_clipped_at_zero():
     out = impute_land_value(_state(df), min_group_size=3).curated
 
     assert out['land_value_market_imputed'].iloc[-1] == 200_000
-    assert out['improvement_value_market_imputed'].iloc[-1] == 0
+    assert pd.isna(out['improvement_value_market_imputed'].iloc[-1])
+    # No label is written (the sidecar may not exist at all).
+    side = out.get('improvement_value_market_imputed_source')
+    assert side is None or pd.isna(side.iloc[-1])
+
+
+def test_improvement_value_imputed_positive_remainder_unchanged():
+    donors = [
+        _row(land_use_class='Single-Family', land_value_market=v, area_ha=100)
+        for v in (190_000, 200_000, 210_000)
+    ]
+    candidate = _row(
+        land_use_class='Single-Family',
+        land_value_market=0,
+        improvement_value_market=250_000,
+        area_ha=100,
+    )
+    out = impute_land_value(
+        _state(_frame([*donors, candidate])), min_group_size=3
+    ).curated
+    assert out['improvement_value_market_imputed'].iloc[-1] == 50_000
+    assert is_imputed(out['improvement_value_market_imputed_source']).iloc[-1]
 
 
 def test_group_below_min_group_size_left_unimputed():
@@ -732,11 +753,11 @@ def test_a_condominium_is_still_imputed_and_still_subtracted():
     assert is_imputed(out['land_value_market_imputed_source']).iloc[-1]
 
 
-def test_over_imputation_can_still_erase_a_structure_value():
-    # Documents the residual the rate fix does NOT remove: where the
-    # imputed land value exceeds the whole improvement value, the clip
-    # takes the structure value to zero. 402 parcels across the ten
-    # surveyed counties still land here (down from 755 under the mean).
+def test_over_imputation_leaves_the_structure_value_missing():
+    # The residual the rate fix does NOT remove: where the imputed land
+    # value exceeds the whole improvement value, the structure value is
+    # left missing, not written as 0 (402 parcels across the ten
+    # surveyed counties land here, down from 755 under the mean).
     donors = [
         _row(land_use_class='Single-Family', land_value_market=1_000_000, area_ha=1)
         for _ in range(3)
@@ -750,7 +771,9 @@ def test_over_imputation_can_still_erase_a_structure_value():
     df = _frame([*donors, condo])
     out = impute_land_value(_state(df), min_group_size=3).curated
     assert out['land_value_market_imputed'].iloc[-1] == 1_000_000
-    assert out['improvement_value_market_imputed'].iloc[-1] == 0
+    assert pd.isna(out['improvement_value_market_imputed'].iloc[-1])
+    side = out.get('improvement_value_market_imputed_source')
+    assert side is None or pd.isna(side.iloc[-1])
 
 
 def _geo_frame(rows: list[dict], geoms) -> gpd.GeoDataFrame:
@@ -1173,7 +1196,7 @@ def test_land_share_never_erases_a_structure_value():
         _state(df.copy()), min_group_size=3, estimator='land_share'
     ).curated
 
-    assert rate['improvement_value_market_imputed'].iloc[-1] == 0
+    assert pd.isna(rate['improvement_value_market_imputed'].iloc[-1])
     assert share['improvement_value_market_imputed'].iloc[-1] > 0
 
 
