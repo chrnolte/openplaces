@@ -1,0 +1,28 @@
+# Swain County, NC building improvement codes (tax_class_label, a bare
+# code where no use description reached the spine) -> occupancy group
+# (occupancy_group_tax).
+# Written from the county's own code list: Swain County 2021 Real
+# Property Schedule of Values, Appendix A, "Definitions, Building
+# Improvement Codes", pages 12-1, 12-2 and 12-24. The county site
+# states no terms beyond "All rights reserved". This table holds the
+# county's descriptions of its codes, no parcel data. Maintainer's
+# ruling "NC2 Swain table", 2026-12-10.
+# Read by translate_descriptions in the US-NC-SWA patch of
+# US_parcel-openplaces-2026, after the state table, for cells the state
+# table left empty. The same codes mean other things in other NC
+# counties, so these rows never go in the state table.
+# Rows: only the codes on buildings whose label no row read, each
+# mapped where the county's description names the building type.
+# 01M "SFR Modular" is filed by the county under single family (its
+# 01 codes), apart from its manufactured home codes 02 and 03.
+# 97V "Vacant Land" names no building: a stop row. 07 "Tree House
+# Resort" has no row (class undecided).
+# Vocabulary: NSI occupancy groups.
+pattern,match_type,occupancy_group_tax,reviewed,reading
+01,exact,Single Family,true,Single Family Residential
+01R,exact,Single Family,true,Single Family Residential - Rural
+01T,exact,Single Family,true,Single Family Residential Tiny Homes
+01M,exact,Single Family,true,SFR Modular
+02,exact,Manufactured Home,true,Manufactured Home (Multi Sectional)
+03,exact,Manufactured Home,true,Manufactured Home (Single Wide)
+97V,exact,,true,Vacant Land: no building

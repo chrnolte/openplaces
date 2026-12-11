@@ -243,15 +243,30 @@ def source_override_path(recipe_id: str, suffix: str) -> Path | None:
     return path if path.exists() else None
 
 
-def _keywords_path(state: CurateState, keywords: str) -> Path:
+def _keywords_path(
+    state: CurateState, keywords: str, recipe_id: str | None = None
+) -> Path:
     """The shared table beside the curate recipe, named by its suffix.
 
     Resolved like `occupancy.load_ruleset`: `recipe_path` prefixes the
     curate recipe's own id, so `foundation-type-keywords` names
-    `US_property-openplaces-2026_foundation-type-keywords.csv`.
+    `US_property-openplaces-2026_foundation-type-keywords.csv`. With
+    *recipe_id*, the table beside that recipe instead
+    (`<recipe_id>_<suffix>.csv`), as `classify_land_use` reads its
+    code tables.
     """
     from openplaces.path import recipe_path
 
+    if recipe_id is not None:
+        # A patch keeps its county's table in its own folder, since
+        # the national tree names no place (recipes/README.md).
+        suffix = keywords.removesuffix('.csv')
+        found = source_override_path(recipe_id, suffix)
+        if found is None:
+            raise FileNotFoundError(
+                f'Translation table not found: {recipe_id}_{suffix}.csv'
+            )
+        return found
     recipe = state.recipe
     filename = keywords if keywords.endswith('.csv') else f'{keywords}.csv'
     path = Path(
@@ -310,6 +325,7 @@ def translate_descriptions(
     output: str,
     columns: list[str],
     keywords: str,
+    recipe: str | None = None,
     overrides: str | None = None,
     reviewed_only: bool = True,
     fill_only: bool = True,
@@ -348,6 +364,11 @@ def translate_descriptions(
         The shared table beside the curate recipe, by its suffix
         (`foundation-type-keywords`) or file name. Its class column is
         named *output*.
+    recipe : str, optional
+        Id of the recipe the *keywords* table sits beside
+        (`<recipe>_<suffix>.csv`), where that is not the curate recipe:
+        a county patch names its own id, so its code table sits in the
+        county's folder. Omit for the table beside the curate recipe.
     overrides : str, optional
         Suffix of the per-source overrides (`foundation-type-override`):
         `<source recipe id>_<suffix>.csv` beside each source's recipe,
@@ -371,7 +392,9 @@ def translate_descriptions(
             print(f'  translate_descriptions: no input column for {output}')
         return state
 
-    shared = load_translation_table(str(_keywords_path(state, keywords)), output)
+    shared = load_translation_table(
+        str(_keywords_path(state, keywords, recipe)), output
+    )
     admin_id = str(state.admin_id)
     # A row with no label consults the shared table only; an empty
     # string keeps it a plain dictionary key below.
