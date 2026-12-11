@@ -1,0 +1,24 @@
+# Wisconsin property classes (PROPCLASS of the statewide parcel layer,
+# held in tax_class_description) -> land_use_class. Read by
+# classify_land_use in this patch (US-WI_parcel-openplaces-2026) of
+# US_parcel-openplaces-2026, before the national keyword table. Written
+# from Wis. Stat. s. 70.32(2)(a): 1 residential, 2 commercial, 3
+# manufacturing, 4 agricultural, 5 undeveloped, 5m agricultural forest,
+# 6 productive forest land, 7 other (the buildings on agricultural
+# land, the farm family's residence included). Exact codes, so a parcel
+# that lists several classes ("1,4") matches no row and has no class;
+# which class such a list states is the maintainer's to rule. Case is
+# ignored. An empty class is a stop row: 5, 6 and 7 name no use in this
+# vocabulary.
+# status: "draft" rows are proposed in
+# plans/land-use-class-one-deciding-step.md and await the maintainer's
+# reading.
+pattern,match_type,land_use_class,status,definition
+1,exact,Residential,draft,Residential
+2,exact,Commercial,draft,Commercial
+3,exact,Industrial,draft,Manufacturing
+4,exact,Agricultural,draft,Agricultural
+5m,exact,Agricultural,draft,Agricultural forest
+5,exact,,draft,Undeveloped
+6,exact,,draft,Productive forest land
+7,exact,,draft,Other

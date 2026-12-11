@@ -336,7 +336,7 @@ property spine  →  footprint geospine  →  building geospine and spine  →  
   is built from it, and the **parcel chain consumes the building spine**.
   Adding a parcel source invalidates all three.
 - **`US_building-openplaces-2026` links curated parcels** via `copy_from_curated_entity`
-  (`tax_class_label`, `land_use_class`, `manufactured_home_community`). New
+  (`tax_class_label`, `land_use_class`). New
   parcel sources make curated footprints stale — re-curate them.
 - **Do not re-run an enrichment whose reference data does not cover your
   state.** `US_parcel_parcel-placeslab-fmv2026` covers 8 MA counties and

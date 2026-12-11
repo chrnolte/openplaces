@@ -236,8 +236,6 @@ _FINAL_COLUMNS = (
 # Flag columns -> the flags/viz block (block 2), in this order.
 _FLAG_COLUMNS = (
     'occupancy_type_conflict',
-    'land_use_class_conflict',
-    'land_use_review',
     'manufactured_home_community',
 )
 _MODIFIERS = ('_all', '_per_area', '_inferred')

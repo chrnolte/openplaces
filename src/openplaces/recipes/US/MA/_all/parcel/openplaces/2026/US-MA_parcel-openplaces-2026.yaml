@@ -12,9 +12,10 @@
 # 2. No land-use class on street, rail and water polygons that have no
 # roll record. MassGIS's tax-parcel layer includes polygons that are not
 # tax lots (POLY_TYPE ROW, PRIV_ROW, RAIL_ROW, WATER). Without a roll
-# record, reconcile_land_use gave them the class of whatever FEMA or NSI
-# footprint reached 10 m2 into them, so street networks and reservoirs
-# read Single-Family or Multi-Family (Winchester's 210 ha ROW polygon).
+# record, the land-use fill used to give them the class of whatever
+# FEMA or NSI footprint reached 10 m2 into them, so street networks and
+# reservoirs read Single-Family or Multi-Family (Winchester's 210 ha ROW
+# polygon). classify_land_use reads no label on them (2026-12).
 # Measured 2026-10-17 on US-MA: on boston-inner-core and boston-outer-rings, the
 # rule blanks 492 classes, 281 of them residential, among them 92 of the
 # 94 lots over 20 ha with a residential class and no value. The rows and
@@ -39,8 +40,7 @@
 # building reached into it, so a 185 ha reservation read Multi-Family.
 # The class is blanked where the lot has no roll record and at least
 # half of it is protected open space (MassGIS OpenSpace, item 3, which
-# merge_enrichments brings in before the land-use vote; this step runs
-# after it). Measured 2026-10-18 on US-MA: 8 lots, 231 ha (6
+# merge_enrichments brings in before classify_land_use reads labels). Measured 2026-10-18 on US-MA: 8 lots, 231 ha (6
 # Single-Family, 2 Multi-Family; all FEE, all protected in perpetuity).
 # The roll test is what keeps houses: 1,132 lots with a roll record and
 # a home class lie at least half on protected open space (houses under
@@ -126,39 +126,27 @@ pipeline_patch:
       columns: [tax_class_code]
       keywords: occupancy-group-tax-ma
       fill_only: false
-  - insert_after: reconcile_land_use
-    step:
-      step: empty_selected_cells
-      phase_override: >-
-        the polygon type and the roll's absence decide only after the
-        land-use vote has filled the class
-      column: [land_use_class]
-      indicators:
-        - type: in_set
-          column: polygon_type
-          values: [ROW, WATER, RAIL_ROW, PRIV_ROW]
-        - type: in_set
-          column: property_source
-          values: [none, estimated]
-  - insert_after: reconcile_land_use
-    step:
-      step: empty_selected_cells
-      phase_override: >-
-        the open space share and the roll's absence decide only after the
-        land-use vote has filled the class
-      column: [land_use_class]
-      indicators:
-        # Empties the class where protected open space covers half
-        # the lot or more and no roll row states the lot. Run on
-        # US-MA-SOM and US-MA-CAM (plans/rule-thresholds-inventory.md,
-        # section 8):
+  # Items 2 and 4: the label of these lots is not read, inside the one
+  # step that decides the class, so no later step writes it.
+  - set: classify_land_use
+    params:
+      unread_where:
+        - - type: in_set
+            column: polygon_type
+            values: [ROW, WATER, RAIL_ROW, PRIV_ROW]
+          - type: in_set
+            column: property_source
+            values: [none, estimated]
+        # Protected open space covers half the lot or more and no roll
+        # row states the lot. Run on US-MA-SOM and US-MA-CAM
+        # (plans/rule-thresholds-inventory.md, section 8):
         # Measured 2026-11-24 on US-MA-SOM: 0.5 off, 7 lots change.
-        - type: numeric_at_least
-          column: protected_open_space_share
-          min: 0.5
-        - type: in_set
-          column: property_source
-          values: [none, estimated]
+        - - type: numeric_at_least
+            column: protected_open_space_share
+            min: 0.5
+          - type: in_set
+            column: property_source
+            values: [none, estimated]
   - extend: merge_enrichments
     key: recipes
     values:

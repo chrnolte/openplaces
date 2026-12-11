@@ -19,6 +19,13 @@
 # patch removes one), L6 (no provider weights: one roll, one vote, as
 # before), L19 (no vectorized use-code text), L22 (tax_class_description,
 # the source column, is read and never overwritten).
+#
+# The land-use class reads the same property classes first, through
+# US-WI_parcel-openplaces-2026_land-use-class-codes.csv (beside this
+# patch), then the
+# national keyword table. A parcel listing one class takes it; a list
+# of several matches no row. The rows are a draft awaiting the
+# maintainer's reading (plans/land-use-class-one-deciding-step.md).
 
 admin_id: US-WI
 stage: curate
@@ -40,3 +47,9 @@ pipeline_patch:
       columns: [tax_class_description]
       keywords: occupancy-group-tax-wi
       fill_only: false
+  - set: classify_land_use
+    params:
+      codes:
+        - column: tax_class_description
+          table: land-use-class-codes
+          recipe: US-WI_parcel-openplaces-2026

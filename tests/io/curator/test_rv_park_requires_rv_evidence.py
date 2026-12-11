@@ -1,34 +1,24 @@
-"""The parcel vote's RV Park decision needs RV evidence.
+"""A lot is an RV park only where its label says so.
 
-A recreation group and four footprints also describe a club house, a
-golf course or a ballpark; only an RV keyword or style makes a park an
-RV park.
+A recreation label also describes a club house, a golf course or a
+ballpark; only an RV word in the assessor's label makes the lot an RV
+park. Read through the shipped national table; labels are fabricated.
 """
 
-import pandas as pd
-
-from openplaces.io.curator.indicators import score_decisions
+from openplaces.io.curator.translation import first_match, load_translation_table
+from openplaces.path import recipe_path
 from openplaces.recipe import get_recipe_by_id
 
 
-def _rv_decision():
+def _read(label):
     recipe = get_recipe_by_id('US_parcel-openplaces-2026')
-    for step in recipe['pipeline']:
-        for decision in step.get('decisions') or []:
-            if decision.get('class') == 'RV Park':
-                return decision
-    raise AssertionError('no RV Park decision')
+    folder = recipe_path(recipe['admin_id'], recipe['entity'], as_dir=True)
+    path = folder / 'US_parcel-openplaces-2026_land-use-class-keywords.csv'
+    rule = first_match(label, load_translation_table(str(path), 'land_use_class'))
+    return None if rule is None else rule.target
 
 
-def test_recreation_group_and_footprints_alone_are_not_an_rv_park():
-    curated = pd.DataFrame(
-        {
-            'keyword_class': [None, 'RV Park'],
-            'style_class': [None, None],
-            'occupancy_group_tax': ['Entertainment/Recreation'] * 2,
-            'n_buildings_per_parcel': [12, 12],
-        }
-    )
-    winner = score_decisions(curated, [_rv_decision()])[0]
-    assert pd.isna(winner.iloc[0])
-    assert winner.iloc[1] == 'RV Park'
+def test_recreation_alone_is_not_an_rv_park():
+    assert _read('recreational | golf course') == 'Recreation'
+    assert _read('commercial | rv park') == 'RV Park'
+    assert _read('campground') == 'RV Park'
