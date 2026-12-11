@@ -532,6 +532,14 @@ pipeline:
   #   uncut outline did (maintainer, 2026-11-11). The registry's rule
   #   would be `distinct`, which joins whole lists and leaves a piece
   #   on one lot out.
+  # - manufactured_home_community is the dominant piece's, the flag of
+  #   the lot parcel_id names. The building curate flags parks per lot
+  #   (flag_manufactured_home_communities), so two pieces of one home
+  #   on a park lot and a lot that is not one disagree, and `agree`
+  #   (what `columns: all` makes of the registry's `first`) left the
+  #   home without a flag; the delivery's park_flags then refuses the
+  #   region (MissingParkFlagError). Where the pieces agree, `first`
+  #   gives the same value as `agree`.
   # An envelope crossing a unit line was cut at the line before this
   # into one outline per unit (sharing envelope_id), and its pieces
   # here are cut from that outline alone: each building belongs to one
@@ -559,6 +567,7 @@ pipeline:
       parcel_id: first
       parcel_id_local: first
       parcel_id_local_all: union
+      manufactured_home_community: first
     order_by:
       area_m2: descending
       parcel_id: ascending
