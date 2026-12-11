@@ -212,8 +212,7 @@ the bare `land_value` did by prefix before ruling M40b split the bases.
 **Unreleased columns never leave, like personal ones.**
 `UNRELEASED_COLUMNS` (`land_value_region_id`, which an installation may
 assign to parcels under ruling M41 while the regions' licence is
-undecided; `width_median`, the median outline width the footprint
-curate writes beside `width`, until its release is ruled on) is never
+undecided) is never
 read into the evidence file or a derivation, and a recipe naming one
 under `share` raises `UnreleasedColumnError`. A column leaves the list only by a decision that releases it.
 

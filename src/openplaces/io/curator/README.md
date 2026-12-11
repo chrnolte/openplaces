@@ -131,8 +131,8 @@ method in plain words (`obm (minimum rotated rectangle)`, `obm (median
 of 11 cross sections)`), and the delivery measures a piece it cuts at
 a unit line by the method the label names. A geometry made from
 parcels (`parcel.<source>`, also behind `condo_cluster.`) gets none.
-`width_median` is in `io.delivery.UNRELEASED_COLUMNS` until its
-release is ruled on.
+The CHEER footprint bundle ships all three (`width_median` by ruling
+W3, 2026-12-10).
 
 **A lot is a manufactured-home park by one rule, on the building
 side.** `flag_manufactured_home_communities`, after the class votes,

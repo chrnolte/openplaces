@@ -1048,11 +1048,8 @@ class UnreleasedColumnError(ValueError):
 # until a decision releases them. land_value_region_id: an installation
 # may assign it to parcels (ruling M41, 2026-12-03), and the PLACES lab
 # regions' licence is not chosen yet (plans/land-value-regions-port-
-# and-improvement.md, section 6, decision 1). width_median: curated
-# beside width since 2026-12-09, shipped only once the maintainer rules
-# on its name and release (plans/outline-length-and-width.md, W2); the
-# evidence file would otherwise carry it as a column no share lists.
-UNRELEASED_COLUMNS = frozenset({'land_value_region_id', 'width_median'})
+# and-improvement.md, section 6, decision 1).
+UNRELEASED_COLUMNS = frozenset({'land_value_region_id'})
 
 
 def _is_unreleased_column(column: str) -> bool:

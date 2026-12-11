@@ -303,32 +303,26 @@ def test_the_cheer_footprint_bundle_ships_length_and_width():
 
     recipe = get_recipe_by_id('US_footprint-cheer-2026')
     columns, _ = share_columns(recipe)
-    assert {'length', 'width'} <= set(columns)
+    assert {'length', 'width', 'width_median'} <= set(columns)
     steps = [s.get('step') for s in recipe['pipeline']]
     assert 'measure_outline_length_and_width' in steps
     order = steps.index('order_columns')
     assert steps.index('measure_outline_length_and_width') < order
     drop = recipe['pipeline'][order].get('drop') or []
     assert 'length' not in drop and 'width' not in drop
-    # width_median is curated but not shipped until the maintainer
-    # rules: not under share, and kept out of the evidence file, which
-    # otherwise takes every curated column no share lists.
-    assert 'width_median' not in columns
+    assert 'width_median' not in drop
 
 
-def test_width_median_leaves_in_no_delivered_file():
+def test_width_median_is_released():
+    # Ruling W3, 2026-12-10: the median width leaves in the bundle.
     from openplaces.io.delivery import (
-        UnreleasedColumnError,
         _is_never_delivered,
         _refuse_unreleased_columns,
     )
 
-    assert _is_never_delivered('width_median')
-    assert _is_never_delivered('width_median_source')
-    assert not _is_never_delivered('width')
-    assert not _is_never_delivered('width_source')
-    with pytest.raises(UnreleasedColumnError):
-        _refuse_unreleased_columns(['length', 'width', 'width_median'])
+    for column in ('width', 'width_source', 'width_median', 'width_median_source'):
+        assert not _is_never_delivered(column)
+    _refuse_unreleased_columns(['length', 'width', 'width_median'])
 
 
 def test_width_median_is_registered():
