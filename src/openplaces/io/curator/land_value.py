@@ -926,10 +926,17 @@ def _write_outputs(
     # Subtract only where the land estimate was carved out of this same
     # improvement figure. A recorded-total row's improvement value already
     # excludes land, so subtracting again would charge it twice.
-    improvement_value_market_imputed.loc[has_estimate] = (
+    # A result at or below 0 means our own land estimate reached the
+    # roll's value. It stays missing: a 0 would claim the building is
+    # worth nothing on the strength of our estimate (and later get the
+    # reason `no_value`, a statement about the roll).
+    remainder = (
         improvement_value_market.loc[has_estimate]
         - land_value_market_imputed.loc[has_estimate]
-    ).clip(lower=0)
+    )
+    remainder = remainder.where(remainder > 0)
+    improvement_value_market_imputed.loc[has_estimate] = remainder
+    has_remainder = has_estimate & improvement_value_market_imputed.notna()
 
     curated[output_land_value] = land_value_market_imputed
     curated[output_improvement_value] = improvement_value_market_imputed
@@ -984,7 +991,7 @@ def _write_outputs(
         curated,
         output_improvement_value,
         tier_used,
-        mask=has_estimate,
+        mask=has_remainder,
         imputed=True,
     )
     record_sources(
@@ -1341,7 +1348,10 @@ def impute_land_value(
     ``rate * parcel_area`` instead. *output_improvement_value* mirrors
     *improvement_value_column* everywhere, **except** on that same
     estimated subset, where it becomes ``improvement_value_market -
-    land_value_market_imputed`` (clipped at 0) instead -- subtracting only where
+    land_value_market_imputed`` instead, and missing (with no label) where
+    that is 0 or less: a 0 would claim the building is worth nothing on
+    the strength of this step's own land estimate, which the roll never
+    said. A 0 the roll states is untouched -- subtracting only where
     *this step itself* derived the land estimate out of that same
     improvement value; a parcel whose land was already properly, separately
     assessed must never have it subtracted a second time. A row with neither
