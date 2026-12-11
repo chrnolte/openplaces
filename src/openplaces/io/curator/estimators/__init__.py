@@ -6,6 +6,7 @@ sub-packages, so the steps here register like any top-level module's.
 
 from openplaces.io.curator.estimators import (  # noqa: F401
     dwellings,
+    dwellings_at_sale,
     manufactured_homes,
     occupancy,
     stories,

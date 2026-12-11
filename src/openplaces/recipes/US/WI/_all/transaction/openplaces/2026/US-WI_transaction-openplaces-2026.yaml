@@ -92,3 +92,12 @@ pipeline_patch:
             "Parent/child or grandparent/grandchild": related_parties_family
             "Shareholder/partner/member": related_parties_business
             "Financial": related_parties_financial
+  # The dwelling count at the sale date
+  # (plans/dwellings-at-sale-date.md): the RETR states the units
+  # conveyed (`n_units`), and writes 0 where the filer stated none, so
+  # the step reads it only above 0; its property type "Land only"
+  # states vacant land.
+  - set: decide_dwellings_at_sale
+    params:
+      stated_count_column: n_units
+      vacant_when: {column: property_type, equals: "Land only"}

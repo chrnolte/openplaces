@@ -309,6 +309,17 @@ pipeline:
     organizations: US_parcel-openplaces-2026_party-type-organizations
     registered_nonprofits: US_parcel-openplaces-2026_party-type-registered-nonprofits
 
+  # The dwelling count at the sale date, decided once (ruling D1,
+  # 2026-12-10; plans/dwellings-at-sale-date.md): stated at the sale,
+  # nothing stood, built after the sale, changed after the sale, no
+  # change stated, no count; the first rule that holds decides, and
+  # `at_sale_n_dwellings_reason` says which. Here the rules read only
+  # today's count and year built; a state's patch names what its sales
+  # and rolls state (the sale's vacant statement, a count on the sale's
+  # own record, a roll panel) and inserts its roll joins before this
+  # step. It never overwrites a count a join stated.
+  - step: decide_dwellings_at_sale
+
   # Nothing personal leaves the build. A recorder's table names the
   # parties to every deed, and Wisconsin's RETR is ingested with all 78
   # of its raw columns, among them the names and addresses of grantor,
@@ -349,9 +360,10 @@ pipeline:
 # The column list is every state's, not each state's: a column one
 # state lacks is written empty rather than dropped, so both bundles
 # share a schema. Wisconsin has no multi-year roll and so no
-# `at_sale_*` values (`property_match_type` says `single_vintage`
-# there); Florida's `tax_class_group` is empty until the DOR code gets
-# a crosswalk, which is why `tax_class_code` ships beside it.
+# `at_sale_*` values but the dwelling count (`property_match_type`
+# says `single_vintage` there); Florida's `tax_class_group` is empty
+# until the DOR code gets a crosswalk, which is why `tax_class_code`
+# ships beside it.
 #
 # Deliberately absent: `grantor` and `grantee`. They are in the curated
 # table on an installation that chose to keep them, and
@@ -407,6 +419,12 @@ share:
     - at_sale_land_value_market
     - at_sale_land_value_assessed
     - at_sale_n_dwellings
+    # Which rule decided the count (its _source sidecar, added
+    # automatically, says stated or imputed): a forward test keeps
+    # stated_by_roll, stated_by_sale and nothing_stood, drops rows
+    # whose property_match_type is built_in_sale_year (the next
+    # year's roll), and never filters on the other reasons.
+    - at_sale_n_dwellings_reason
     - at_sale_n_buildings
     # Which rule reached the parcel, so a weak link is visible rather
     # than implied by an empty value column
@@ -419,6 +437,10 @@ share:
   derived_from:
     buyer_type: [grantee]
     seller_type: [grantor]
+    # The reason carries no sidecar and is read from today's count and
+    # year built and from the count it explains, so it is withheld
+    # wherever one of them is.
+    at_sale_n_dwellings_reason: [at_sale_n_dwellings, n_dwellings, year_built]
   geometry: false
   delivery:
     admin_level: 2

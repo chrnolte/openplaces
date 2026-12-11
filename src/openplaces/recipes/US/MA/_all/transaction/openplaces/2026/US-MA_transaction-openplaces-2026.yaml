@@ -167,3 +167,11 @@ pipeline_patch:
             "mador|S": disqualified
             "mador|V": qualified_multi_parcel
             "mador|W": disqualified
+  # The dwelling count at the sale date
+  # (plans/dwellings-at-sale-date.md): rules 1 to 4 and 6 run here,
+  # rule 5 (today's count carried to the sale) waits for the audit of
+  # Massachusetts' `n_dwellings` (ruling D1, question 3 b):
+  # Somerville's condominium sales carry 0 today.
+  - set: decide_dwellings_at_sale
+    params:
+      assume_unchanged: false

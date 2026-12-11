@@ -1,0 +1,29 @@
+# Patch: Pitt County, NC transaction curation, the sale's own statement
+# of vacant land for the dwelling count at the sale date
+# (plans/dwellings-at-sale-date.md, ruling D1, 2026-12-10).
+#
+# Pitt County's sales table (US-NC-PIT_transaction-pittcounty-2026)
+# states what each sale conveyed in its SALE_TYPE, ingested as
+# `conveyance_type`: SLTYLND (land only) or SLTYPKG (land plus
+# improvements). The codes are the county's own, so a county patch. A
+# land-only sale conveyed no dwelling: the county's 2015-09 parcel
+# snapshot showed no structure on 352 of the 391 land-only sales
+# recorded in the 12 months after it (90.0%), measured 2026-12-09.
+# The transaction curate carries no dwelling count for Pitt today (NC
+# OneMap has no unit field), so this statement is the only rule that
+# fills a count here.
+
+admin_id: US-NC-PIT
+stage: curate
+
+entity:
+  entity_type: transaction
+  source:
+    source_id: openplaces
+  version: 2026
+
+patches: US_transaction-openplaces-2026
+pipeline_patch:
+  - set: decide_dwellings_at_sale
+    params:
+      vacant_when: {column: conveyance_type, equals: SLTYLND}
