@@ -99,7 +99,7 @@ def structure_value_zero_reasons(
     exempt_land_use_classes=('Institutional',),
     exempt_use_groups=(),
     manufactured_home_land_use_classes=('Manufactured Home', 'Manufactured Home Park'),
-    vacant_land_use_classes=('Vacant', 'Mostly Vacant'),
+    vacant_land_use_classes=('Vacant',),
     not_on_roll_min_m2: float = 50.0,
 ) -> pd.Series:
     """Name the reason for each structure value of 0.

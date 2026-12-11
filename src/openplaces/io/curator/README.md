@@ -169,7 +169,7 @@ The largest building of a lot keeps its count whatever its class:
 which building is the house there is open
 (`plans/occupancy-and-dwellings-one-decider.md`, question 5). The
 exception is a lot whose class is one of the recipe's `guard_classes`
-(Vacant, Mostly Vacant, Retail, Commercial, Office, Industrial,
+(Vacant, Retail, Commercial, Office, Industrial,
 Institutional, Recreation): no building there is the house, so its
 largest Secondary building stays Secondary and has 0 dwellings, labeled
 `imputed from occupancy type` as the other class rules are. A lot

@@ -1955,7 +1955,7 @@ pipeline:
   #   non-residential use: Commercial, Retail, Office, Industrial,
   #   Institutional, Recreation; never Agricultural, since a farmhouse
   #   is a home (the maintainer's rule for value pages), nor Vacant,
-  #   Mostly Vacant, RV Park or a lot without a class.
+  #   RV Park or a lot without a class.
   # - A Secondary building that is not its lot's largest has 0
   #   dwellings (ruling 3; 17 of 17 labeled none). The largest keeps
   #   its count: which building is the house when the largest is
@@ -1983,7 +1983,7 @@ pipeline:
   - step: decide_dwellings
     stated_zero_classes: []
     guard_classes:
-      [Vacant, Mostly Vacant, Retail, Commercial, Office, Industrial,
+      [Vacant, Retail, Commercial, Office, Industrial,
        Institutional, Recreation]
     address_column: n_dwellings_overture
 
@@ -2054,7 +2054,7 @@ pipeline:
       - religious
       - church
     manufactured_home_land_use_classes: [Manufactured Home, Manufactured Home Park]
-    vacant_land_use_classes: [Vacant, Mostly Vacant]
+    vacant_land_use_classes: [Vacant]
     not_on_roll_min_m2: 50
 
   # Format. First the same two column steps as every curate recipe
