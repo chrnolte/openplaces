@@ -161,7 +161,7 @@ NUMERIC_INPUTS = [
     'n_stories_building_nsi',
     'n_dwellings_nsi',
     'n_buildings_nsi',
-    'log_land_value_parcel',
+    'log_land_value_market_parcel',
     'log_living_area_sqft_parcel',
     'n_stories_parcel',
     'n_footprints_per_parcel',
@@ -292,7 +292,7 @@ COUNTY_FEATURES = [
 ]
 # Parcel value fields a county without parcel values lacks; masked for
 # a held-out county so leave-county-out mimics that case.
-PARCEL_VALUE_INPUTS = ['log_land_value_parcel']
+PARCEL_VALUE_INPUTS = ['log_land_value_market_parcel']
 # Manufactured homes the roll does not list (manufactured_home_listing).
 # A home in a park stands on another's land and is personal property;
 # the parcel's improvements are the park's. Which lot is a park is the
@@ -1048,11 +1048,40 @@ def training_sample(
     return pd.concat(parts) if parts else labeled.iloc[:0]
 
 
+# Histogram boosting bins a categorical input into at most 255 levels
+# and refuses a column with more.
+MAX_INPUT_CATEGORIES = 255
+
+
+def frequent_categories(
+    values: pd.Series, limit: int = MAX_INPUT_CATEGORIES
+) -> list[str]:
+    """The levels of a categorical input, at most *limit* of them.
+
+    Where a column has more levels than the models accept, the most
+    frequent are kept (ties by name, so row order never decides) and a
+    value outside them reads as missing in every model, like a level
+    no training row carries. Folding the rest into one level would
+    state that they are alike, which nothing shows.
+    Measured 2026-12-11 on western-nc: occupancy_type_building_nsi has
+    284 levels.
+    """
+    counts = values.dropna().astype('string').value_counts()
+    if len(counts) > limit:
+        ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        return sorted(name for name, _ in ranked[:limit])
+    return sorted(counts.index.tolist())
+
+
 def _category_frame(x: pd.DataFrame, categories: dict) -> pd.DataFrame:
     x = x.copy()
     for column, cats in categories.items():
         if column in x.columns:
-            x[column] = pd.Categorical(x[column].astype('string'), categories=cats)
+            # A level outside the list reads as missing; pandas no
+            # longer does that silently, so it is masked first.
+            values = x[column].astype('string')
+            values = values.where(values.isin(cats))
+            x[column] = pd.Categorical(values, categories=cats)
     return x
 
 
@@ -1720,7 +1749,7 @@ class Imputer:
         )
         cats = {}
         for column in CATEGORICAL_INPUTS:
-            cats[column] = sorted(self.features[column].dropna().unique().tolist())
+            cats[column] = frequent_categories(self.features[column])
         self.categories = cats
         # An input with no value anywhere (a source absent from the
         # region) breaks histogram binning; leave it out of every model.

@@ -337,11 +337,67 @@ def test_manufactured_value_model_reads_the_home_not_the_parcel():
     for parcel_level in (
         'n_footprints_per_parcel',
         'n_manufactured_homes_per_parcel',
-        'log_land_value_parcel',
+        'log_land_value_market_parcel',
         'log_structure_value_building_nsi',
         'region_type',
     ):
         assert parcel_level not in inputs
+
+
+def test_every_listed_input_is_a_feature_build_features_makes():
+    # A renamed evidence column once left NUMERIC_INPUTS naming a
+    # feature build_features no longer made; the pooled models then
+    # failed with a KeyError 20 minutes into a regional export.
+    numeric = [
+        'area_m2',
+        'x',
+        'y',
+        'land_value_2010',
+        'distance_to_core_km',
+        'structure_value_building_nsi',
+        'structure_value_building_nsi_per_area',
+        'gross_floor_area_sqft_building_nsi',
+        'land_value_market_parcel',
+        'living_area_sqft_parcel',
+        'year_built_block_median_building_nsi',
+        'n_stories_building_nsi',
+        'n_dwellings_nsi',
+        'n_buildings_nsi',
+        'n_stories_parcel',
+        'n_footprints_per_parcel',
+        'n_parcels_per_footprint',
+        'overlap_fraction_parcel',
+        'n_manufactured_homes_per_parcel',
+        'n_stories_building_cheer',
+        'n_stories_brails',
+        'has_homestead_exemption_parcel',
+    ]
+    frame = pd.DataFrame({c: [1.0, 2.0] for c in numeric + bi.CENSUS_COLUMNS})
+    for column in bi.CATEGORICAL_INPUTS:
+        frame[column] = ['a', 'b']
+    frame['geometry_source'] = ['obm.x', 'parcel']
+    features = bi.build_features(frame)
+    listed = set(bi.NUMERIC_INPUTS) | set(bi.CATEGORICAL_INPUTS)
+    assert listed - set(features.columns) == set()
+    assert set(bi.PARCEL_VALUE_INPUTS) <= set(bi.NUMERIC_INPUTS)
+    for spec in [*bi.TARGETS, bi.MANUFACTURED_VALUE]:
+        made = set(features.columns) | set(bi.COUNTY_FEATURES)
+        inputs = {c for c in bi.input_columns(spec) if not c.startswith('chain_')}
+        assert inputs - made == set()
+
+
+def test_a_categorical_input_keeps_its_most_frequent_levels():
+    # Fabricated: 300 levels, level k on k + 1 rows; the models accept
+    # 255, so the 45 rarest are left out, whatever the row order.
+    values = pd.Series([f'code{k:03d}' for k in range(300) for _ in range(k + 1)])
+    kept = bi.frequent_categories(values)
+    assert len(kept) == bi.MAX_INPUT_CATEGORIES
+    assert kept == [f'code{k:03d}' for k in range(45, 300)]
+    assert bi.frequent_categories(values.sample(frac=1, random_state=0)) == kept
+    few = pd.Series(['b', 'a', None, 'b'])
+    assert bi.frequent_categories(few) == ['a', 'b']
+    x = bi._category_frame(pd.DataFrame({'c': ['code000', 'code299']}), {'c': kept})
+    assert x['c'].isna().tolist() == [True, False]
 
 
 def test_park_factor_is_the_median_over_counties_with_enough_homes():
