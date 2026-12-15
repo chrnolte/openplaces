@@ -369,8 +369,10 @@ def test_units_give_a_column_the_roll_does_not_state(monkeypatch):
 def test_a_curated_entity_on_the_finer_side_gathers_its_parcels(monkeypatch):
     """Curated sales take their parcels' values through the
     transaction-to-parcel table: a one-parcel sale its parcel's, a deed
-    of two parcels their sums scaled by the sale's area share, a use
-    class only where the parcels agree. No key column is needed."""
+    of two parcels their totals, a use class only where the parcels
+    agree. The link's share divides the sale's price among its parcels
+    and scales nothing here: each parcel is conveyed whole. No key
+    column is needed. Fabricated ids and values."""
     parcels = pd.DataFrame(
         {
             'area_ha': [1.0, 3.0, 0.5],
@@ -428,9 +430,10 @@ def test_a_curated_entity_on_the_finer_side_gathers_its_parcels(monkeypatch):
         },
     )
     out = state.curated
-    # Sums over the deed's parcels, scaled by share: 0.25 + 2.25, 25 + 225.
-    assert out.loc['t1', 'area_ha'] == 2.5
-    assert out.loc['t1', 'land_value_market'] == 250.0
+    # Totals over the deed's parcels: 1 + 3 ha, 100 + 300. Scaled by
+    # the share they were 2.5 ha and 250, the area-weighted means.
+    assert out.loc['t1', 'area_ha'] == 4.0
+    assert out.loc['t1', 'land_value_market'] == 400.0
     assert pd.isna(out.loc['t1', 'tax_class_description'])
     assert out.loc['t2', 'area_ha'] == 0.5
     assert out.loc['t2', 'tax_class_description'] == 'Residential'
