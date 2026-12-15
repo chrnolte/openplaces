@@ -1,0 +1,238 @@
+# Recipe: Forsyth County, NC parcel layer (year built).
+#
+# Purpose. NC OneMap's statewide layer (US-NC_parcel-nconemap-2025)
+# states no year built in Forsyth County, and no attribute at all on a
+# fifth of its rows there. This layer states the year on 83% of its
+# rows.
+# Measured 2026-12-15 on US-NC-FOR: NC OneMap ingest of 2026-10-26 holds 166,479 rows, year_built on 0, and 32,789 rows with no id, address, owner, use or value.
+#
+# Source. ArcGIS Online item fd915221da64453aad7989b05f06707e
+# ("Parcels_Hosted", owner giomapforsyth, public, modified 2026-12-10),
+# layer 0 "Parcels" of
+# services1.arcgis.com/5Yf8nIJWE7cxpd3N/arcgis/rest/services/
+# Parcels_Hosted/FeatureServer: the parcel polygons joined to the tax
+# system's public record (the fields of the county server's table
+# NCPTS/PWA_table, which has no geometry of its own). source_id keeps
+# the {county}county default: MapForsyth is the GIS office of Forsyth
+# County and the City of Winston-Salem, and the attributes are the
+# county tax administration's.
+#
+# Download. One bulk GeoJSON (318 MB) from the Hub download API
+# (api/download/v1/items/<item>/geojson?redirect=true&layers=0), the
+# form US-NC-WAK_built-permit-wakecounty-2026 uses, which answers 302
+# to a replica file on Esri's storage. Paging the REST layer would take
+# 84 requests of 2,000 features.
+# - REJECTED: the Hub v3 datasets route
+#   (api/v3/datasets/<item>_0/downloads/data?format=geojson). It
+#   answered 200 on 2026-12-15 with a file last modified 2025-06-24, a
+#   year and a half older than the layer.
+# Measured 2026-12-15 on US-NC-FOR: the v3 file holds 163,936 rows, year built on 136,090, no year after 2024; the layer holds 167,861 and 139,436, years to 2026.
+# - On a cold cache the v1 route answers HTTP 202 with a JSON status
+#   ("Up to date download file is being generated") for a minute or
+#   two, and the ingester saves that stub as the data file. If the
+#   ingest fails on an unreadable file, delete the stub and run again.
+# - The file is in the layer's own coordinates (EPSG:2264, NC State
+#   Plane feet) and names them in its crs member.
+#
+# Equivalence of the bulk file and the REST layer (count queries
+# against the layer, same hour).
+# Measured 2026-12-15 on US-NC-FOR: file and layer agree exactly on rows (167,861), RESCOMYRBLT > 0 (139,436), RESCOMYRBLT = 0 (24), RESCOMYRBLT null (28,401) and RESCOMSQFT > 0 (139,295).
+# One field differs: GRADEPCT (a double in the layer) is empty on
+# every row of the file. It is not mapped.
+#
+# Rows. One row is one parcel polygon. The stacked-units split finds
+# one lot key shared by two rows, so the ingest saves 167,860 lots and
+# 2 property rows; that lot keeps only what its two rows agree on.
+# Measured 2026-12-15 on US-NC-FOR: 167,861 rows, 167,860 distinct TAXPIN, 167,716 distinct REID (144 rows without a tax record); ingested as 167,860 lots, year_built on 139,435.
+#
+# Year built. RESCOMYRBLT, a small integer.
+# Measured 2026-12-15 on US-NC-FOR: year above 0 on 139,436 rows (83.1%), 0 on 24, null on 28,401; range 1760 to 2026; 29 rows before 1800, 91 from 1800 to 1849, 1,618 from 2025 on.
+# 0 is the only placeholder, and the registry's null_placeholder for
+# year_built empties it. The early years are kept: the counts rise
+# evenly by decade from the 1760s (5, 7, 7, 10, 9, 13, 21, ...) with no
+# spike on any year, and the county holds 18th-century Moravian
+# settlements, so they read as stated years, not as a sentinel.
+#
+# Key. TAXPIN ('9999-99-9999.00', the NC PIN with a suffix that is .00
+# on every row) is the parcel number. PIN, the tax record's copy,
+# equals TAXPIN on every row that has one (167,709) and is empty on
+# 152; TAXPIN is filled on every row, so it is the one mapped. NC
+# OneMap states the same number in two forms: as parno (punctuated,
+# with the suffix) and as altparno (the ten digits alone), and builds
+# its parcel_id_local from altparno. The recipe follows it: TAXPIN goes
+# to parcel_id_admin3 and its ten digits to parcel_id_assessor, which
+# feeds parcel_id_local.
+# - REJECTED: TAXPIN as parcel_id_assessor. The bundled US-NC-FOR
+#   pattern (Sx-Sx-Sx(.Sx)) then splits it into groups ('9999|99|9999')
+#   while NC OneMap's key stays ten digits, and the punctuation-free
+#   key keeps the suffix on this side only: no row matched on either.
+# - REJECTED: TAXPIN_N, the layer's own ten-digit field. It is a
+#   number and was saved as one; the same digits are taken from TAXPIN
+#   as text instead (equal on every row).
+# - The bundled pattern does not fit ten bare digits (the ingest warns
+#   and falls back), so this source has a row in
+#   US_parcel_id-overrides.csv setting `simple`, which leaves the ten
+#   digits as they are.
+# Measured 2026-12-15 on US-NC-FOR: parcel_id_local matches NC OneMap's on 133,111 lots, 79.3% of this layer and 99.6% of the 133,691 NC OneMap rows that carry a key; 167,859 distinct keys on 167,860 lots.
+# The 34,749 lots without a match are not a key defect: NC OneMap has
+# 32,789 rows with no id to match. 24,646 of them state a year built
+# here. REID (13 digits, the tax system's real estate id; REID_1 is a
+# copy) goes to parcel_id_cama; NC OneMap carries no REID.
+#
+# Vintage, and why values_outdated is not set (see `notes`): this layer
+# is the newer of the two.
+#
+# Left unmapped, with the reason:
+# - TOTALVALUE (text; 'VALUE PENDING' on 2,355 rows, a number above 0
+#   on 158,121). Two reasons. Its basis is not stated: it equals NC
+#   OneMap's parval on 97.0% of the 127,040 lots valued in both (median
+#   ratio 1.000), and NC OneMap labels Forsyth's values 'Appraised',
+#   which that recipe carries as _assessed, as an inference. And it is a
+#   total alone: on a lot this layer draws, a value it states takes the
+#   whole value group (io/harmonizer/links/own_layer.py), so mapping it
+#   would empty NC OneMap's land and improvement values on those lots.
+#   The cost is no value on the lots NC OneMap has no id for (about
+#   30,600 of them valued here). A decision for the maintainer.
+# - RESCOMSQFT (above 0 on 139,295 rows). What it measures is not
+#   settled by the data. Medians by BEDROOM are 753 (1), 1,106 (2),
+#   1,530 (3), 2,372 (4) and 5,070 where BEDROOM is 0 (7,528 rows,
+#   non-residential by that sign), which fits a heated area for
+#   dwellings and a gross area for the rest, and proves neither. No
+#   field documentation was found. Not living_area_sqft and not
+#   gross_floor_area_sqft until someone reads the definition.
+# - FINBSMTSQFT, BATHFULL: 0 on every row with a tax record.
+# - GRADEPCT: empty in the file; in the layer a factor around 1.0,
+#   not a grade code, so not quality_grade.
+# - CURRENTDEEDDATE (filled on 167,709 rows, 1882 to 2026, one row in
+#   2027): the date of the current deed, which is not always a sale
+#   (CURRENTDEEDSTAMPS is 0 on 38% of rows), so not last_sale_date.
+#   CURRENTDEEDSTAMPS: excise stamps, no registry home.
+# - LASTQUALIFIEDSALEPRICE (above 0 on 90,756 rows): the last
+#   *qualified* sale, with no date, which need not be the most recent
+#   recorded sale that last_sale_price means.
+# - CURRENTOWNERCITYSTZIP: city, state and ZIP in one string; the
+#   registry has only the three separate columns.
+# - ASSESSMENTMETHOD (COST 154,289, SALE 10,484, INCO 2,936): the
+#   appraisal approach; no registry home.
+# - ACREAGE (the tax record's acreage, not a deed's, so not
+#   area_deed_ac) and CALCULATEDACREAGE, Shape__Area, Shape__Length
+#   (computed from the polygon, which the pipeline measures itself).
+# - MAPNUMBER, PRCENSUS (a tract label; tracts come from the Census
+#   join), Detailed_Property_Info_Link (a link to the county's record
+#   page), PARCEL_PK and pid (internal keys), the block-and-lot parts
+#   (BLKCNTRL, BLK, LOT, BLKLOT, MLOT, TBLCNTRL, CNTRL, BLOCKLOT, an
+#   older Forsyth numbering NC OneMap does not carry), the PIN parts
+#   and variants (TAXPIN_N, PINMAP, PINBLK, PINLOT, PINLOT_A, TAXPIN16,
+#   PINLOT16, REID_1, PIN), and the edit tracking fields (created_user,
+#   created_date, last_edited_user, last_edited_date).
+#
+# Other things looked at and rejected are in
+# plans/western-nc-county-year-built-sources.md (the county server's
+# NCPTS/PWA_table, which is this layer's attribute table without
+# polygons; the City of Winston-Salem's 2023 copy without year built).
+
+description: >-
+  Forsyth County, NC parcel layer (year built, bedrooms, zoning, owner,
+  situs, current deed) from MapForsyth's hosted ArcGIS layer.
+
+admin_id: US-NC-FOR
+
+entity:
+  entity_type: parcel
+  source:
+    source_id: forsythcounty
+    # Read 2026-12-15: the item's licenseInfo, accessInformation and
+    # description and the layer's copyrightText are all empty.
+    # MapForsyth's download page (terms_url) carries a warranty
+    # disclaimer citing NCGS 153A-463 and no sentence on reuse,
+    # redistribution or commercial use.
+    license: >-
+      none stated: item licenseInfo and layer copyrightText empty, read
+      2026-12-15; maintainer's decision 2026-12-15: used and
+      redistributed
+    terms_url: "https://www.mapforsyth.org/pages/data-download-page"
+    # Maintainer's ruling "YB2 Forsyth ok" of 2026-12-15: the layer may
+    # be used and redistributed although it states no licence. A
+    # person's decision, not a reading of the (absent) terms.
+    redistribution_restricted: false
+    portal_url: "https://www.mapforsyth.org/datasets/fd915221da64453aad7989b05f06707e/explore"
+    download_url: "https://hub.arcgis.com/api/download/v1/items/fd915221da64453aad7989b05f06707e/geojson?redirect=true&layers=0"
+  version: "2026"
+
+# No values_outdated here: the layer is newer than NC OneMap's (see
+# `notes`), and it maps no value column.
+notes: >-
+  values_outdated left unset, measured 2026-12-15 against the NC OneMap
+  ingest of 2026-10-26 (source_date 2025-12-12 on every Forsyth row)
+  and this layer as downloaded 2026-12-15 (layer last edited
+  2026-12-10). No column of either layer states a tax year.
+  RESCOMYRBLT states 2025 or later on 1,618 rows; NC OneMap states no
+  year built. CURRENTDEEDDATE holds 11,681 deeds dated 2026, through
+  December, and last_edited_date reaches 2026-12-08. TOTALVALUE (not
+  mapped) equals NC OneMap's parval on 97.0% of the 127,040 lots valued
+  in both, sums 40.63 against 40.71 billion USD, so both state the same
+  appraisal. Recheck when either layer is re-ingested.
+
+uncompressed_file_name: "forsyth_parcels.geojson"
+
+columns:
+  # The punctuated PIN, the form NC OneMap states as parno. Its ten
+  # digits become parcel_id_assessor below. See "Key" above.
+  parcel_id_admin3: TAXPIN
+  parcel_id_cama: REID
+  address: PROPERTYADDRESS
+  owner_name: CURRENTOWNERNAME1
+  owner_name_2: CURRENTOWNERNAME2
+  owner_address: CURRENTOWNERADDRESS
+  # The current deed's book and page ('009999-09999'): the governing
+  # deed, whether or not it was a sale, so not last_sale_book_page. A
+  # bare '-' (95 rows) is an empty reference and is emptied below.
+  deed_reference: CURRENTDEEDBKPG
+  zoning_code: PRZONING
+  # 0 (not null) is "never recorded" on 24 rows; the registry's
+  # null_placeholder for year_built empties it at ingest.
+  year_built: RESCOMYRBLT
+  # 0 on 35,942 rows, of which 28,414 have no building area, so 0 is
+  # "not recorded" far more often than a dwelling without a bedroom;
+  # emptied below. Above 0 on 131,767 rows.
+  n_bedrooms: BEDROOM
+
+transformations:
+  # parcel_id_assessor: the PIN's ten digits as text ('9999999999'),
+  # the form of NC OneMap's altparno. The layer states them itself as
+  # TAXPIN_N, but as a number, which would be saved as one; so they
+  # are taken from TAXPIN: the part before the suffix, dashes removed.
+  - type: string
+    operation: split_take
+    input: parcel_id_admin3
+    args: {sep: ".", index: 0}
+    output: parcel_id_assessor
+  - type: string
+    operation: replace
+    input: parcel_id_assessor
+    args: {old: "-", new: ""}
+    output: parcel_id_assessor
+  - type: unary
+    operation: null_if_equal
+    input: deed_reference
+    args: {value: "-"}
+    output: deed_reference
+  - type: unary
+    operation: null_if_equal
+    input: n_bedrooms
+    args: {value: 0}
+    output: n_bedrooms
+
+columns_to_categorical:
+  - zoning_code
+
+# Standardized matching key from the PIN's ten digits, the form NC
+# OneMap's key for this county is built from (see "Key" above). The
+# conversion is `simple`, set by this source's row in
+# US_parcel_id-overrides.csv.
+parcel_id_local:
+  source: parcel_id_assessor
+  kind: parcel
+
+save_to:
+  data_dir: core
