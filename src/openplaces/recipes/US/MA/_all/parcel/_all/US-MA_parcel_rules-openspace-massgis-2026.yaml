@@ -16,7 +16,8 @@
 # 100 m2, measured 2026-10-17 on the 2026-07-28 release).
 #
 # Site names on privately owned for-profit polygons (OWNER_TYPE P,
-# 10,952 of 61,486, 10,779 of them named) are withheld: a
+# stored as its label Private; 10,952 of 61,486, 10,779 of them
+# named) are withheld: a
 # conservation restriction on private land can be named after the
 # person who granted it. Their share, level and the other codes are
 # still written. The names were not read (to keep owners' names out
@@ -78,6 +79,10 @@ pipeline:
     suffix: _massgis
     withhold:
       column: protected_open_space_owner_type
-      values: [P]
+      # The stored layer holds the domain's label (the ingest decodes
+      # a geodatabase's coded fields); the code is listed for a layer
+      # ingested with gdb_domain_labels: false. Until 2026-12-15 only
+      # the code was listed, so no name was withheld.
+      values: [Private, P]
       columns: [protected_open_space_site]
     max_vertices: 256
