@@ -195,9 +195,14 @@ def _source_ids(curated: pd.DataFrame) -> pd.Series:
         if side not in curated.columns:
             continue
         values = curated[side].astype('string')
-        present = values.notna() & values.ne('')
+        present = (values.notna() & values.ne('')).to_numpy(dtype=bool, na_value=False)
+        # A sidecar with no id on any row adds nothing. It is skipped
+        # because adding an empty selection fails: pandas types the
+        # empty left side as null, which has no string join.
+        if not present.any():
+            continue
         joined = ids[present].where(ids[present].eq(''), ids[present] + '+')
-        ids.loc[present] = joined + values[present]
+        ids.loc[present] = joined + values[present].astype(object)
 
     def unique(label: str) -> str:
         return '+'.join(dict.fromkeys(p for p in label.split('+') if p))

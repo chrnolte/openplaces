@@ -154,6 +154,24 @@ def test_source_ids_come_from_the_stated_use_sidecars(tables):
     ]
 
 
+@pytest.mark.parametrize('empty', [None, ''])
+def test_a_sidecar_without_any_id_adds_nothing(tables, empty):
+    # A roll that states a use column on no row leaves its sidecar
+    # empty on every row; the ids come from the other sidecars.
+    curated = pd.DataFrame(
+        {
+            'tax_class_text': ['commercial', 'commercial'],
+            'tax_class_description_source': ['srca', None],
+            'tax_class_code_source': [empty, empty],
+        }
+    )
+    out = _run(curated)
+    assert out['land_use_class_source'].astype(object).tolist() == [
+        'srca+keywords',
+        'keywords',
+    ]
+
+
 def test_unread_where_leaves_the_label_unread(tables):
     curated = pd.DataFrame(
         {
