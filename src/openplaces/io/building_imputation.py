@@ -95,7 +95,9 @@ from sklearn.ensemble import (
 )
 
 from openplaces.core.provenance import (
+    ImputationMethod,
     ProvenanceLabel,
+    find_imputation_methods,
     is_carried_through,
     is_imputed,
     mark_imputed,
@@ -412,18 +414,59 @@ def is_nsi_token(tokens: pd.Series) -> pd.Series:
     return parts.map(lambda p: isinstance(p, list) and 'nsi' in p).astype(bool)
 
 
+#: Methods marked imputed whose value is the record's own stated figure
+#: on another basis, not an estimate: such a cell is a label.
+STATED_FIGURE_METHODS = frozenset({ImputationMethod.ASSESSED_VALUE.value})
+
+
+def is_estimate(labels: pd.Series) -> pd.Series:
+    """Flag the cells openplaces estimated, by their provenance labels.
+
+    A cell marked imputed (`provenance.is_imputed`) is an estimate
+    unless every method its label names is in STATED_FIGURE_METHODS:
+    a market value copied from the record's own assessed value is
+    marked imputed, because the basis is openplaces' reading, yet the
+    figure is the roll's (maintainer, 2026-12-15, "YB2 zeros and
+    model"). A label that names such a method beside any other, or an
+    earlier-form label that names no method, is an estimate.
+
+    Parameters
+    ----------
+    labels : Series
+        The `{column}_source` labels.
+
+    Returns
+    -------
+    Series
+        Boolean, indexed like *labels*.
+    """
+    marked = is_imputed(labels)
+    if not marked.any():
+        return marked
+    text = labels.astype('string')
+
+    def stated(label) -> bool:
+        methods = find_imputation_methods(label)
+        return bool(methods) and set(methods) <= STATED_FIGURE_METHODS
+
+    lookup = {label: stated(label) for label in text[marked.to_numpy()].unique()}
+    return marked & ~text.map(lookup).fillna(False).astype(bool)
+
+
 def drop_imputed_cells(
     frame: pd.DataFrame, column: str, values: pd.Series
 ) -> pd.Series:
-    """Empty the cells of *values* that openplaces itself filled.
+    """Empty the cells of *values* that openplaces itself estimated.
 
     A cell is openplaces' own estimate where its `{column}_source`
-    token carries the imputed marker (`provenance.is_imputed`): curate
-    filled it from a peer group or a model, or an earlier imputation
-    did. Such a cell is never a label, so no model
-    here learns from another model's output, in its own county or as a
-    donor to another. Without a `{column}_source` column in *frame*
-    nothing can be told apart, and *values* is returned unchanged.
+    token carries the imputed marker and names an estimating method
+    (:func:`is_estimate`): curate filled it from a peer group or a
+    model, or an earlier imputation did. Such a cell is never a label,
+    so no model here learns from another model's output, in its own
+    county or as a donor to another. A market value copied from the
+    record's own assessed value stays a label. Without a
+    `{column}_source` column in *frame* nothing can be told apart, and
+    *values* is returned unchanged.
 
     Parameters
     ----------
@@ -442,7 +485,7 @@ def drop_imputed_cells(
     source = f'{column}_source'
     if source not in frame.columns:
         return values
-    return values.where(~is_imputed(frame[source]).to_numpy())
+    return values.where(~is_estimate(frame[source]).to_numpy())
 
 
 def year_labels(frame: pd.DataFrame) -> pd.Series:
@@ -1259,9 +1302,10 @@ def labels_for(spec: TargetSpec, frame: pd.DataFrame, train: bool = True) -> pd.
 
     With *train* False, the values kept as observed (not refilled),
     which for structure value also include 'unclear' manufactured homes.
-    With *train*, a cell openplaces filled is no label
+    With *train*, a cell openplaces estimated is no label
     (:func:`drop_imputed_cells`), for every target alike; it is still
-    kept as observed and ships with its own token.
+    kept as observed and ships with its own token. A market value
+    copied from the record's assessed value is a label.
     """
     values = _usable_values(spec, frame, train)
     if train:
@@ -2795,8 +2839,8 @@ def only_targets(spec: dict, region: str | None = None) -> tuple[str, ...]:
 
     A region whose other columns are better left as their sources state
     them names the columns it needs here (maintainer, 2026-12-15:
-    western-nc fills year built only, its structure values come from
-    the roll). The columns left out ship as an unimputed bundle ships
+    western-nc fills year built, and structure value where the roll
+    leaves it empty). The columns left out ship as an unimputed bundle ships
     them; the adjusted structure value and the appraisal year are
     still written, from the stated values.
 

@@ -184,6 +184,22 @@ def test_the_park_factor_reads_a_via_parcel_label_in_both_forms():
     assert imputer.park_fit_homes == n // 3
 
 
+def test_a_value_copied_from_the_assessed_one_is_a_label():
+    # Fabricated. A market value the curate copied from the record's
+    # own assessed value is the roll's figure: a label. A peer-group
+    # estimate is none, alone or beside the copied figure.
+    assessed = 'imputed from assessed value (srca, basis inferred, via parcel)'
+    area_rate = 'imputed from area rate (peers by city, via parcel)'
+    labels = pd.Series(
+        ['parcel.srca', assessed, area_rate, f'{assessed}+{area_rate}', 'srca+imputed']
+    )
+    assert bi.is_estimate(labels).tolist() == [False, False, True, True, True]
+    frame = pd.DataFrame({'structure_value_source': labels})
+    values = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0])
+    kept = bi.drop_imputed_cells(frame, 'structure_value', values)
+    assert kept.tolist()[:2] == [1.0, 2.0] and kept.iloc[2:].isna().all()
+
+
 def test_a_low_value_with_a_building_record_is_kept():
     # Fabricated: $30/m2 on a parcel that records the home's year built
     # is a listed home valued cheaply; a zero stays unlisted either way.
@@ -1037,7 +1053,7 @@ def test_cheer_only_targets_names_imputed_regions():
     spec = get_recipe_by_id('US_footprint-cheer-2026')['share']['delivery']['impute']
     targets = spec.get('only_targets') or {}
     assert set(targets) <= set(spec['regions'])
-    assert bi.only_targets(spec, 'western-nc') == ('year_built',)
+    assert bi.only_targets(spec, 'western-nc') == ('year_built', 'structure_value')
     assert bi.only_targets(spec, 'cheer-eastern-nc') == ()
 
 

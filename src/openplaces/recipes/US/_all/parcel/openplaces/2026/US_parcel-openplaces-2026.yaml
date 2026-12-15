@@ -365,6 +365,23 @@ pipeline:
       - total_value_assessed
     minimum: 0
 
+  # A value column that one source states as 0 on every lot of the
+  # unit is that source's "not recorded", not a roll of worthless
+  # lots: emptied with its label, so that nothing downstream reads it
+  # as a stated 0 (maintainer, 2026-12-15). A column with any value
+  # above 0 keeps its zeros.
+  # Measured 2026-12-15 on US-NC-UNI: land and improvement value are 0 on all 117,125 lots that state them, and the total is above 0 on 94.8%.
+  # Not measured outside western NC.
+  - step: empty_all_zero_columns
+    columns:
+      - improvement_value_market
+      - land_value_market
+      - total_value_market
+      - improvement_value_assessed
+      - land_value_assessed
+      - total_value_assessed
+    min_rows: 50
+
   # These parcel_id_assessor values are non-taxable placeholders, not real
   # parcels (first found in Carteret County, NC): WATER (water bodies),
   # ROW (road rights-of-way). Confirmed via direct data checks that

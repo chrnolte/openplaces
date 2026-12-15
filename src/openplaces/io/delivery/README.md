@@ -396,7 +396,12 @@ Measured 2026-11-27 on cheer-eastern-nc: standard deviation 0.009 over
 county or as a donor, and does not inform the park factor; it still
 ships as observed, with its own token. A column without a `_source`
 column (footprint area and garage in the CHEER footprint inventory)
-keeps every label: nothing tells a filled cell apart there.
+keeps every label: nothing tells a filled cell apart there. One marked
+cell is a label all the same: a market value copied from the record's
+own assessed value (`imputed from assessed value`), because the figure
+is the roll's and only its basis is openplaces' reading
+(`is_estimate`; maintainer, 2026-12-15). A label naming that method
+beside an estimating one is no label.
 
 The QGIS side is `qgis/load_joined_parquet.py`, which resolves the whole set from
 any one of its files. It picks the join key at load time (`_join_id`, then
