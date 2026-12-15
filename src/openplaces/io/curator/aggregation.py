@@ -172,7 +172,8 @@ def _rows_by_link(state, recipe_id, reference, values, functions):
       a lot is left out altogether (and from a count). A row both
       describe is one merged row and stays;
     - a property on several lots contributes its `share` of every
-      summed column to each.
+      summed column to each. A curated sale takes each of its parcels
+      whole: the share on its links divides the sale, not the parcel.
 
     Returns None when there is no valid link or it shares no ids with
     the two tables, and the caller joins on the key column as before.
@@ -224,8 +225,17 @@ def _rows_by_link(state, recipe_id, reference, values, functions):
     links = links[~left_out.to_numpy()]
     rows = rows[~left_out].reset_index(drop=True)
     share = links['share'].astype('Float64').reset_index(drop=True)
+    # A share divides the finer entity over its coarser ones and sums
+    # to 1 per finer entity (`apportion_shares`). It scales a row only
+    # where the rows reduced are the finer side: a property on two lots
+    # gives each its part. Where the curated rows are the finer side (a
+    # sale gathering its parcels), every parcel is conveyed whole;
+    # scaling it turned the sale's summed area into the area-weighted
+    # mean of its parcels' areas.
+    # Measured 2026-12-14 on US-FL-LAK: 132,730 ha stated, 317,878 summed.
+    divides_reduced_rows = other_id == finer_id
     for column, function in functions.items():
-        if function == 'sum' and share.notna().any():
+        if function == 'sum' and divides_reduced_rows and share.notna().any():
             scaled = pd.to_numeric(rows[column], errors='coerce') * share.astype(
                 'float64'
             )
@@ -566,8 +576,9 @@ def aggregate_from_entities(
     (`io.harmonizer.entity_links`), the rows are grouped by it instead of
     by the key, whichever side of the link the curated entity is: curated
     parcels take their properties' rows, curated sales take their
-    parcels' rows through the transaction-to-parcel table, each parcel's
-    sums scaled by the sale's `share` of it. With *key* None the link is
+    parcels' rows through the transaction-to-parcel table, each parcel
+    counted whole, so a summed column is the total over the sale's
+    parcels. With *key* None the link is
     the only route, and a unit without one is skipped with a warning.
 
     A column named in *recover* is written under a stricter rule, made
@@ -652,7 +663,7 @@ def aggregate_from_entities(
     row_minimum : dict, optional
         Per column, the least value each reference row contributes,
         applied before the reduction (and before a link's ``share``
-        scales it): ``{n_dwellings: 1}`` counts a row that states no
+        scales a property's row): ``{n_dwellings: 1}`` counts a row that states no
         dwellings, or zero, as one. For a row whose code defines what
         it is, so that the value follows from the record's existence:
         a residential condominium unit is one dwelling. Default None.

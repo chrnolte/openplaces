@@ -229,8 +229,8 @@ Steps are organized by the nature of the transformation:
   they belong to (`aggregate_from_entities`), on either side of a link
   table: a curated parcel takes its properties' rows through the
   property-to-parcel table, a curated sale its parcels' rows through the
-  transaction-to-parcel table (`key: null`, link only, each parcel's sums
-  scaled by the sale's `share` of it, a class kept only where the deed's
+  transaction-to-parcel table (`key: null`, link only, each parcel
+  counted whole so that sums are totals, a class kept only where the deed's
   parcels agree), and the footprint curate CHEER ships
   (`US_footprint-cheer-2026`) takes every column of the building curate
   through the footprint-to-building link (`columns: all`): sums add, a

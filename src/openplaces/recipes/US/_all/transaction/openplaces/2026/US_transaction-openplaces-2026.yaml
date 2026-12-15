@@ -118,8 +118,9 @@ pipeline:
   # Then the parcel, filling what no property supplied (`fill_only`, the
   # default): a state with no roll (Wisconsin, Massachusetts) takes its
   # parcel's values, and every sale takes its parcels' area, which only
-  # a parcel states. A deed of several parcels sums each parcel's figure
-  # scaled by the sale's area share of it.
+  # a parcel states. A deed of several parcels takes the total over its
+  # parcels, each counted whole (until 2026-12-15 each was scaled by
+  # its share of the deed's area, which made the sum a weighted mean).
   #
   # A part's market value comes from the parcel only where the property
   # pass stated nothing for that part on any basis (`blocked_by`): a
@@ -273,7 +274,7 @@ pipeline:
         threshold_column: sale_nominal_price_floor
         restrict: {column: tax_class_code, equals: Single Family}
 
-  # Price over the assessed value of everything the deed conveyed: the
+  # Price over the market value of everything the deed conveyed: the
   # land and improvement values gathered above are summed over the
   # deed's parcels, so the ratio is on the whole deed; a multi-parcel
   # deed's price over one parcel's assessed value was the defect the
