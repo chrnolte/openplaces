@@ -49,7 +49,13 @@ unit whose roll states no market value gets no ratio, residual or
 apportioned structure value from it. Sums over linked rows keep each
 basis in its own column, and the parcel recipe divides the assessed
 columns in a `divide_account_values` call of their own; no step
-combines two bases into one column.
+combines two bases into one column, with one exception:
+`impute_market_values_from_assessed` fills a missing market value from
+the row's assessed value times a ratio measured for the state, labeled
+`imputed from assessed value (<source>)`. Only a state's curate patch
+runs it, late (North Carolina's parcel patch, before
+`impute_land_value`; maintainer's ruling "YB2 method ok", 2026-12-15),
+and it never copies an assessed 0.
 
 **A step decides a column only where it rebuilds every row of it.**
 A registered step may declare the columns it reads, writes and decides
@@ -646,6 +652,7 @@ forward needs rather than `record_source`'s one-label-per-mask.
 | `imputed from class` | `class_lookup` | `impute_n_dwellings` |
 | `imputed from group value`, `imputed from manual correction` | `group_statistic`, `override` | `impute_from_group_statistic` |
 | `imputed from area rate (peers by ...)`, `imputed from value share (peers by ...)`, `imputed from total minus improvement`, `imputed from total minus land` | `area_rate`, `value_share`, `total_minus_*` | `impute_land_value` |
+| `imputed from assessed value (<source>)` | `assessed_value` | `impute_market_values_from_assessed` |
 | `imputed from account total (<sources>)` | `sum_of_parts` | `divide_account_values` |
 | `imputed from different year (fldor)` | `other_year` | `join_temporal_snapshot` |
 | `imputed from next year (fldor)` | `next_year` | `take_next_roll_when_built` |

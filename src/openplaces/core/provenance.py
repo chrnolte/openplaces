@@ -127,6 +127,7 @@ class ImputationMethod(StrEnum):
     TOTAL_MINUS_LAND = 'total_minus_land'
     SUM_OF_PARTS = 'sum_of_parts'
     ASSESSMENT_RATIO = 'assessment_ratio'
+    ASSESSED_VALUE = 'assessed_value'
     CLASSIFIED_USE = 'classified_use'
     OTHER_YEAR = 'other_year'
     NEXT_YEAR = 'next_year'
@@ -208,6 +209,13 @@ IMPUTATION_METHODS: dict[ImputationMethod, MethodText] = {
         'from assessment ratio',
         "A market part: the record's assessed part divided by its own "
         'assessment ratio, its stated market total over its assessed total.',
+    ),
+    # Phrase proposed 2026-12-15 with ruling "YB2 method ok"; it awaits
+    # the maintainer's reading like the three named above.
+    ImputationMethod.ASSESSED_VALUE: MethodText(
+        'from assessed value',
+        "A market value: the record's own assessed value of the same part, "
+        'times a fixed ratio measured where rolls state both.',
     ),
     ImputationMethod.CLASSIFIED_USE: MethodText(
         'from classified use value',

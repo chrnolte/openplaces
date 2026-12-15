@@ -1006,6 +1006,41 @@ def test_own_labels_only_takes_per_county_targets_only():
         bi.Imputer(None, None, {}, None, own_labels_only=('roof_shape',))
 
 
+def test_only_targets_is_resolved_per_region():
+    spec = {'only_targets': {'region-a': ['year_built']}}
+    assert bi.only_targets(spec, 'region-a') == ('year_built',)
+    # A region the map does not name fills every target.
+    assert bi.only_targets(spec, 'region-b') == ()
+    assert bi.only_targets({'only_targets': ['year_built']}) == ('year_built',)
+    assert bi.only_targets({}) == ()
+    with pytest.raises(ValueError, match='resolve'):
+        bi.only_targets(spec)
+    with pytest.raises(ValueError, match='targets are'):
+        bi.only_targets({'only_targets': ['price']})
+
+
+def test_a_run_limited_to_some_targets_stops_after_the_last_of_them():
+    # The targets before the last named one are still filled, because
+    # a later model reads them; none after it is.
+    imputer = object.__new__(bi.Imputer)
+    imputer.frame = pd.DataFrame(index=pd.RangeIndex(2))
+    seen = []
+    filled, flags = imputer.run(log=seen.append, targets=('year_built',))
+    assert filled.empty and flags.empty
+    named = [message.split(':')[0] for message in seen]
+    assert named == ['area_m2', 'year_built']
+
+
+def test_cheer_only_targets_names_imputed_regions():
+    from openplaces.recipe import get_recipe_by_id
+
+    spec = get_recipe_by_id('US_footprint-cheer-2026')['share']['delivery']['impute']
+    targets = spec.get('only_targets') or {}
+    assert set(targets) <= set(spec['regions'])
+    assert bi.only_targets(spec, 'western-nc') == ('year_built',)
+    assert bi.only_targets(spec, 'cheer-eastern-nc') == ()
+
+
 def test_price_anchor_is_resolved_per_region():
     spec = {'price_anchor': {'default': 'acs', 'region-a': 'none'}}
     assert bi.price_anchor(spec, 'region-a') == 'none'

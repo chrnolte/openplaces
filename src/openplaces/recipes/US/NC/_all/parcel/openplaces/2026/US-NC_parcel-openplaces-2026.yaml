@@ -36,3 +36,34 @@ pipeline_patch:
       columns: [tax_class_label]
       keywords: occupancy-group-tax-nc
       fill_only: false
+
+  # Market values from assessed ones (maintainer's ruling "YB2 method
+  # ok", 2026-12-15: in curate only, late, for improvement, land and
+  # total). The state parcel file labels the basis of a county's
+  # values; where the label is not Market the values sit under the
+  # assessed names only, and the buildings of 49 of the western
+  # region's 56 counties got no structure value. North Carolina
+  # assesses at the appraised value of the county's reappraisal year,
+  # and where a roll states both bases they are the same figure:
+  # Measured 2026-12-15 on US-NC-WIL: 33,140 lots, improvement market over assessed, median 1.0000, 99.9% within 1%.
+  # Measured 2026-12-15 on US-NC-BLA: 16,622 lots, improvement market over assessed, median 1.0000, 99.2% within 1%.
+  # Not measured: the 60 counties labeled Assessed that have no county
+  # roll here, and the labels Appraised and ASSESSED. Each filled cell
+  # reads `imputed from assessed value (<source>)`; the assessed
+  # columns stay as stated, and an assessed 0 is not copied. On land in
+  # the present-use program the assessed land and total are net of the
+  # deferral, so the filled market land and total are too low there.
+  # It runs before impute_land_value, whose two outputs are what the
+  # buildings read as land value and structure value.
+  # Design limits checked: L6 (no weights between sources), L22 (the
+  # stated columns are not overwritten), L25 (the row's own figure, no
+  # co-occurring value), L29 (no sale price and no period; flagged to
+  # the maintainer as close in form, 2026-12-15).
+  - insert_before: impute_land_value
+    step:
+      step: impute_market_values_from_assessed
+      columns:
+        - improvement_value_market
+        - land_value_market
+        - total_value_market
+      ratio: 1.0

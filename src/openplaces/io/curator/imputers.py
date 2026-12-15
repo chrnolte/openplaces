@@ -150,6 +150,151 @@ _GROUP_STATISTICS = {
 
 # Writes every row's output from its cohort, replacing what was there,
 # so it decides the output (occupancy_group_tax in the parcel curate).
+#: The market columns impute_market_values_from_assessed fills where a
+#: recipe names none.
+_MARKET_VALUE_COLUMNS = (
+    'improvement_value_market',
+    'land_value_market',
+    'total_value_market',
+)
+
+
+def _market_value_columns(args) -> list[str]:
+    """The market columns the step fills."""
+    return list(args.get('columns') or _MARKET_VALUE_COLUMNS)
+
+
+def _assessed_value_columns(args) -> list[str]:
+    """The assessed sibling of each market column, and its label."""
+    from openplaces.core.value_basis import swap_value_basis
+
+    names = []
+    for column in _market_value_columns(args):
+        assessed = swap_value_basis(column, 'assessed')
+        if assessed:
+            names += [assessed, f'{assessed}_source']
+    return names
+
+
+def _market_value_writes(args) -> list[str]:
+    """The market columns and their labels."""
+    columns = _market_value_columns(args)
+    return [*columns, *(f'{column}_source' for column in columns)]
+
+
+# A fill: a stated market value stays, so it writes and never decides.
+@_register(
+    'impute_market_values_from_assessed',
+    phase='infer',
+    reads=[_market_value_columns, _assessed_value_columns],
+    writes=[_market_value_writes],
+)
+def impute_market_values_from_assessed(
+    state: CurateState,
+    columns: list[str] | None = None,
+    ratio: float = 1.0,
+) -> CurateState:
+    """Fill a missing market value from the record's assessed value.
+
+    Where a record states no market value for a part (improvement,
+    land, total) and an assessed value above 0, the market cell is
+    filled with the assessed value times *ratio* and labeled `imputed
+    from assessed value (<source>)`, the source being the one that
+    stated the assessed value. The assessed column is not changed, and
+    a stated market value, a 0 included, is never replaced.
+
+    An assessed 0 is not copied: on an exempt building the roll can
+    state an assessed improvement of 0 beside a market value above 0.
+    Measured 2026-12-15 on US-NC-WIL: 885 of 34,025 rows, assessed 0, market above 0.
+
+    This is the one step that writes one basis into another's column
+    (maintainer's ruling "YB2 method ok", 2026-12-15), so it is run
+    only by a curate recipe, late, and only by the patch of a state
+    where the ratio is measured; no national recipe names it. A filled
+    cell is an estimate: the delivery imputation does not learn from it
+    (`building_imputation.drop_imputed_cells`).
+
+    The ratio is a fixed number per state, measured on rolls that state
+    both bases in one row, not a ratio of the record's own totals
+    (that is the harmonize method `assessment_ratio`) and not a
+    sales ratio: no sale price and no period enter it.
+    Improvement value, market over assessed, per lot:
+    Measured 2026-12-15 on US-NC-WIL: 33,140 lots, median 1.0000, 99.9% within 1%.
+    Measured 2026-12-15 on US-NC-BLA: 16,622 lots, median 1.0000, 99.2% within 1%.
+
+    Land and total are filled the same way on the maintainer's word,
+    with a known understatement: on land in a present-use program the
+    assessed land value, and so the assessed total, is net of the
+    deferral, which the improvement value is not.
+
+    Parameters
+    ----------
+    columns : list of str, optional
+        The market columns to fill (default improvement, land and
+        total). Each must state the market basis in its name; its
+        assessed sibling is read (`core.value_basis.swap_value_basis`).
+        A column whose sibling the table lacks is skipped.
+    ratio : float, optional
+        Market value over assessed value (default 1.0). Must be above 0.
+
+    Raises
+    ------
+    ValueError
+        If a column's name does not state the market basis, or *ratio*
+        is not above 0.
+    """
+    from openplaces.core.provenance import ImputationMethod
+    from openplaces.core.value_basis import name_basis, swap_value_basis
+    from openplaces.io.curator.provenance import record_sources, source_column
+
+    if not ratio > 0:
+        raise ValueError(f'ratio must be above 0, not {ratio!r}.')
+    columns = list(columns or _MARKET_VALUE_COLUMNS)
+    for column in columns:
+        if name_basis(column) != 'market':
+            raise ValueError(
+                f'impute_market_values_from_assessed fills market columns only; '
+                f'{column!r} does not state the market basis.'
+            )
+    curated = state.curated
+    for column in columns:
+        assessed_name = swap_value_basis(column, 'assessed')
+        if assessed_name not in curated.columns:
+            continue
+        assessed = pd.to_numeric(curated[assessed_name], errors='coerce').astype(
+            'float64'
+        )
+        market = (
+            pd.to_numeric(curated[column], errors='coerce').astype('float64')
+            if column in curated.columns
+            else pd.Series(np.nan, index=curated.index)
+        )
+        fill = market.isna() & (assessed > 0)
+        if state.verbose:
+            print(
+                f'  impute_market_values_from_assessed: {column} filled on '
+                f'{int(fill.sum()):,} of {len(curated):,} rows.'
+            )
+        if not fill.any():
+            continue
+        curated[column] = market.where(~fill, assessed * ratio)
+        side = source_column(assessed_name)
+        tokens = (
+            curated[side].astype(object)
+            if side in curated.columns
+            else pd.Series(pd.NA, index=curated.index, dtype=object)
+        )
+        record_sources(
+            curated,
+            column,
+            tokens,
+            mask=fill,
+            method=ImputationMethod.ASSESSED_VALUE,
+        )
+    state.curated = curated
+    return state
+
+
 @_register(
     'impute_from_group_statistic',
     phase='infer',
