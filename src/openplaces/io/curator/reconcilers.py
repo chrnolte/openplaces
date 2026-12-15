@@ -554,6 +554,77 @@ def null_out_of_range(
     return state
 
 
+@_register(
+    'empty_all_zero_columns',
+    phase='reconcile',
+    reads=['{columns}'],
+    writes=['{columns}', '{columns}_source'],
+)
+def empty_all_zero_columns(
+    state: CurateState,
+    columns: str | list[str],
+    min_rows: int = 50,
+) -> CurateState:
+    """Empty a column where a source states 0 on every row of the unit.
+
+    A source that writes 0 for "not recorded" states 0 on all of a
+    unit's rows; a real roll has a value above 0 somewhere. Within each
+    group of rows sharing one `_source` label (the whole column where it
+    has no sidecar), a column whose stated values are all 0, on at least
+    *min_rows* rows, is emptied there with its label, so that a later
+    step may fill and mark it instead of a placeholder shipping as a
+    figure (maintainer, 2026-12-15, "YB2 zeros and model"). A group
+    with any value above 0 keeps its zeros: there a 0 is a statement.
+
+    Land and improvement value in two counties (the first also states
+    a total, above 0 on 94.8% of its lots):
+    Measured 2026-12-15 on US-NC-UNI: 0 on all 117,125 lots stating them.
+    Measured 2026-12-15 on US-NC-YAN: 0 on all 17,378 lots.
+
+    Parameters
+    ----------
+    columns : str or list of str
+        Column(s) to check. An absent column is skipped.
+    min_rows : int, optional
+        Fewest rows stating 0 in one source group for the group to be
+        read as a placeholder; below it, a handful of vacant lots would
+        qualify.
+    """
+    import numpy as np
+
+    from openplaces.io.curator.provenance import source_column
+
+    if min_rows < 1:
+        raise ValueError('empty_all_zero_columns needs min_rows of at least 1.')
+    curated = state.curated
+    for column in [columns] if isinstance(columns, str) else list(columns):
+        if column not in curated.columns:
+            continue
+        numeric = pd.to_numeric(curated[column], errors='coerce')
+        side = source_column(column)
+        if side in curated.columns:
+            group = curated[side].astype('string').fillna('')
+        else:
+            group = pd.Series('', index=curated.index, dtype='string')
+        stated = numeric.notna()
+        n_stated = stated.groupby(group).transform('sum')
+        n_zero = numeric.eq(0).groupby(group).transform('sum')
+        mask = stated & n_zero.eq(n_stated) & n_stated.ge(int(min_rows))
+        if mask.any():
+            curated.loc[mask, column] = np.nan
+            if side in curated.columns:
+                # A null cell has no source.
+                curated[side] = curated[side].astype(object)
+                curated.loc[mask, side] = pd.NA
+        if state.verbose:
+            print(
+                f'  empty_all_zero_columns: {int(mask.sum()):,} {column!r} '
+                'zero(s) read as not recorded.'
+            )
+    state.curated = curated
+    return state
+
+
 # Corrects the sources' class only where a reviewed keyword rule
 # disagrees, so it writes its target and decides nothing. In the
 # building curate the target is the evidence column the main vote reads

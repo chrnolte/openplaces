@@ -463,17 +463,31 @@ share:
         wisconsin-statewide:
           - year_built
       # Targets a region fills where it fills only some; every other
-      # column ships as its sources state it. Western NC takes the
-      # model's year built and nothing else (maintainer, 2026-12-15):
-      # its structure values are stated by the roll in 7 of 56
-      # counties, and a model value on the other 79% of buildings was
-      # no better per building than NSI's. The test bundle of
-      # 2026-12-14 also gave dwellings to buildings of non-residential
-      # classes.
+      # column ships as its sources state it. Western NC first took
+      # the model's year built and nothing else (maintainer,
+      # 2026-12-15): its structure values were then stated by the roll
+      # in 7 of 56 counties, and a model value on the other 79% of
+      # buildings was no better per building than NSI's. The test
+      # bundle of 2026-12-14 also gave dwellings to buildings of
+      # non-residential classes, so dwellings stay out.
       # Measured 2026-12-15 on western-nc: of 92,008 dwelling counts the model filled, 18,360 are on Agricultural and 9,994 on Professional Technical Services buildings.
+      # Structure value too, where it is still empty (maintainer,
+      # 2026-12-15, "YB2 zeros and model"): since the NC parcel curate
+      # fills market values from assessed ones, the roll's figure is on
+      # the buildings of the counties that state one, those cells are
+      # labels (building_imputation.is_estimate) and are kept, and the
+      # model fills only what is left. Two counties state no usable
+      # value and take donors only:
+      # Measured 2026-12-15 on US-NC-UNI: land and improvement value 0 on every lot, a total on 94.8%; structure value empty on all 95,561 primary buildings.
+      # Measured 2026-12-15 on US-NC-YAN: land and improvement value 0 on every lot, no total; structure value empty on all 13,312 primary buildings.
+      # The value model reads the model's own dwelling count as an
+      # input, the non-residential ones included; that count is not
+      # written. Not measured: a leave-county-out of structure value
+      # with the assessed-filled labels.
       only_targets:
         western-nc:
           - year_built
+          - structure_value
       # No land-market inputs (location_recipe): the PLACES lab regions
       # and their 2010 land values are held pending review
       # (redistribution_restricted), and restricted evidence never
