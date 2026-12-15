@@ -190,6 +190,37 @@ def test_the_recipe_writes_codes_and_withholds_private_site_names(monkeypatch):
     assert pd.isna(evidence.loc['e', 'protected_open_space_site_massgis'])
 
 
+def test_the_recipe_withholds_private_site_names_stored_as_labels(monkeypatch):
+    # The ingest decodes the geodatabase's coded fields, so the stored
+    # layer holds 'Private' and 'State', never 'P' and 'S'. The rule
+    # listed only the code until 2026-12-15 and withheld nothing.
+    labels = {'S': 'State', 'P': 'Private'}
+    sites = _sites()
+    sites['protected_open_space_owner_type'] = sites[
+        'protected_open_space_owner_type'
+    ].map(labels)
+    monkeypatch.setattr(overlay_module, '_load_reference', lambda *a: sites)
+    evidence = _run(_state()).evidence
+
+    assert evidence.loc['e', 'protected_open_space_owner_type_massgis'] == 'Private'
+    assert pd.isna(evidence.loc['e', 'protected_open_space_site_massgis'])
+    assert evidence.loc['a', 'protected_open_space_site_massgis'] == 'Fells'
+
+
+def test_no_owner_type_but_private_for_profit_is_withheld():
+    # The other owner types' names are organizations and public bodies;
+    # a label that merely starts with Private (the nonprofit) is not
+    # the for-profit one.
+    step = next(
+        s
+        for s in get_recipe_by_id(ENRICH)['pipeline']
+        if s['step'] == 'overlay_reference_polygons'
+    )
+
+    assert set(step['withhold']['values']) == {'Private', 'P'}
+    assert step['withhold']['columns'] == ['protected_open_space_site']
+
+
 def test_a_unit_outside_the_layer_gets_every_column_missing(monkeypatch):
     def _load(recipe_id, admin_id):
         raise AssertionError('no reference is read outside its scope')
