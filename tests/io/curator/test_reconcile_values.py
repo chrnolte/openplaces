@@ -99,6 +99,85 @@ def test_an_imputed_source_without_a_sidecar_raises():
         )
 
 
+def _years(parcel, ncdps):
+    return pd.DataFrame(
+        {
+            'year_built_parcel': pd.Series(parcel, dtype='float64'),
+            'year_built_footprint_ncdps': pd.Series(ncdps, dtype='float64'),
+        }
+    )
+
+
+def _pick_year(df):
+    return pick_first_value(
+        _state(df),
+        priority={'year_built': ['year_built_parcel', 'year_built_footprint_ncdps']},
+        valid_range={'year_built': [1500, 2035]},
+        placeholder_below={'year_built': 1800},
+    ).curated
+
+
+def test_a_year_standing_alone_as_a_spike_is_read_as_missing():
+    # A fabricated county: 60 buildings on 1600 in the roll's lane, two
+    # stray years near it, the rest recent. The other lane states a
+    # real year on the first building.
+    parcel = [1600.0] * 60 + [1612.0, 1640.0] + [1975.0] * 30
+    ncdps = [1984.0] + [None] * (len(parcel) - 1)
+    out = _pick_year(_years(parcel, ncdps))
+
+    # The placeholder falls through to the next lane, which is credited
+    assert out['year_built'].iloc[0] == 1984.0
+    assert out['year_built_source'].iloc[0] == 'ncdps'
+    # and stays empty, unlabeled, where no lane states a year.
+    assert out['year_built'].iloc[1:60].isna().all()
+    assert out['year_built_source'].iloc[1:60].isna().all()
+    # The stray early years are too few to call a placeholder.
+    assert out['year_built'].iloc[60:62].tolist() == [1612.0, 1640.0]
+    assert out['year_built'].iloc[62:].eq(1975.0).all()
+
+
+def test_a_real_early_year_with_neighbors_stays():
+    # A fabricated old town: 60 buildings on 1750, a rounded but real
+    # year, and 40 spread over the decades around it.
+    parcel = [1750.0] * 60 + [float(y) for y in range(1730, 1770)]
+    out = _pick_year(_years(parcel, [None] * len(parcel)))
+
+    assert out['year_built'].notna().all()
+    assert out['year_built'].eq(1750.0).sum() == 61
+
+
+def test_a_recent_year_is_never_tested_as_a_placeholder():
+    # One subdivision built in one year, and nothing else in the lane.
+    parcel = [2005.0] * 80
+    out = _pick_year(_years(parcel, [None] * len(parcel)))
+
+    assert out['year_built'].eq(2005.0).all()
+
+
+def test_each_lane_is_tested_on_its_own():
+    # 1600 is a placeholder in the roll's lane only: 30 buildings carry
+    # it in the other lane, too few to test, and keep it.
+    parcel = [1600.0] * 60 + [None] * 30
+    ncdps = [None] * 60 + [1600.0] * 30
+    out = _pick_year(_years(parcel, ncdps))
+
+    assert out['year_built'].iloc[:60].isna().all()
+    assert out['year_built'].iloc[60:].eq(1600.0).all()
+
+
+def test_the_building_curate_reads_placeholder_years_as_missing():
+    from openplaces.recipe import get_recipe_by_id
+
+    steps = [
+        s
+        for s in get_recipe_by_id('US_building-openplaces-2026')['pipeline']
+        if s['step'] == 'pick_first_value' and 'year_built' in s['priority']
+    ]
+    (step,) = steps
+
+    assert step['placeholder_below'] == {'year_built': 1800}
+
+
 def test_real_source_still_wins_over_imputed_when_present():
     df = pd.DataFrame(
         {

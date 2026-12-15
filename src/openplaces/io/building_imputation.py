@@ -1782,8 +1782,16 @@ class Imputer:
             y = drop_rare_classes(y.astype('string')).astype('string')
         return y
 
-    def run(self, log=print) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Fill every target; return filled columns and imputed flags."""
+    def run(
+        self, log=print, targets: tuple[str, ...] = ()
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Fill every target; return filled columns and imputed flags.
+
+        With *targets*, the run stops after the last of them in the
+        order of TARGETS. The targets before it are still filled,
+        because a later model reads them as inputs, so a named target
+        gets the value a full run gives it.
+        """
         filled = pd.DataFrame(index=self.frame.index)
         flags = pd.DataFrame(index=self.frame.index)
         self.chain_categories = {}
@@ -1791,7 +1799,11 @@ class Imputer:
         self.donors_only = {}
         # Price-level factors of counties without value labels.
         self.price_anchor = {}
-        for spec in TARGETS:
+        specs = TARGETS
+        if targets:
+            last = max(i for i, t in enumerate(TARGETS) if t.column in targets)
+            specs = TARGETS[: last + 1]
+        for spec in specs:
             if spec.column not in self.frame.columns:
                 # A curated inventory built before the column existed
                 # (the measures, 2026-10-28) has nothing to fill from.
@@ -2773,6 +2785,45 @@ def own_labels_only(spec: dict, region: str | None = None) -> tuple[str, ...]:
     return tuple(str(column) for column in value)
 
 
+def only_targets(spec: dict, region: str | None = None) -> tuple[str, ...]:
+    """The targets a region's delivery fills, where it fills only some.
+
+    The recipe's `only_targets` maps a region id to target columns;
+    given *region*, this returns that region's list, empty for a region
+    it does not name: every target is filled. A spec already resolved
+    for its region holds the list itself, and *region* is not needed.
+
+    A region whose other columns are better left as their sources state
+    them names the columns it needs here (maintainer, 2026-12-15:
+    western-nc fills year built only, its structure values come from
+    the roll). The columns left out ship as an unimputed bundle ships
+    them; the adjusted structure value and the appraisal year are
+    still written, from the stated values.
+
+    Raises
+    ------
+    ValueError
+        For a column that is no target, and for a region map read
+        without its region.
+    """
+    value = spec.get('only_targets') or ()
+    if isinstance(value, dict):
+        if region is None:
+            raise ValueError(
+                'only_targets maps regions to targets; resolve it for the '
+                'region delivered first.'
+            )
+        value = value.get(region) or ()
+    columns = tuple(str(column) for column in value)
+    known = {t.column for t in TARGETS}
+    unknown = sorted(set(columns) - known)
+    if unknown:
+        raise ValueError(
+            f'only_targets names {unknown}; the targets are {sorted(known)}'
+        )
+    return columns
+
+
 def price_anchor(spec: dict, region: str | None = None) -> str:
     """How a region's counties without value labels get their level.
 
@@ -3285,7 +3336,10 @@ def impute_delivery(
             f'scaling (check appraisal-years.csv): {level["flagged"]}',
             stacklevel=2,
         )
-    filled, flags = imputer.run(log=log)
+    # A region that fills only some targets (only_targets) writes
+    # those and leaves every other column as the pooled rows hold it.
+    only = only_targets(spec)
+    filled, flags = imputer.run(log=log, targets=only)
     # Open values only: these models were fit on the delivery's frame
     # after every restricted and share-alike value was withheld from it,
     # so no such value reached a filled cell, and redaction's rule 5
@@ -3294,7 +3348,11 @@ def impute_delivery(
     # dotted version would read as an entity crossing.
     token = _model_label(version)
     block = pd.DataFrame(index=frame.index)
-    targets = [t for t in TARGETS if t.column in filled.columns]
+    targets = [
+        t
+        for t in TARGETS
+        if t.column in filled.columns and (not only or t.column in only)
+    ]
     for target in targets:
         column = target.column
         source = f'{column}_source'
@@ -3322,6 +3380,10 @@ def impute_delivery(
         # No NSI year or structure value reaches a delivery: such cells
         # outside the imputed rows (secondary buildings) are emptied
         # with their source. Other columns ship NSI-sourced values.
+        if column not in block.columns:
+            # Not a target of this region: left as the pooled rows
+            # hold it, as an unimputed bundle ships it.
+            continue
         nsi = is_nsi_token(frame[f'{column}_source'].fillna(''))
         drop = nsi & ~flags[column]
         block.loc[drop, [column, f'{column}_source']] = np.nan

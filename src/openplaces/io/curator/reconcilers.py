@@ -60,6 +60,63 @@ def _imputed_column_tokens(curated, col: str) -> pd.Series:
     return curated[side].astype(object)
 
 
+def find_placeholder_values(
+    values: pd.Series,
+    below: float,
+    min_count: int = 50,
+    window: float = 25,
+    ratio: float = 10,
+) -> list[float]:
+    """Return the values of a column that stand alone as a spike.
+
+    A source that knows no year often writes one fixed year instead of
+    leaving the cell empty. Where that year is inside the plausible
+    range, a range cannot tell it from a real one; its distribution
+    can. A real old year has neighbors: a county with buildings of
+    1790 has buildings of the 1780s and 1800s too. A placeholder has
+    none: thousands of rows on one year and almost nothing near it.
+
+    A value is returned where it lies below *below*, at least
+    *min_count* rows state it, and they are at least *ratio* times the
+    rows stating any other value within *window* of it. Nothing is
+    compared across sources or units: the test reads one column of the
+    table at hand.
+
+    Only values below *below* are tested, because the test is unsafe
+    for recent years: a source that labels one subdivision states one
+    recent year and little near it, and that year is real.
+
+    Parameters
+    ----------
+    values : pandas.Series
+        One candidate column; text that is no number counts as missing.
+    below : float
+        Only values under this are tested.
+    min_count : int, optional
+        The least rows a value needs to be tested (default 50).
+    window : float, optional
+        How far, on either side, other values count as neighbors
+        (default 25).
+    ratio : float, optional
+        How many times the neighbors' rows the value's rows must be
+        (default 10).
+
+    Returns
+    -------
+    list of float
+        The placeholder values, ascending; empty where there is none.
+    """
+    numbers = pd.to_numeric(values, errors='coerce').dropna()
+    counts = numbers.value_counts()
+    found = []
+    for value, n in counts[(counts.index < below) & (counts >= min_count)].items():
+        near = (counts.index >= value - window) & (counts.index <= value + window)
+        neighbors = int(counts[near].sum()) - int(n)
+        if n >= ratio * neighbors:
+            found.append(float(value))
+    return sorted(found)
+
+
 @_register(
     'pick_first_value',
     phase='reconcile',
@@ -72,6 +129,7 @@ def pick_first_value(
     state: CurateState,
     priority: dict[str, list[str]],
     valid_range: dict[str, list[float]] | None = None,
+    placeholder_below: dict[str, float] | None = None,
 ) -> CurateState:
     """Pick each target's first present value from source columns, in order.
 
@@ -99,6 +157,15 @@ def pick_first_value(
         through to the next source instead of shipping a sentinel (an
         assessor roll's year_built of 1 or 1000 meaning "unknown"), and
         provenance credits the source that actually supplied the value.
+    placeholder_below : dict of {feature: number}, optional
+        Per feature, the value under which a candidate column is
+        searched for a placeholder inside the range: one value that
+        thousands of rows state and almost none state anything near
+        (:func:`find_placeholder_values`, each candidate column of the
+        unit on its own). Such a value is treated as missing, like an
+        out-of-range one. `{year_built: 1800}` reads a county's 1600
+        on 6,069 buildings as no year and keeps a town's real 1700s,
+        which have neighbors.
     """
     from openplaces.core.attribute_registry import resolve_valid_range
     from openplaces.io.curator.provenance import record_source, record_sources
@@ -114,6 +181,19 @@ def pick_first_value(
             lo, hi = resolve_valid_range(bounds)
             numeric = sub.apply(pd.to_numeric, errors='coerce')
             sub = sub.where(numeric.ge(lo) & numeric.le(hi))
+        below = (placeholder_below or {}).get(feature)
+        if below is not None:
+            for col in cols:
+                found = find_placeholder_values(sub[col], below)
+                if not found:
+                    continue
+                hit = pd.to_numeric(sub[col], errors='coerce').isin(found)
+                sub = sub.assign(**{col: sub[col].mask(hit)})
+                if state.verbose:
+                    print(
+                        f'  pick_first_value: {col} placeholder '
+                        f'{found} on {int(hit.sum()):,d} rows, read as missing'
+                    )
         curated[feature] = sub.bfill(axis=1).iloc[:, 0]
         # Record which source column supplied each chosen value: the token is the
         # winning column's provenance suffix (parcel/nsi/overture).

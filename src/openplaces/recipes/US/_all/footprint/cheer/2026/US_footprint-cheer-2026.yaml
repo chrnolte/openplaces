@@ -414,6 +414,12 @@ share:
       regions:
         - cheer-eastern-nc
         - cheer-coastal-tx
+        # Since the year-built rule (c04caa9f) no NSI block median is
+        # a building's year, and 27.5% of the region's buildings had
+        # none; the model fills them, marked imputed (maintainer,
+        # 2026-12-10). Eight counties have under 1% year labels and
+        # take donors only. Year built only: see only_targets.
+        - western-nc
         # Test runs (plans/building-imputation-ma-wi-fl-regions.md);
         # nothing from them is published while the sources' terms
         # are open.
@@ -455,6 +461,18 @@ share:
       # not stand for the state's (maintainer, 2026-11-05).
       own_labels_only:
         wisconsin-statewide:
+          - year_built
+      # Targets a region fills where it fills only some; every other
+      # column ships as its sources state it. Western NC takes the
+      # model's year built and nothing else (maintainer, 2026-12-15):
+      # its structure values are stated by the roll in 7 of 56
+      # counties, and a model value on the other 79% of buildings was
+      # no better per building than NSI's. The test bundle of
+      # 2026-12-14 also gave dwellings to buildings of non-residential
+      # classes.
+      # Measured 2026-12-15 on western-nc: of 92,008 dwelling counts the model filled, 18,360 are on Agricultural and 9,994 on Professional Technical Services buildings.
+      only_targets:
+        western-nc:
           - year_built
       # No land-market inputs (location_recipe): the PLACES lab regions
       # and their 2010 land values are held pending review

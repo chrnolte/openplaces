@@ -542,6 +542,16 @@ pipeline:
       depreciated_replacement_cost: [1, 500000000]
       replacement_cost: [1, 500000000]
       year_built: YEAR_BUILT_RANGE
+    # A source's "no year" written as a year inside the range: one
+    # year before 1800 that at least 50 buildings of the unit carry in
+    # one lane, ten times as many as carry any year within 25 of it,
+    # is read as missing (maintainer, 2026-12-15: "keep 1600 out if it
+    # looks like a placeholder"). Wilkes County NC states 1600, and
+    # the county dates from 1778. A real early year has neighbors and
+    # stays. Not measured outside western NC.
+    # Measured 2026-12-15 on western-nc: 6,069 Wilkes buildings carried year built 1600, and 5 buildings of the region any other year from 1600 to 1680.
+    placeholder_below:
+      year_built: 1800
 
   # Vote a single-source occupancy class from Overture counts (>=2 is Multi-Family,
   # <=1 is Single-Family) to serve as a low-weight fallback or tiebreaker.
