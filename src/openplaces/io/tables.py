@@ -527,6 +527,30 @@ def same_table(path_a: str | Path, path_b: str | Path) -> bool:
     return a.schema.remove_metadata().equals(b.schema.remove_metadata()) and a.equals(b)
 
 
+def _discard(temp: Path) -> None:
+    """Delete *temp*, retrying while another process holds it.
+
+    A sync client (Dropbox) opens a new file moments after it is
+    written, and Windows then refuses the delete. The table this temp
+    holds is already in place, so a temp that stays held is left behind
+    with a warning instead of failing the job: its name matches no
+    `*.parquet` glob.
+    """
+    for wait in (*REPLACE_BACKOFF_S, None):
+        try:
+            temp.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            if wait is None:
+                warnings.warn(
+                    f'Could not delete {temp}: another process holds it. '
+                    'The file is a leftover and can be deleted.',
+                    stacklevel=2,
+                )
+                return
+            time.sleep(wait)
+
+
 def _replace(temp: Path, target: Path) -> None:
     """Move *temp* onto *target*, retrying while the target is held.
 
@@ -540,7 +564,7 @@ def _replace(temp: Path, target: Path) -> None:
         except Exception:
             equal = False
         if equal:
-            temp.unlink(missing_ok=True)
+            _discard(temp)
             return
     for wait in (*REPLACE_BACKOFF_S, None):
         try:

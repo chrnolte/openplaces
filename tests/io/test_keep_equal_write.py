@@ -10,6 +10,7 @@ import os
 
 import geopandas as gpd
 import pandas as pd
+import pytest
 from shapely.geometry import box
 
 import openplaces.io.tables as tables
@@ -35,6 +36,40 @@ def test_the_same_table_keeps_the_old_file(tmp_path, monkeypatch):
 
     assert os.path.getmtime(target) == before
     assert [p.name for p in tmp_path.iterdir()] == ['x.parquet']
+
+
+def test_a_held_temp_file_is_retried_and_never_fails_the_write(tmp_path, monkeypatch):
+    target = tmp_path / 'x.parquet'
+    tables.to_parquet(_frame(), target)
+    before = _age(target)
+    monkeypatch.setenv(tables.KEEP_EQUAL_ENV, '1')
+    monkeypatch.setattr(tables, 'REPLACE_BACKOFF_S', (0.0, 0.0))
+    real_unlink = type(target).unlink
+    attempts = []
+
+    def held_twice(self, missing_ok=False):
+        attempts.append(self.name)
+        if len(attempts) <= 2:
+            raise PermissionError(32, 'held by another process')
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(type(target), 'unlink', held_twice)
+    tables.to_parquet(_frame(), target)
+
+    assert len(attempts) == 3
+    assert os.path.getmtime(target) == before
+    assert [p.name for p in tmp_path.iterdir()] == ['x.parquet']
+
+    # Held for good: the write still succeeds, with a warning, and the
+    # leftover matches no *.parquet glob.
+    def always_held(self, missing_ok=False):
+        raise PermissionError(32, 'held by another process')
+
+    monkeypatch.setattr(type(target), 'unlink', always_held)
+    with pytest.warns(UserWarning, match='Could not delete'):
+        tables.to_parquet(_frame(), target)
+    assert os.path.getmtime(target) == before
+    assert [p.name for p in tmp_path.glob('*.parquet')] == ['x.parquet']
 
 
 def test_a_different_table_replaces_it(tmp_path, monkeypatch):

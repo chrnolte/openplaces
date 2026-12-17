@@ -132,6 +132,19 @@ def test_affected_jobs_and_their_downstream_are_chosen_and_earlier_stages_not(ro
     assert chosen['ingest'] == []
 
 
+def test_an_ingest_file_missing_here_is_named(root):
+    graph = _graph(root)
+    spines = [n for n in graph.jobs if n.stage == 'harmonize']
+    assert panel.find_missing_ingests(graph, spines) == []
+    (root / 'src-a.parquet').unlink()
+    # Read by both spines, listed once; a missing spine is no ingest.
+    (root / 'spine-b.parquet').unlink()
+    curate = [n for n in graph.jobs if n.stage == 'curate']
+    assert panel.find_missing_ingests(graph, [*spines, *curate]) == [
+        ('ingest_src-a_XX-AA', root / 'src-a.parquet')
+    ]
+
+
 def test_an_affected_ingest_is_reported_and_runs_only_when_asked(root):
     graph = _graph(root)
     changed = frozenset({'src/openplaces/io/ingester/y.py'})
