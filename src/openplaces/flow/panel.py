@@ -935,7 +935,9 @@ def plan(tier='fast', base='main', pretend=(), ingest=False, make_dag=None) -> d
         dict per unit: admin_id, built (any target output exists here),
         jobs (the graph's size), run, ingest and image (from
         `select_jobs`), problems (job rule to `find_baseline_problem`'s
-        answer) and errors (targets whose graph failed).
+        answer), errors (targets whose graph failed), baseline_jobs
+        (how many jobs `baseline` would run) and missing_ingests
+        (`find_missing_ingests` for those jobs).
     """
     panel = load_panel()
     merge_base, changed = find_changed_files(base, pretend)
@@ -950,6 +952,7 @@ def plan(tier='fast', base='main', pretend=(), ingest=False, make_dag=None) -> d
             problem = find_baseline_problem(graph, node, merge_base)
             if problem:
                 problems[rule_name(node)] = problem
+        baseline_jobs = _baseline_jobs(graph, everything=False)
         rows.append(
             {
                 'admin_id': graph.admin_id,
@@ -957,10 +960,40 @@ def plan(tier='fast', base='main', pretend=(), ingest=False, make_dag=None) -> d
                 'jobs': len(graph.jobs),
                 'errors': graph.errors,
                 'problems': problems,
+                'baseline_jobs': len(baseline_jobs),
+                'missing_ingests': find_missing_ingests(graph, baseline_jobs),
                 **chosen,
             }
         )
     return {'merge_base': merge_base, 'changed': changed, 'units': rows}
+
+
+def find_missing_ingests(graph: UnitGraph, jobs) -> list[tuple[str, Path]]:
+    """Ingest files *jobs* read that are not on this machine.
+
+    `baseline` and `check` never ingest (an ingest may download), so a
+    job reading such a file fails. Only files an ingest job of the
+    unit's graph writes are listed: another missing input may be a held
+    recipe or an opt-in lane, which the reading job handles. An ingest
+    that exists but was written by an older schema is not detected
+    here; the job that reads it says so when it runs.
+
+    Returns
+    -------
+    list of tuple
+        (ingest rule, missing path), each path once, sorted.
+    """
+    produced = {}
+    for node in graph.jobs:
+        if node.stage == 'ingest':
+            for output in graph.outputs(node):
+                produced[Path(output)] = rule_name(node)
+    missing = {}
+    for node in jobs:
+        for path in graph.inputs(node):
+            if path in produced and not path.exists():
+                missing[path] = produced[path]
+    return sorted((rule, path) for path, rule in missing.items())
 
 
 def format_plan(result: dict) -> str:
@@ -991,6 +1024,12 @@ def format_plan(result: dict) -> str:
                 f'  {len(unit["problems"])} baseline problems: run `panel '
                 'baseline` on main'
             )
+        if unit.get('baseline_jobs'):
+            lines.append(f'  `panel baseline` would run {unit["baseline_jobs"]} jobs')
+        for rule, path in unit.get('missing_ingests', ()):
+            lines.append(f'  ingest missing here ({rule}): {path}')
+        if unit.get('missing_ingests'):
+            lines.append('  ingest these first: the panel never ingests')
     return '\n'.join(lines)
 
 

@@ -284,7 +284,10 @@ build; a test requires a fast unit for every trait. `plan` runs
 nothing: per unit, the jobs a check would rerun and which of their
 outputs are missing here or were not built by the base's code
 (`--pretend-changed PATH` adds files to the changed set, to try the
-selection). `baseline`, on main, reruns in place every harmonize,
+selection), how many jobs `baseline` would run, and each ingest file
+those jobs read that is not on this machine: the panel never ingests,
+so such a unit has to be ingested first. An ingest that exists but was
+written under an older schema is found only by the job that reads it. `baseline`, on main, reruns in place every harmonize,
 enrich and curate job of the tier whose output is missing, older than
 an input or built by code that changed since (the staleness report's
 test), and every job downstream of one; `--all` reruns every job. Each
