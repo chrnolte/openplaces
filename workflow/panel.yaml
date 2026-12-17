@@ -1,0 +1,109 @@
+# The regression panel (python -m openplaces.flow.panel; see
+# src/openplaces/flow/README.md). It names places, so it lives here and
+# not under src/.
+#
+# targets: the curate recipes whose graphs a check reruns, one per
+# entity a delivery ships. US_footprint-cheer-2026 is the footprint
+# delivery and reads US_building-openplaces-2026; parcels read
+# US_property-openplaces-2026.
+#
+# traits: a closed list. A defect found in a county with a trait no
+# unit has adds a trait and a unit. A trait is written down only after
+# a count on a stored build shows it; the count is in the comment above
+# the unit that has it. Every trait needs a unit in the fast tier
+# (tests/flow/test_panel.py).
+#
+# tiers: fast is the merge condition; full runs before a delivery and
+# includes the fast units.
+
+targets:
+  - US_parcel-openplaces-2026
+  - US_property-openplaces-2026
+  - US_building-openplaces-2026
+  - US_footprint-cheer-2026
+  - US_transaction-openplaces-2026
+
+traits:
+  empty-or-zero-value-column: >-
+    A value or count column the roll states as nothing, or as 0, on
+    every lot of the unit.
+  vacant-improved-labels: >-
+    The roll's use labels say only Vacant or Improved.
+  assessed-values-only: >-
+    The roll states assessed values only, no market value.
+  new-england-town-condos: >-
+    A New England town at level 3, whose roll is heavy in condominium
+    units stacked on shared lots.
+  county-recipes-beside-state-source: >-
+    The county has recipes of its own beside a statewide source.
+  roll-states-stories: >-
+    The roll states story counts.
+  many-manufactured-homes: >-
+    A large share of the buildings stand on lots with manufactured
+    homes.
+  county-layer-over-statewide: >-
+    The county's own parcel layer draws the lots, over the statewide
+    parcel layer.
+
+units:
+  # Counts below are on the builds stored on the maintainer's
+  # workstation, read 2026-12-16 (NC OneMap ingest, parcel geospine,
+  # parcel spine, building curate).
+  #
+  # Yancey: the parcel spine's total_value is empty on 17,309 of
+  # 17,309 lots; NC OneMap's n_buildings is 0 and year_built empty on
+  # all 17,309 rows; NC OneMap's value_type reads Assessed on all
+  # 17,309.
+  - admin_id: US-NC-YAN
+    tier: fast
+    traits: [empty-or-zero-value-column, assessed-values-only]
+  # Surry: use_group reads Vacant or Improved on 44,283 of 44,287
+  # geospine lots (Yancey and Tyrrell: on none); NC OneMap's
+  # value_type reads Assessed on all 44,287 rows.
+  - admin_id: US-NC-SUR
+    tier: fast
+    traits: [vacant-improved-labels, assessed-values-only]
+  # Tyrrell: NC OneMap's value_type reads Assessed on all 4,250 rows;
+  # the property spine states n_stories on 1,376 of 5,405 rows (from
+  # US-NC-TYR_property-tyrrellcounty-2026); 1,421 of 4,206 building
+  # curate rows stand on a lot with a manufactured home
+  # (n_manufactured_homes_per_parcel > 0), against 3,887 of 18,876 in
+  # Yancey, 16,164 of 60,616 in Surry and 1,256 of 27,294 in Currituck.
+  - admin_id: US-NC-TYR
+    tier: fast
+    traits: [assessed-values-only, roll-states-stories, many-manufactured-homes]
+  # Currituck: NC OneMap's value_type reads Assessed on all 27,779
+  # rows; the county layer (US-NC-CUR_parcel-currituckcounty-2026)
+  # draws 27,807 of 27,813 geospine lots (geometry_source), NC OneMap
+  # the other 6.
+  - admin_id: US-NC-CUR
+    tier: fast
+    traits: [assessed-values-only, county-layer-over-statewide]
+  # Somerville: 19,008 property spine rows on 13,414 lots; 1,989 lots
+  # hold more than one property, 7,454 properties in all.
+  - admin_id: US-MA-SOM
+    tier: fast
+    traits: [new-england-town-condos]
+  # Huntingdon: county recipes for parcels and footprints
+  # (huntingdonco); the county layer draws all 30,110 lots, and 17,745
+  # of 54,297 footprint geospine rows, beside OpenBuildingMap's 33,700.
+  # PASDA's statewide parcels do not cover the county (flow README).
+  - admin_id: US-PA-HU
+    tier: fast
+    traits: [county-recipes-beside-state-source]
+  - admin_id: US-WI-VI
+    tier: full
+  - admin_id: US-FL-LA
+    tier: full
+  - admin_id: US-TX-GAL
+    tier: full
+  - admin_id: US-NC-NHA
+    tier: full
+  - admin_id: US-DC-DC
+    tier: full
+  - admin_id: US-MD-MO
+    tier: full
+  - admin_id: US-NJ-CU
+    tier: full
+  - admin_id: US-TX-HRD
+    tier: full
