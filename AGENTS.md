@@ -252,6 +252,9 @@ county or state the repository does not cover yet.
   Collaborators are humans, agents are software. Co-authorship is reserved for people.
   This overrides any default that appends an agent co-author line; see your own
   tool-specific instruction file for the trailer yours appends.
+- A branch that changes `src/openplaces/` or a recipe is handed to
+  the coordinator with the summary of `python -m openplaces.flow.panel
+  check` run on it (fast tier). The full tier runs before a delivery.
 
 ## Commands
 

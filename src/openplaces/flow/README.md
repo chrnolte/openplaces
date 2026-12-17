@@ -274,6 +274,73 @@ geospine reloads its own link sidecars on the same terms, so a rerun
 after a code change can reproduce what the old code computed. For the
 same reason the Snakefile runs every harmonize job with `--reprocess`.
 
+**A branch is checked by rerunning a panel of units, not by reading
+its diff** (`flow/panel.py`, `python -m openplaces.flow.panel`).
+`workflow/panel.yaml` names the units, in a `fast` tier (the merge
+condition) and a `full` tier (before a delivery, fast units included),
+the curate recipes whose graphs are rerun, and a closed list of
+traits, each written down with the count that showed it on a stored
+build; a test requires a fast unit for every trait. `plan` runs
+nothing: per unit, the jobs a check would rerun and which of their
+outputs are missing here or were not built by the base's code
+(`--pretend-changed PATH` adds files to the changed set, to try the
+selection). `baseline`, on main, reruns in place every harmonize,
+enrich and curate job of the tier whose output is missing, older than
+an input or built by code that changed since (the staleness report's
+test), and every job downstream of one; `--all` reruns every job. Each
+job's wall time, the peak resident memory of its process tree (psutil,
+sampled every half second) and its rows replace its earlier row in
+`<logs>/panel/baseline.csv`. `check`, on the branch, takes the files
+changed between the merge base of `--base` (default main) and the
+working tree, uncommitted and untracked ones under `src/` included,
+and per unit picks the jobs whose dependencies meet them, as the
+staleness report computes them but with no sample-rerun clearing, and
+everything downstream of those. An affected ingest is listed, not rerun
+(it may download), unless `--ingest`; an image-model enrich job never
+reruns. The jobs run in build order through `run_stage --reprocess
+--keep-if-equal`, with `PYTHONPATH` set to the checkout's `src/`, so
+the branch's code runs whatever is installed.
+**A unit whose baseline is stale is not checked.** When a job to rerun
+has no commit in its output's footer, or one that differs from
+the merge base in a file the job depends on (a registry row only where
+it names a column of the job's tables), the counts would mix the
+branch's change with older ones: the check skips the unit, says so,
+and exits 1. Run `panel baseline` on main first. A job whose output
+does not exist on this machine (a transaction curate in a unit with no
+transaction source) is left out with its consumers and named in the
+summary, and the unit's other jobs are checked; a `baseline` job that
+fails holds back only the jobs downstream of it.
+**Every file a rerun may rewrite is copied first and copied back with
+its mtime.** Before a unit runs, each declared output and every file
+beside it whose name starts with the output's stem and an underscore
+(geometry sidecars, the link sidecars a geospine reloads, the
+harmonizer's `_checkpoint.parquet`, an enrich step's `_crosswalk`, and
+the enrich outputs filed beside a spine) goes to
+`<logs>/panel/<run>/backup/<unit>/`, with a `manifest.json` of the
+originals. After the jobs, failed or not, each rewritten file is
+compared with its copy: column digests first (`io.tables.file_digests`),
+then, for each column whose digest differs, the changed cells
+(`io.steps._compare`), rows aligned on the column pandas stored as the
+index where it is unique (every column is compared when that key
+changed), by position otherwise; added and removed columns and rows
+are counted. The copies then go back, unless `--keep`, so the data
+root holds main's outputs and no downstream job reads as stale. A
+file in those folders that changed and had no copy is listed in the
+report and left as it is. `changes.csv` (unit, stage, recipe, table,
+column, change, n_rows, n_total) and `timing.csv` (per job, with the
+baseline's time) go to `<logs>/panel/<run>/`; the printed summary
+gives the changed columns per unit and, per stage, the total time
+against the baseline's for the same jobs, flagged above 5% (flagged,
+never failed). `check` exits 1 when a job failed, a unit's baseline
+was stale, or, with `--expect PATTERN ...` (shell patterns on the
+column, or `recipe:column`), a changed column matches no pattern.
+**One `baseline` or `check` at a time per logs folder**: both hold
+`<logs>/panel/panel.lock`, taken over only from a process that no
+longer runs, because two checks would restore over each other. Each
+unit is rerun on its own, so a job two units share runs once for each.
+A heavy local run takes a machine slot first (the coordination
+`slots.py`); the panel does not take one itself.
+
 **A job whose inputs and code are unchanged exits without running.**
 The mtime trigger reruns every consumer of a rewritten file, though
 most read none of the columns that changed. A harmonize, enrich or
