@@ -512,9 +512,12 @@ KEEP_EQUAL_ENV = 'OPENPLACES_KEEP_EQUAL'
 def same_table(path_a: str | Path, path_b: str | Path) -> bool:
     """Return whether two parquet files hold the same table.
 
-    Column names, types, order and every value must agree; footer
-    metadata (the build commit, pandas' schema notes) is ignored, so a
-    rewrite by newer code of identical content counts as the same.
+    Column names, types, order and every value must agree, and so must
+    the footer apart from the keys that describe the run (the build
+    commit, the run record, the digests), so a rewrite by newer code of
+    identical content counts as the same. A footer key a reader checks
+    (a link sidecar's fingerprint of its inputs) is part of the table:
+    the same rows under a new fingerprint are a different file.
 
     Parameters
     ----------
@@ -524,7 +527,18 @@ def same_table(path_a: str | Path, path_b: str | Path) -> bool:
     import pyarrow.parquet as pq
 
     a, b = pq.read_table(path_a), pq.read_table(path_b)
-    return a.schema.remove_metadata().equals(b.schema.remove_metadata()) and a.equals(b)
+    if not a.schema.remove_metadata().equals(b.schema.remove_metadata()):
+        return False
+    # Compared before the rows: a kept file with the old footer would
+    # read as stale (or as current) against inputs it was not built on.
+    if _stable_footer(a.schema.metadata) != _stable_footer(b.schema.metadata):
+        return False
+    return a.equals(b)
+
+
+def _stable_footer(footer: dict | None) -> dict:
+    """The footer keys that describe the table, not the run."""
+    return {k: v for k, v in (footer or {}).items() if k not in _VOLATILE_METADATA}
 
 
 def _discard(temp: Path) -> None:

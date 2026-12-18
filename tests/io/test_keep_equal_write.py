@@ -10,6 +10,7 @@ import os
 
 import geopandas as gpd
 import pandas as pd
+import pyarrow.parquet as pq
 import pytest
 from shapely.geometry import box
 
@@ -32,10 +33,25 @@ def test_the_same_table_keeps_the_old_file(tmp_path, monkeypatch):
     before = _age(target)
     monkeypatch.setenv(tables.KEEP_EQUAL_ENV, '1')
 
-    tables.to_parquet(_frame(), target, file_metadata={'other': 'footer'})
+    tables.to_parquet(_frame(), target, file_metadata={tables.RUN_RECORD_KEY: 'run 2'})
 
     assert os.path.getmtime(target) == before
     assert [p.name for p in tmp_path.iterdir()] == ['x.parquet']
+
+
+def test_the_same_rows_under_a_new_footer_key_replace_the_file(tmp_path, monkeypatch):
+    # A link sidecar's footer holds a fingerprint of its inputs, which a
+    # reader checks: the old file kept under it would read as stale.
+    target = tmp_path / 'x.parquet'
+    tables.to_parquet(_frame(), target, file_metadata={'openplaces:link': 'inputs 1'})
+    before = _age(target)
+    monkeypatch.setenv(tables.KEEP_EQUAL_ENV, '1')
+
+    tables.to_parquet(_frame(), target, file_metadata={'openplaces:link': 'inputs 2'})
+
+    assert os.path.getmtime(target) > before
+    footer = pq.read_schema(target).metadata
+    assert footer[b'openplaces:link'] == b'inputs 2'
 
 
 def test_a_held_temp_file_is_retried_and_never_fails_the_write(tmp_path, monkeypatch):
@@ -115,10 +131,12 @@ def test_a_geometry_sidecar_is_compared_on_its_own(tmp_path, monkeypatch):
     assert os.path.getmtime(geo) > geo_before
 
 
-def test_same_table_ignores_footer_metadata_but_not_column_order(tmp_path):
-    a, b, c = (tmp_path / f'{n}.parquet' for n in 'abc')
+def test_same_table_ignores_the_run_keys_but_not_column_order(tmp_path):
+    a, b, c, d = (tmp_path / f'{n}.parquet' for n in 'abcd')
     tables.to_parquet(_frame(), a)
-    tables.to_parquet(_frame(), b, file_metadata={'other': 'footer'})
+    tables.to_parquet(_frame(), b, file_metadata={tables.RUN_RECORD_KEY: 'run 2'})
     tables.to_parquet(_frame().assign(more=[0, 0])[['more', 'value']], c)
+    tables.to_parquet(_frame(), d, file_metadata={'other': 'footer'})
     assert tables.same_table(a, b)
     assert not tables.same_table(a, c)
+    assert not tables.same_table(a, d)
