@@ -260,7 +260,10 @@ the wave decides what to force.
 harmless.** `--verify N` reruns N units of each listed (stage, recipe)
 group, spread over output size, in place, through `run_stage
 --reprocess --keep-if-equal`: every parquet write that produces the
-same table as the file in place keeps that file and its mtime. A group
+same table as the file in place keeps that file and its mtime. The
+same table means the same columns, values and footer, apart from the
+footer keys that describe the run: a link sidecar whose rows match
+but whose fingerprint of its inputs is new replaces the file. A group
 whose samples all write the same tables again is recorded in
 `<logs>/code_cleared.csv`, and its other units built by the same code
 leave the report, unless a dependency changed after the verified
