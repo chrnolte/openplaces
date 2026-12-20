@@ -1,0 +1,107 @@
+# Recipe: annual MapBiomas forest layers and annual protection rasters
+# per Colombia parcel, the year-by-year part of the `places` codebase's
+# checkpoints_CO/ inventory. The constant layers of that inventory
+# (elevation, nighttime lights by satellite, travel accessibility,
+# geometry-derived stats) are CO_parcel_land-zonal-stats-multi-2026.
+#
+# A long table (series: true, io/enricher/series.py): one row per
+# parcel and period, one column per layer, written only for the pairs
+# requested: each land acquisition linked to a parcel asks for the year
+# before its purchase year (period_rule before), and every parcel for
+# the latest year (now). Until 2026-12 these layers were 284 steps of
+# the multi recipe, one column per raster and year
+# (mb_forest_{year}_mean, pa_protection_{year}_max, ...); the raster
+# keys keep those names. Only a
+# notebook ran it and nothing read its output; its rasters are not on
+# the workstation where it was converted, so the conversion was not
+# checked against a built output.
+#
+# Rasters: one boolean file per year under
+# mapbiomass_forest_booleans/ (MapBiomas forest, gain, loss,
+# deforestation, 3-year deforestation) and PAs/ (protection), resolved
+# under the raster root. vicinity_coverage computes the 60-pixel
+# neighborhood share on the fly per municipality, padded so that
+# neighboring municipalities count at the boundary, and caches it
+# beside the source raster, for the requested periods only. As before,
+# zonal layers use the default back end; the two vicinity layers and
+# the protection flag take the maximum over the parcel.
+
+description: >-
+  Annual MapBiomas forest, gain, loss, deforestation and its vicinity,
+  and protection and its vicinity, per parcel and requested year.
+
+stage: enrich
+admin_id: CO
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: land-zonal-stats-annual
+  source:
+    source_id: multi
+  version: 2026
+
+spine_geom: true
+
+process_by:
+  admin_level: 3
+
+series: true
+requests:
+  - recipe_id: CO_transaction-spine-2026
+    date: sale_year
+  - from: spine
+    date: now
+
+pipeline:
+  - step: zonal_stats
+    raster_path: mapbiomass_forest_booleans/forestBoolean_mbiomas_{year}.tif
+    years: [1986, 2024]
+    raster_key: mb_forest_{year}
+    column: forest_share_mapbiomas
+    stat: mean
+
+  - step: zonal_stats
+    raster_path: mapbiomass_forest_booleans/forestGain_mbiomas_{year}.tif
+    years: [1986, 2024]
+    raster_key: mb_gain_{year}
+    column: forest_gain_share_mapbiomas
+    stat: mean
+
+  - step: zonal_stats
+    raster_path: mapbiomass_forest_booleans/forestLoss_mbiomas_{year}.tif
+    years: [1986, 2024]
+    raster_key: mb_loss_{year}
+    column: forest_loss_share_mapbiomas
+    stat: mean
+
+  - step: zonal_stats
+    raster_path: mapbiomass_forest_booleans/deforest_mbiomas_{year}.tif
+    years: [1987, 2024]
+    raster_key: mb_deforest_{year}
+    column: deforestation_share_mapbiomas
+    stat: mean
+
+  - step: vicinity_coverage
+    source_raster_path: mapbiomass_forest_booleans/deforest3yr_mbiomas_{year}.tif
+    years: [1989, 2024]
+    raster_key: mb_deforest3yr_vicinity_{year}
+    column: deforestation_vicinity_max_mapbiomas
+    stat: max
+    px_radius: 60
+
+  - step: zonal_stats
+    raster_path: PAs/protectionBoolean_{year}.tif
+    years: [1985, 2024]
+    raster_key: pa_protection_{year}
+    column: protected_max_placeslab
+    stat: max
+
+  - step: vicinity_coverage
+    source_raster_path: PAs/protectionBoolean_{year}.tif
+    years: [1985, 2024]
+    raster_key: pa_protection_vicinity_{year}
+    column: protected_vicinity_max_placeslab
+    stat: max
+    px_radius: 60

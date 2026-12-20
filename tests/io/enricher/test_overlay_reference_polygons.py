@@ -16,6 +16,7 @@ from openplaces.core.schema import AdminId
 from openplaces.io.enricher import EnrichState
 from openplaces.io.enricher import overlay as overlay_module
 from openplaces.io.enricher.overlay import (
+    measure_share_in_effect,
     overlay_reference_polygons,
     overlay_shares,
     yearly_shares,
@@ -139,6 +140,51 @@ def test_the_step_writes_one_share_per_year(monkeypatch):
     assert {f'protected_share_test_{y}' for y in (2010, 2011, 2012)} <= set(evidence)
     assert evidence.loc['b', 'protected_share_test_2011'] == 0
     assert evidence.loc['b', 'protected_share_test_2012'] == pytest.approx(1, rel=1e-3)
+
+
+def test_the_series_step_equals_the_wide_year_columns(monkeypatch):
+    # measure_share_in_effect is the long form of the annual shares:
+    # each year's call writes what the wide step writes for that year.
+    sites = _sites().assign(year=[2005, 2012, None])
+    monkeypatch.setattr(overlay_module, '_load_reference', lambda *a: sites)
+    wide = overlay_reference_polygons(
+        _state(),
+        reference_recipe_id=REFERENCE,
+        share_column='protected_share',
+        suffix='_test',
+        year_column='year',
+        year_range=[2004, 2013],
+        year_share_column='protected_share_test_{year}',
+    ).evidence
+    state = _state()
+    for year in range(2004, 2014):
+        state = measure_share_in_effect(
+            state,
+            reference_recipe_id=REFERENCE,
+            column='protected_share_in_effect_test',
+            year_column='year',
+            year=year,
+        )
+        pd.testing.assert_series_equal(
+            state.evidence['protected_share_in_effect_test'],
+            wide[f'protected_share_test_{year}'],
+            check_names=False,
+            check_dtype=False,
+        )
+    # The intersections were computed once and reused for every year.
+    assert len(state.grid_cache) == 1
+
+
+def test_the_series_step_is_missing_where_the_layer_is(monkeypatch):
+    monkeypatch.setattr(overlay_module, '_load_reference', lambda *a: None)
+    state = measure_share_in_effect(
+        _state(),
+        reference_recipe_id=REFERENCE,
+        column='protected_share_in_effect_test',
+        year_column='year',
+        year=2010,
+    )
+    assert state.evidence['protected_share_in_effect_test'].isna().all()
 
 
 def _state(admin_id='US-MA-MED'):

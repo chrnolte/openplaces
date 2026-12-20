@@ -32,6 +32,11 @@ A recipe can also restrict the reference to rows with given codes
 (``where``) and turn the share into a flag at a stated threshold
 (``flag_column``, ``min_share``). The flag is a fixed cut on one
 measured share: no score, no vote between layers.
+
+For a layer whose polygons carry the year they took effect, the share
+in effect by a year is written as one column per year by the wide step
+(`year_column`, `year_range`, `year_share_column`), or as one column of
+a series table by `measure_share_in_effect`.
 """
 
 from __future__ import annotations
@@ -258,6 +263,49 @@ def yearly_shares(
     return out
 
 
+def _nearby_reference(state: EnrichState, reference_recipe_id: str, where: dict | None):
+    """The spine's polygons and the reference polygons near them.
+
+    Returns
+    -------
+    (entities, nearby) or None
+        Entities with a geometry and the reference polygons that meet
+        the spine's bounding box (restricted by *where*), both in the
+        spine's UTM zone; None where the reference has no saved layer
+        for the unit processed.
+    """
+    reference_recipe = get_recipe_by_id(reference_recipe_id)
+    spine = state.spine
+    ref_admin = _reference_admin_id(reference_recipe, AdminId(str(state.admin_id)))
+    reference = (
+        _load_reference(reference_recipe_id, str(ref_admin)) if ref_admin else None
+    )
+    if reference is None:
+        if state.verbose:
+            print(f'  no {reference_recipe_id} for {state.admin_id}; all missing.')
+        return None
+
+    entities = gpd.GeoSeries(spine.geometry, crs=spine.crs)
+    entities = entities[~entities.is_empty & entities.notna()]
+    crs = entities.estimate_utm_crs()
+    entities = entities.to_crs(crs)
+    bounds = gpd.GeoSeries([shapely.box(*entities.total_bounds)], crs=crs)
+    window = bounds.to_crs(reference.crs).iloc[0]
+    nearby = reference.iloc[
+        reference.sindex.query(window, predicate='intersects')
+    ].to_crs(crs)
+    if where:
+        if where['column'] not in nearby.columns:
+            raise ValueError(
+                f"overlay_reference_polygons: 'where' column {where['column']!r} "
+                f'is not in {reference_recipe_id}.'
+            )
+        nearby = nearby[nearby[where['column']].isin(list(where['values']))]
+    if state.timer:
+        state.timer.mark('load reference polygons')
+    return entities, nearby
+
+
 @_register('overlay_reference_polygons')
 def overlay_reference_polygons(
     state: EnrichState,
@@ -386,33 +434,10 @@ def overlay_reference_polygons(
             )
         return state
 
-    ref_admin = _reference_admin_id(reference_recipe, AdminId(str(state.admin_id)))
-    reference = (
-        _load_reference(reference_recipe_id, str(ref_admin)) if ref_admin else None
-    )
-    if reference is None:
-        if state.verbose:
-            print(f'  no {reference_recipe_id} for {state.admin_id}; all missing.')
+    found = _nearby_reference(state, reference_recipe_id, where)
+    if found is None:
         return _finish()
-
-    entities = gpd.GeoSeries(spine.geometry, crs=spine.crs)
-    entities = entities[~entities.is_empty & entities.notna()]
-    crs = entities.estimate_utm_crs()
-    entities = entities.to_crs(crs)
-    bounds = gpd.GeoSeries([shapely.box(*entities.total_bounds)], crs=crs)
-    window = bounds.to_crs(reference.crs).iloc[0]
-    nearby = reference.iloc[
-        reference.sindex.query(window, predicate='intersects')
-    ].to_crs(crs)
-    if where:
-        if where['column'] not in nearby.columns:
-            raise ValueError(
-                f"overlay_reference_polygons: 'where' column {where['column']!r} "
-                f'is not in {reference_recipe_id}.'
-            )
-        nearby = nearby[nearby[where['column']].isin(list(where['values']))]
-    if state.timer:
-        state.timer.mark('load reference polygons')
+    entities, nearby = found
 
     share, dominant, _, pairs, own = overlay_shares(
         entities,
@@ -457,3 +482,99 @@ def overlay_reference_polygons(
             f'overlap {reference_recipe_id}.'
         )
     return _finish()
+
+
+@_register('measure_share_in_effect', reads=['geometry'], writes=['{column}'])
+def measure_share_in_effect(
+    state: EnrichState,
+    reference_recipe_id: str,
+    column: str,
+    year_column: str,
+    year: int,
+    where: dict | None = None,
+    max_vertices: int = 256,
+) -> EnrichState:
+    """Write the share of each entity covered by areas in effect in *year*.
+
+    The series form of the annual shares of
+    `overlay_reference_polygons` (*year_column*, *year_range*,
+    *year_share_column*): one column without a year, one call per
+    period, for a recipe with `series: true`, whose loop passes *year*.
+    The values are the same: the share of the entity covered, at the
+    end of *year*, by the reference polygons that took effect in *year*
+    or earlier (`yearly_shares`), summed over polygons and capped at 1;
+    a polygon without a year counts in no year; an entity is missing
+    where the reference has no layer for the unit processed.
+
+    Why a step of its own rather than a `year` on
+    `overlay_reference_polygons`: that step also writes the static
+    share, the dominant polygon and its attributes, which describe the
+    layer as published, not a period, and a series table has no place
+    for them. The static columns stay with a wide recipe.
+
+    The intersections of the spine with the reference are computed
+    once per unit and kept in `EnrichState.grid_cache`, so a further
+    period is one group-by over the intersection areas. Each entity's
+    share depends on its own polygon only.
+
+    Parameters
+    ----------
+    state : EnrichState
+        The recipe must set `spine_geom: true`.
+    reference_recipe_id : str
+        Polygon dataset recipe, read at its own save level.
+    column : str
+        Evidence column of the share, without a year.
+    year_column : str
+        Reference column with the year each polygon took effect.
+    year : int
+        The period, its end year.
+    where : dict, optional
+        `{column, values}`: overlay only the reference polygons whose
+        *column* is one of *values*.
+    max_vertices : int
+        Passed to `overlay_shares`.
+
+    Returns
+    -------
+    EnrichState
+        With *column* added.
+    """
+    spine = state.spine
+    if 'geometry' not in getattr(spine, 'columns', ()):
+        raise ValueError(
+            "measure_share_in_effect needs spine geometry; set 'spine_geom: true'."
+        )
+    key = (
+        'measure_share_in_effect',
+        reference_recipe_id,
+        year_column,
+        repr(where),
+        max_vertices,
+    )
+    cached = state.grid_cache.get(key)
+    if cached is None:
+        found = _nearby_reference(state, reference_recipe_id, where)
+        if found is None:
+            cached = None, None, None
+        else:
+            entities, nearby = found
+            *_, pairs, own = overlay_shares(
+                entities, nearby, max_vertices=max_vertices, return_pairs=True
+            )
+            ref_years = (
+                pd.to_numeric(nearby[year_column], errors='coerce')
+                if year_column in nearby.columns
+                else pd.Series(np.nan, index=nearby.index)
+            )
+            cached = pairs, own, ref_years
+            if state.timer:
+                state.timer.mark('overlay reference polygons')
+        state.grid_cache[key] = cached
+    pairs, own, ref_years = cached
+    values = pd.Series(np.nan, index=spine.index)
+    if pairs is not None:
+        shares = yearly_shares(pairs, own, ref_years, range(int(year), int(year) + 1))
+        values.loc[shares.index] = shares.iloc[:, 0].to_numpy()
+    state.evidence[column] = values.reindex(state.evidence.index)
+    return state

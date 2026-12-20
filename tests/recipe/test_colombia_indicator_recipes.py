@@ -30,6 +30,20 @@ RECIPE_IDS = [
     'CO_rules-indigenous-incoder-2012',
     'CO_parcel_rules-protected-2026',
     'CO_transaction_rules-protected-2026',
+    'CO_parcel_rules-protected-annual-2026',
+    'CO_transaction_rules-protected-annual-2026',
+    'CO_parcel_land-zonal-stats-multi-2026',
+    'CO_parcel_land-zonal-stats-annual-multi-2026',
+]
+
+#: The Colombian enrichments that hold a variable by year: long tables
+#: (`series: true`), one row per entity and period.
+SERIES_IDS = [
+    'CO_parcel_landcover-forest-annual-2026',
+    'CO_transaction_landcover-forest-annual-2026',
+    'CO_parcel_rules-protected-annual-2026',
+    'CO_transaction_rules-protected-annual-2026',
+    'CO_parcel_land-zonal-stats-annual-multi-2026',
 ]
 
 PAIRS = [
@@ -46,6 +60,11 @@ PAIRS = [
     (
         'CO_parcel_rules-protected-2026',
         'CO_transaction_rules-protected-2026',
+        set(),
+    ),
+    (
+        'CO_parcel_rules-protected-annual-2026',
+        'CO_transaction_rules-protected-annual-2026',
         set(),
     ),
 ]
@@ -109,6 +128,37 @@ def test_static_predictor_columns_are_registered(recipe_id):
     registry = load_registry()
     missing = [c for c in _written_columns(recipe_id) if c not in registry.index]
     assert not missing, missing
+
+
+@pytest.mark.parametrize('recipe_id', SERIES_IDS)
+def test_series_columns_carry_no_year_and_are_registered(recipe_id):
+    from openplaces.io.enricher.series import request_sources, series_layers
+
+    recipe = get_recipe_by_id(recipe_id)
+    layers = series_layers(recipe)  # raises on a {year} column
+    request_sources(recipe)  # raises without a requests block
+    registry = load_registry()
+    columns = [c for layer in layers for c in layer.columns]
+    missing = [c for c in columns if c not in registry.index]
+    assert not missing, missing
+    assert set(registry.loc[columns, 'time_class']) == {'series'}
+
+
+@pytest.mark.parametrize(
+    'recipe_id',
+    [
+        'CO_parcel_rules-protected-2026',
+        'CO_transaction_rules-protected-2026',
+        'CO_parcel_land-zonal-stats-multi-2026',
+    ],
+)
+def test_wide_recipes_keep_no_year_columns(recipe_id):
+    # The annual layers moved to the series recipes; a wide recipe
+    # writing one column per year again would duplicate them.
+    recipe = get_recipe_by_id(recipe_id)
+    assert not recipe.get('series')
+    for step in recipe['pipeline']:
+        assert 'years' not in step and 'year_range' not in step, step
 
 
 def test_ingest_recipe_maps_no_person_columns():

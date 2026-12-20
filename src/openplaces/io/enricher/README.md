@@ -54,6 +54,13 @@ canonical value, reconciling disagreements, or filling unrelated gaps.
   a layer overstates the share. `where` restricts the reference to
   rows with given codes, and `flag_column` with `min_share` writes a
   boolean at a threshold the recipe states and justifies.
+  `year_column` with `year_range` and `year_share_column` also writes,
+  per year, the share covered by the polygons in effect by then, one
+  column per year. `measure_share_in_effect` is that share for a
+  series recipe: one column without a year, one call per period, and
+  the same values; the intersections are computed once per unit and
+  kept in `EnrichState.grid_cache`. It writes no static column (share,
+  dominant polygon, attributes), which stays with a wide recipe.
 - `zonal.py` — `zonal_stats`: per-entity raster statistics over polygon
   geometry, dispatching to one of three backends in `geo/raster.py`
   (`exactextract` for fractional pixel-area weighting, `rasterstats`, or
