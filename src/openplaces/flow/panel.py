@@ -447,8 +447,9 @@ def select_jobs(graph: UnitGraph, hits: dict, ingest=False) -> dict:
     -------
     dict
         `run`: jobs in build order (the affected ones and everything
-        downstream of them); `ingest`: affected ingests not rerun;
-        `image`: image-model enrich jobs not rerun.
+        downstream of them); `ingest`: ingests not rerun, the affected
+        ones and those downstream of an affected job; `image`:
+        image-model enrich jobs not rerun.
     """
     skipped_ingest, image = [], []
     seeds = set()
@@ -477,6 +478,14 @@ def select_jobs(graph: UnitGraph, hits: dict, ingest=False) -> dict:
         if node.stage == 'enrich' and graph.runs_image_model(node):
             if node not in image:
                 image.append(node)
+            continue
+        if node.stage == 'ingest' and not ingest:
+            # An ingest that reads a rerun job's output (one cut to the
+            # unit's boundary, say). A baseline never builds an ingest,
+            # so there is nothing to compare it with: it is reported,
+            # and its consumers still run, on the ingest as it stands.
+            if node not in skipped_ingest:
+                skipped_ingest.append(node)
             continue
         run.append(node)
     return {'run': run, 'ingest': skipped_ingest, 'image': image}
