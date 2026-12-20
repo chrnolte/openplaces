@@ -170,6 +170,103 @@ def find_entity_recipe_id(
     return recipe_id
 
 
+#: The default of a step or function parameter that names the national
+#: recipe of the unit's country (`resolve_national_recipe_id`). Python
+#: under src/ names no country's recipe id as a default
+#: (tests/recipe/test_no_country_recipe_ids.py). A recipe names its
+#: recipes by id: the dependency scan reads a `*recipe_id` value as
+#: one.
+NATIONAL_RECIPE = 'national'
+
+
+def find_national_recipe_id(
+    admin_id, entity_type: str, stage: str, source_id: str | None = None
+) -> str | None:
+    """Find the recipe of an entity at the country scope of a unit.
+
+    The lookup of :func:`find_entity_recipe_id` run for the unit's
+    country rather than for the unit, so a state's or county's own
+    recipe of the same entity, stage and source is never chosen: a
+    function that defaults to "the national spine" keeps reading the
+    national one for every unit. A recipe at global scope still
+    qualifies where the country has none.
+
+    Parameters
+    ----------
+    admin_id : str or AdminId
+        Any unit of the country.
+    entity_type : str
+        Entity type the recipe produces.
+    stage : str
+        Pipeline stage of the recipe (`harmonize`, `curate`).
+    source_id : str, optional
+        Source of the recipe (`spine`, `geospine`, `openplaces`).
+
+    Returns
+    -------
+    str or None
+        The recipe id, or None when *admin_id* names no country or the
+        country has no such recipe.
+    """
+    if admin_id is None:
+        return None
+    admin_id = AdminId(admin_id) if not isinstance(admin_id, AdminId) else admin_id
+    if admin_id.get_level() < 1:
+        return None
+    return find_entity_recipe_id(
+        AdminId(*admin_id.levels[:1]),
+        entity_type,
+        stage=stage,
+        source_id=source_id,
+        silent=True,
+    )
+
+
+def resolve_national_recipe_id(
+    recipe_id,
+    admin_id,
+    entity_type: str,
+    stage: str,
+    source_id: str | None = None,
+) -> str | None:
+    """A recipe-id argument, with `NATIONAL_RECIPE` resolved for a unit.
+
+    Any other value, None included, is returned as given, so a caller
+    that names a recipe, or None for "no such recipe", behaves as it
+    did when the parameter's default was a recipe id.
+
+    Parameters
+    ----------
+    recipe_id : str or None
+        The argument as the caller or the recipe gave it.
+    admin_id : str or AdminId
+        The unit being processed; its country decides.
+    entity_type, stage, source_id : str
+        As for :func:`find_national_recipe_id`.
+
+    Returns
+    -------
+    str or None
+        The recipe id, or None where *recipe_id* is None.
+
+    Raises
+    ------
+    ValueError
+        If *recipe_id* is `NATIONAL_RECIPE` and the unit's country has
+        no such recipe.
+    """
+    if recipe_id != NATIONAL_RECIPE:
+        return recipe_id
+    found = find_national_recipe_id(admin_id, entity_type, stage, source_id)
+    if found is None:
+        raise ValueError(
+            f'No national {stage} recipe of {entity_type!r}'
+            + (f' from source {source_id!r}' if source_id else '')
+            + f' for {admin_id}: name the recipe id.'
+        )
+    return found
+
+
 def find_reference_recipe_id(
     entity_type: str,
     admin_id,

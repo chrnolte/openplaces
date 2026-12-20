@@ -42,7 +42,11 @@ from openplaces.io.harmonizer.entity_links import (
 )
 from openplaces.io.harmonizer.source_outputs import require_spine_built
 from openplaces.io.readers import get_entities
-from openplaces.recipe import get_recipe_id
+from openplaces.recipe import (
+    NATIONAL_RECIPE,
+    get_recipe_id,
+    resolve_national_recipe_id,
+)
 
 #: state.metadata key under which the fold leaves the rows of every
 #: multi-parcel deed, each with the deed's transaction id once minted.
@@ -52,6 +56,46 @@ PARCEL_KEY_METHOD = 'parcel_id_local'
 #: Link label of a sale that took the ids of the roll rows citing its
 #: document (`link_transactions`, *document_key*).
 CITED_DOCUMENT_METHOD = 'cited_document'
+
+
+def national_link_spines(
+    admin_id,
+    parcel_recipe_id: str | None = NATIONAL_RECIPE,
+    property_recipe_id: str | None = NATIONAL_RECIPE,
+) -> tuple[str | None, str | None]:
+    """The parcel and property spines a transaction step links to.
+
+    A `NATIONAL_RECIPE` argument resolves to the national spine of the
+    unit's country (`recipe.resolve_national_recipe_id`); a recipe id or
+    None is kept as given. The workflow DAG calls this too, to declare
+    the link tables `link_transactions` writes.
+
+    Parameters
+    ----------
+    admin_id : str or AdminId
+        The unit being processed.
+    parcel_recipe_id, property_recipe_id : str, optional
+        The arguments as the step received them.
+
+    Returns
+    -------
+    tuple of (str or None, str or None)
+        The parcel spine and the property spine.
+
+    Raises
+    ------
+    ValueError
+        If a side is `NATIONAL_RECIPE` and the unit's country has no
+        such spine; a recipe for such a country names its spines, or
+        None for the property side (Colombia's transaction spine).
+    """
+    parcel = resolve_national_recipe_id(
+        parcel_recipe_id, admin_id, 'parcel', 'harmonize', 'spine'
+    )
+    prop = resolve_national_recipe_id(
+        property_recipe_id, admin_id, 'property', 'harmonize', 'spine'
+    )
+    return parcel, prop
 
 
 def _candidate_columns(arguments) -> list[str]:
@@ -383,8 +427,8 @@ def _cited_document_rows(rows, document_key, kind_column, citing_kind, id_column
 )
 def link_transactions(
     state: HarmonizeState,
-    parcel_recipe_id: str = 'US_parcel-spine-2026',
-    property_recipe_id: str | None = 'US_property-spine-2026',
+    parcel_recipe_id: str = NATIONAL_RECIPE,
+    property_recipe_id: str | None = NATIONAL_RECIPE,
     parcel_key: str = 'parcel_link_key',
     lot_column: str = 'lot_id_local',
     property_key: str = 'parcel_id_local',
@@ -443,9 +487,11 @@ def link_transactions(
     Parameters
     ----------
     parcel_recipe_id, property_recipe_id : str
-        The spines to link to. A property spine the unit lacks yields an
-        empty property table, which is still written so a reader finds
-        a file.
+        The spines to link to (default `national`: the parcel and
+        property spines of the unit's country, `national_link_spines`).
+        A property spine the unit lacks yields an empty property table,
+        which is still written so a reader finds a file; None links no
+        properties.
     parcel_key, lot_column, property_key : str
         Spine columns: the key the parcel passes join on, the column a
         unit's lot was written to, and the record's own number.
@@ -475,6 +521,9 @@ def link_transactions(
     own_id = get_recipe_id(state.recipe)
     owner_id = get_link_owner_recipe_id(state.recipe)
     admin_id = state.admin_id
+    parcel_recipe_id, property_recipe_id = national_link_spines(
+        admin_id, parcel_recipe_id, property_recipe_id
+    )
     # De-duplicated: a source with no lot key links parcels on the
     # number it states (`parcel_key: parcel_id_local`), the default
     # property key too, and a column selected twice reads as a frame.
@@ -759,7 +808,7 @@ def link_transactions(
 )
 def link_transactions_by_overlap(
     state: HarmonizeState,
-    parcel_recipe_id: str = 'US_parcel-spine-2026',
+    parcel_recipe_id: str = NATIONAL_RECIPE,
     min_parcel_share: float = 0.8,
     output_column: str = 'parcel_link_method',
 ) -> HarmonizeState:
@@ -785,7 +834,8 @@ def link_transactions_by_overlap(
     ----------
     parcel_recipe_id : str
         The parcel spine to overlay; its geometry is read, its `area_ha`
-        apportions shares.
+        apportions shares (default `national`: the parcel spine of the
+        unit's country).
     min_parcel_share : float
         Share of a parcel's area that must lie inside the transaction's
         polygon; strictly greater than this links.
@@ -801,6 +851,7 @@ def link_transactions_by_overlap(
     own_id = get_recipe_id(state.recipe)
     owner_id = get_link_owner_recipe_id(state.recipe)
     admin_id = state.admin_id
+    parcel_recipe_id, _ = national_link_spines(admin_id, parcel_recipe_id, None)
     path = get_entity_link_path(owner_id, parcel_recipe_id, admin_id)
     columns = [TRANSACTION_ID, 'parcel_id', *LINK_COLUMNS_TAIL]
     existing = (
@@ -914,8 +965,8 @@ def duplicate_sale_pair_path(recipe, admin_id):
 @_register('link_duplicate_sales', writes=[])
 def link_duplicate_sales(
     state: HarmonizeState,
-    parcel_recipe_id: str = 'US_parcel-spine-2026',
-    property_recipe_id: str | None = 'US_property-spine-2026',
+    parcel_recipe_id: str = NATIONAL_RECIPE,
+    property_recipe_id: str | None = NATIONAL_RECIPE,
     previous_document_column: str | None = None,
     correction_column: str | None = None,
     correction_values: list | None = None,
@@ -942,7 +993,7 @@ def link_duplicate_sales(
     ----------
     parcel_recipe_id, property_recipe_id : str
         The spines `link_transactions` linked to; their link tables
-        name what each sale conveyed.
+        name what each sale conveyed (default `national`, as there).
     previous_document_column, correction_column : str, optional
         A source's stated previous document, and the column whose
         *correction_values* mark a return as correcting it. Set by a
@@ -958,6 +1009,9 @@ def link_duplicate_sales(
     own_id = get_recipe_id(state.recipe)
     owner_id = get_link_owner_recipe_id(state.recipe)
     admin_id = state.admin_id
+    parcel_recipe_id, property_recipe_id = national_link_spines(
+        admin_id, parcel_recipe_id, property_recipe_id
+    )
 
     def _read(other_id):
         if not other_id:
@@ -1123,7 +1177,7 @@ def _parcel_point_keys(points, parcels, admin_id) -> pd.Series:
 def check_parcel_links_by_address_points(
     state: HarmonizeState,
     dwelling_recipe_ids: list[str] | tuple[str, ...] = ('dwelling-overture-2025',),
-    parcel_recipe_id: str = 'US_parcel-spine-2026',
+    parcel_recipe_id: str = NATIONAL_RECIPE,
     address_key: str = 'address_id_local',
     output_column: str = ADDRESS_POINTS_CHECK,
 ) -> HarmonizeState:
@@ -1159,7 +1213,8 @@ def check_parcel_links_by_address_points(
         Address-point recipes, the first with points for the unit wins
         (a state patch puts its own source first).
     parcel_recipe_id : str
-        The parcel spine whose link table and polygons are read.
+        The parcel spine whose link table and polygons are read
+        (default `national`: the parcel spine of the unit's country).
     address_key : str
         Spine column holding the sale's address key.
     output_column : str
@@ -1177,6 +1232,7 @@ def check_parcel_links_by_address_points(
     own_id = get_recipe_id(state.recipe)
     owner_id = get_link_owner_recipe_id(state.recipe)
     admin_id = state.admin_id
+    parcel_recipe_id, _ = national_link_spines(admin_id, parcel_recipe_id, None)
     path = get_entity_link_path(owner_id, parcel_recipe_id, admin_id)
     if not path.exists():
         return state

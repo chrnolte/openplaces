@@ -76,16 +76,20 @@ from openplaces.io import save_parquet
 from openplaces.io.enricher import EnrichState, _register
 from openplaces.io.readers import get_admin, get_dataset, get_entities
 from openplaces.path import recipe_path
-from openplaces.recipe import get_output_path, get_recipe_by_id
+from openplaces.recipe import (
+    NATIONAL_RECIPE,
+    get_output_path,
+    get_recipe_by_id,
+    resolve_national_recipe_id,
+)
 
+# The step reads NHD's own schema (FCodes, GNIS names, the sidecars
+# beside these recipes), so its sources are part of the method, not a
+# country's default.
 WATERBODY_RECIPES = (
     'US_water-waterbody-usgs-nhdhr2023',
     'US_water-waterbody-usgs-nhdhr2023_area',
 )
-# The spine whose rows say which structure is a parcel's primary one
-# (`parcel_id`, `priority_on_parcel`): the building spine since b3 step 7,
-# when the footprint spine stopped carrying those attribute columns.
-FOOTPRINT_RECIPE = 'US_building-spine-2026'
 ID = 'waterbody_id_nhd'
 
 
@@ -606,7 +610,7 @@ def link_parcels_to_waterbodies(
     state: EnrichState,
     waterbody_recipe_id: str = WATERBODY_RECIPES[0],
     area_recipe_id: str | None = WATERBODY_RECIPES[1],
-    footprint_recipe_id: str = FOOTPRINT_RECIPE,
+    footprint_recipe_id: str = NATIONAL_RECIPE,
     lake_definition: str = 'is_lake_lagos',
     river_definition: str = 'is_river_places',
     tolerance_m: float = 20.0,
@@ -636,7 +640,10 @@ def link_parcels_to_waterbodies(
         NHD area-feature ingest recipe (wide rivers); None skips rivers
         drawn as polygons.
     footprint_recipe_id : str
-        Footprint spine giving each parcel its primary building.
+        Spine giving each parcel its primary building (`parcel_id`,
+        `priority_on_parcel`). Default `national`: the building spine
+        of the unit's country, which carries those columns since the
+        footprint spine stopped carrying them (b3 step 7).
     lake_definition : str
         Boolean sidecar column naming which FCodes count as lakes:
         ``is_lake_lagos`` (default; LAGOS-US LOCUS, which excludes
@@ -751,6 +758,9 @@ def link_parcels_to_waterbodies(
 
     # Frontage: allocate each shoreline segment to the nearest parcel
     # land (the parcel minus water).
+    footprint_recipe_id = resolve_national_recipe_id(
+        footprint_recipe_id, state.admin_id, 'building', 'harmonize', 'spine'
+    )
     buildings = _primary_buildings(state.admin_id, parcels, footprint_recipe_id, crs)
     wet = water.index[water['feature_class'] != 'other']
     land, share = _shore_land(

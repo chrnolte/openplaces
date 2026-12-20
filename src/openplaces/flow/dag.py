@@ -31,6 +31,7 @@ from openplaces.io.cleanup import _relative_posix, _walk_dag
 from openplaces.io.ingester.scope import crosswalk_coverage
 from openplaces.io.readers import is_unexplained_empty
 from openplaces.recipe import (
+    NATIONAL_RECIPE,
     apply_recipe_patches,
     get_output_path,
     get_process_admin_level,
@@ -1325,13 +1326,25 @@ class RecipeDAG:
             if step.get('step') == 'link_transactions':
                 # The transaction spine writes one link table per side it
                 # names (parcels, properties), beside its own output.
+                # A side the step leaves at its default is the
+                # national spine of the unit's country, resolved as
+                # the step resolves it.
                 from openplaces.geo.link import get_link_owner_recipe_id
+                from openplaces.io.harmonizer.transactions import (
+                    national_link_spines,
+                )
 
-                for key, default in (
-                    ('parcel_recipe_id', 'US_parcel-spine-2026'),
-                    ('property_recipe_id', 'US_property-spine-2026'),
-                ):
-                    other_id = step.get(key, default)
+                unit = node_admin or recipe.get('admin_id')
+                for side, key in enumerate(('parcel_recipe_id', 'property_recipe_id')):
+                    arguments = [None, None]
+                    arguments[side] = step.get(key, NATIONAL_RECIPE)
+                    try:
+                        other_id = national_link_spines(unit, *arguments)[side]
+                    except ValueError:
+                        # No such national spine: the job raises
+                        # the same error when it runs, so nothing
+                        # is declared.
+                        continue
                     if other_id and self._graph_produces(other_id, node_admin):
                         paths.append(
                             get_entity_link_path(

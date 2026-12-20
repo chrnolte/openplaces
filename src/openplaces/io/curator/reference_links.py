@@ -49,6 +49,8 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from openplaces.recipe import NATIONAL_RECIPE, resolve_national_recipe_id
+
 #: Link rules in priority order; also the `matched_via` labels.
 LINK_POINT = 'point'
 LINK_ADDRESS = 'address'
@@ -59,6 +61,23 @@ LINK_FOOTPRINT = 'footprint'
 LINK_PARCEL = 'parcel'
 
 _ADDRESS_KEY = '_address_key'
+
+#: The national recipe each recipe-id parameter below defaults to, as
+#: (entity type, stage, source) for `recipe.resolve_national_recipe_id`.
+_NATIONAL = {
+    'parcel_recipe_id': ('parcel', 'harmonize', 'geospine'),
+    'parcel_address_recipe_id': ('parcel', 'harmonize', 'spine'),
+    'building_recipe_id': ('building', 'harmonize', 'spine'),
+    'footprint_recipe_id': ('footprint', 'harmonize', 'geospine'),
+}
+
+
+def _resolve_national(admin_id, **recipe_ids) -> dict:
+    """Each recipe-id argument with `NATIONAL_RECIPE` resolved for a unit."""
+    return {
+        name: resolve_national_recipe_id(value, admin_id, *_NATIONAL[name])
+        for name, value in recipe_ids.items()
+    }
 
 
 def _normalized_key(values: pd.Series) -> pd.Series:
@@ -468,9 +487,9 @@ def build_parcel_reference_files(
     out_dir,
     *,
     record_recipe_id: str,
-    parcel_recipe_id: str = 'US_parcel-geospine-2026',
-    parcel_address_recipe_id: str | None = 'US_parcel-spine-2026',
-    building_recipe_id: str = 'US_building-spine-2026',
+    parcel_recipe_id: str = NATIONAL_RECIPE,
+    parcel_address_recipe_id: str | None = NATIONAL_RECIPE,
+    building_recipe_id: str = NATIONAL_RECIPE,
     class_column: str = 'occupancy_type_raw',
     record_key_columns: tuple[tuple[str, str], ...] = (
         ('parcel_id_local', 'parcel_id_local'),
@@ -515,13 +534,15 @@ def build_parcel_reference_files(
     record_recipe_id : str
         Ingest recipe of the records (read with geometry).
     parcel_recipe_id : str
-        Recipe whose output holds the parcel polygons and id keys.
+        Recipe whose output holds the parcel polygons and id keys
+        (default `national`: the parcel geospine of the unit's country).
     parcel_address_recipe_id : str, optional
         Recipe holding reconciled parcel addresses on the same parcel
-        index (the geospine's attribute recipe); None skips the address
-        rule.
+        index (the geospine's attribute recipe; default `national`, the
+        country's parcel spine); None skips the address rule.
     building_recipe_id : str
-        Recipe holding each building's `parcel_id` and `footprint_id`.
+        Recipe holding each building's `parcel_id` and `footprint_id`
+        (default `national`: the country's building spine).
     class_column : str
         Record column naming its class.
     record_key_columns : tuple of (str, str) pairs
@@ -544,6 +565,15 @@ def build_parcel_reference_files(
     """
     from openplaces.io.readers import get_entities
 
+    resolved = _resolve_national(
+        admin_id,
+        parcel_recipe_id=parcel_recipe_id,
+        parcel_address_recipe_id=parcel_address_recipe_id,
+        building_recipe_id=building_recipe_id,
+    )
+    parcel_recipe_id = resolved['parcel_recipe_id']
+    parcel_address_recipe_id = resolved['parcel_address_recipe_id']
+    building_recipe_id = resolved['building_recipe_id']
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     record_address = record_address or {
@@ -640,10 +670,10 @@ def build_building_reference_links(
     out_dir,
     *,
     record_recipe_id: str,
-    footprint_recipe_id: str = 'US_footprint-geospine-2026',
-    building_recipe_id: str = 'US_building-spine-2026',
-    parcel_recipe_id: str = 'US_parcel-geospine-2026',
-    parcel_address_recipe_id: str | None = 'US_parcel-spine-2026',
+    footprint_recipe_id: str = NATIONAL_RECIPE,
+    building_recipe_id: str = NATIONAL_RECIPE,
+    parcel_recipe_id: str = NATIONAL_RECIPE,
+    parcel_address_recipe_id: str | None = NATIONAL_RECIPE,
     record_key_columns: tuple[tuple[str, str], ...] = (
         ('parcel_id_local', 'parcel_id_local'),
         ('parcel_id_alnum', 'parcel_id_alnum'),
@@ -669,9 +699,12 @@ def build_building_reference_links(
     record_recipe_id : str
         Ingest recipe of the records (read with geometry).
     footprint_recipe_id : str
-        Recipe holding the building outlines, indexed by `footprint_id`.
+        Recipe holding the building outlines, indexed by `footprint_id`
+        (default `national`: the footprint geospine of the unit's
+        country).
     building_recipe_id : str
-        Recipe holding each building's `parcel_id` and `footprint_id`.
+        Recipe holding each building's `parcel_id` and `footprint_id`
+        (default `national`: the country's building spine).
     parcel_recipe_id, parcel_address_recipe_id : str, optional
         Parcel polygons and their reconciled addresses, as for
         :func:`build_parcel_reference_files`.
@@ -688,6 +721,17 @@ def build_building_reference_links(
     """
     from openplaces.io.readers import get_entities
 
+    resolved = _resolve_national(
+        admin_id,
+        footprint_recipe_id=footprint_recipe_id,
+        building_recipe_id=building_recipe_id,
+        parcel_recipe_id=parcel_recipe_id,
+        parcel_address_recipe_id=parcel_address_recipe_id,
+    )
+    footprint_recipe_id = resolved['footprint_recipe_id']
+    building_recipe_id = resolved['building_recipe_id']
+    parcel_recipe_id = resolved['parcel_recipe_id']
+    parcel_address_recipe_id = resolved['parcel_address_recipe_id']
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     record_address = record_address or {

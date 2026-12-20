@@ -465,7 +465,7 @@ def test_lot_reading_is_its_buildings_or_its_own_statement(tables, monkeypatch):
         .any()
         .reindex(curated.index, fill_value=False)
     )
-    rule_sets = attached.load_attached_words([attached.NATIONAL_WORDS])
+    rule_sets = attached.load_attached_words([attached.NATIONAL_WORDS], 'US')
     own = attached.roll_states_attached(curated[['building_style']], rule_sets)
     house = curated['tax_class_text'].isin(['single family', 'resid'])
     expected = house & (by_building | own)

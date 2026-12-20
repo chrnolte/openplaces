@@ -64,7 +64,7 @@ def _values(series):
     ],
 )
 def test_shipped_words_read_the_roll(label, expected):
-    rule_sets = attached.load_attached_words([attached.NATIONAL_WORDS])
+    rule_sets = attached.load_attached_words([attached.NATIONAL_WORDS], 'US')
     stated = attached.roll_states_attached(
         pd.DataFrame({'tax_class_text_parcel': [label]}), rule_sets
     )
@@ -118,6 +118,17 @@ def test_a_tables_entry_needs_a_recipe_and_a_table():
         )
 
 
+def test_the_national_table_is_the_building_curate_of_the_units_country():
+    # `national` resolves through the unit's country, not a literal id.
+    by_country = attached.load_attached_words([attached.NATIONAL_WORDS], 'US-XX-YY')
+    by_name = attached.load_attached_words(
+        [{'recipe': 'US_building-openplaces-2026', 'table': 'attached-house-keywords'}]
+    )
+    assert by_country == by_name
+    with pytest.raises(ValueError, match='national'):
+        attached.load_attached_words([attached.NATIONAL_WORDS])
+
+
 def _panel():
     """Lots, a building spine, its overlay pairs (all fabricated)."""
     lots = pd.DataFrame(
@@ -152,7 +163,7 @@ def _panel():
 
 def test_the_lot_reads_is_attached_from_its_buildings():
     lots, buildings, pairs = _panel()
-    rule_sets = attached.load_attached_words([attached.NATIONAL_WORDS])
+    rule_sets = attached.load_attached_words([attached.NATIONAL_WORDS], 'US')
     on_lot = attached.attached_lots(
         lots, ['tax_class_text', 'building_style'], rule_sets, buildings, pairs
     )

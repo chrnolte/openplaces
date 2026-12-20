@@ -24,7 +24,11 @@ from openplaces.io.harmonizer import (
 )
 from openplaces.io.harmonizer.links._shared import _LINK_METADATA_KEY
 from openplaces.io.harmonizer.written import note_written
-from openplaces.recipe import get_recipe_id
+from openplaces.recipe import (
+    NATIONAL_RECIPE,
+    get_recipe_id,
+    resolve_national_recipe_id,
+)
 
 #: Link label of a pair the step adds between a footprint kept whole
 #: and one of its lots.
@@ -129,7 +133,7 @@ def consolidate_condo_cluster_footprints(
     state: HarmonizeState,
     entity_type: str | None = 'parcel',
     recipe_id: str | None = None,
-    ruleset_recipe_id: str = 'US_parcel-openplaces-2026',
+    ruleset_recipe_id: str = NATIONAL_RECIPE,
     ruleset: str = 'land-use-keywords.csv',
     condo_class: str = 'Condominium',
     text_columns: tuple = (TAX_CLASS_PARTS, TAX_SUBCLASS_PARTS, 'building_style'),
@@ -214,7 +218,8 @@ def consolidate_condo_cluster_footprints(
     recipe_id : str, optional
         Explicit crosswalk key.
     ruleset_recipe_id, ruleset : str, optional
-        Where the land-use keyword ruleset lives.
+        Where the land-use keyword ruleset lives (default `national`:
+        beside the parcel curate of the unit's country).
     condo_class : str, optional
         The ruleset class that marks a condominium unit.
     text_columns : tuple, optional
@@ -300,6 +305,9 @@ def consolidate_condo_cluster_footprints(
             .agg(' | '.join, axis=1)
             .str.strip(' |')
             .replace('', pd.NA)
+        )
+        ruleset_recipe_id = resolve_national_recipe_id(
+            ruleset_recipe_id, state.admin_id, 'parcel', 'curate', 'openplaces'
         )
         klass, _ = match_ruleset(label, condo_ruleset(ruleset_recipe_id, ruleset))
         is_condo = (klass == condo_class).fillna(False).astype(bool)
