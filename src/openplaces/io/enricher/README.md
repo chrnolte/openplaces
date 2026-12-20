@@ -73,6 +73,17 @@ canonical value, reconciling disagreements, or filling unrelated gaps.
   writes a column per class where `zonal_stats` writes one per `stat`.
   One pass per class through `zonal_stats` (a `mean` over a 0/1 layer)
   gives the same numbers 22 times slower.
+- `terrain.py` — `measure_slope`: per-entity slope in degrees from an
+  elevation raster. The DEM under the unit is warped onto a square grid
+  in a metric CRS (30 m in the unit's UTM zone by default, since 3DEP
+  is stored in latitude and longitude and has no slope until its cells
+  have meters), the slope of each cell computed from its neighbors
+  (`geo/terrain.py`: four edge neighbors as Earth Engine's
+  `ee.Terrain.slope`, or Horn's 3 by 3), and the cells summarized over
+  the polygon as `zonal_stats` does. The slope raster is written to a
+  temporary file and deleted after sampling, never cached. A cell on
+  the edge of the DEM's clip has no slope, so a parcel on a county
+  line gets the slope of its inner part.
 - `vicinity.py` — `vicinity_coverage`: derives a neighborhood-percentage
   raster from a boolean source raster by FFT convolution, windowed to one
   admin unit and padded so neighboring units still count, then samples it

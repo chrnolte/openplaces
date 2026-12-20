@@ -283,8 +283,11 @@ pipeline:
           precipitation_winter_fmv2026: precipitation_winter
           temperature_mean_summer_fmv2026: temperature_mean_summer
           temperature_mean_winter_fmv2026: temperature_mean_winter
-          slope_fmv2026: slope
-          elevation_fmv2026: elevation
+          # The frozen places terrain values, kept beside openplaces'
+          # own (US_parcel_land-elevation-usgs-3dep, below) for the
+          # agreement check, under the source's suffix (decision 1a).
+          slope_fmv2026: slope_placeslab
+          elevation_fmv2026: elevation_placeslab
           soil_farmland_local_share_fmv2026: soil_farmland_local_share
           soil_farmland_prime_share_fmv2026: soil_farmland_prime_share
           soil_farmland_statewide_share_fmv2026: soil_farmland_statewide_share
@@ -331,6 +334,14 @@ pipeline:
       # without its output is skipped, and the line stays silent there.
       # has_nonprofit_land: the same rule for fee land of a
       # non-governmental organization (ruling M32 item 2).
+      # Mean elevation and slope of the lot from USGS 3DEP, openplaces'
+      # own build of the places terrain predictors (work package E1).
+      # Naming it here makes the DAG schedule the enrichment, and with
+      # it the 3DEP ingest of the county, for every parcel unit.
+      - recipe_id: US_parcel_land-elevation-usgs-3dep
+        columns:
+          elevation: elevation
+          slope: slope
       - recipe_id: US_parcel_rules-protectedarea-usgs-padus41
         columns:
           has_public_land_padus: has_public_land
