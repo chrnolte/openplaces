@@ -117,6 +117,82 @@ def test_the_rule_can_be_overridden_and_now_ignores_the_date(data_root):
     assert _join(tx, period_rule='now').loc['t1', 'at_sale_period'] == 2024
 
 
+def _parcels(with_column):
+    # A parcel curate as built: the entity id is the index only.
+    frame = pd.DataFrame(
+        {'as_of_year': [2026, 2026, 2026]},
+        index=pd.Index(['p1', 'p2', 'p9'], name='parcel_id'),
+    )
+    if with_column:
+        frame['parcel_id'] = frame.index.to_numpy()
+    return frame
+
+
+@pytest.mark.parametrize('with_column', [False, True])
+def test_a_series_join_keys_on_the_curated_index(data_root, with_column):
+    _write_series([('p1', 2024, 0.4), ('p2', 2024, 0.7), ('p2', 2015, 0.9)])
+    parcels = _parcels(with_column)
+    out = join_temporal_snapshot(
+        _state(parcels.copy()),
+        recipe_id=SERIES_ID,
+        join_key='parcel_id',
+        date_column='as_of_year',
+        vintage_column='period',
+        columns=['period', 'forest_share'],
+        match_type_column='forest_match_type',
+        mark_unmatched='not_requested',
+        period_rule='now',
+    ).curated
+    # The curated frame keeps its shape: no key column is added, and
+    # the index is untouched.
+    assert list(out.index) == ['p1', 'p2', 'p9']
+    assert out.index.name == 'parcel_id'
+    assert ('parcel_id' in out.columns) == with_column
+    assert out.loc['p1', 'forest_share'] == 0.4
+    assert out.loc['p2', 'forest_share'] == 0.7
+    assert out.loc['p2', 'period'] == 2024
+    assert pd.isna(out.loc['p9', 'forest_share'])
+    assert out['forest_match_type'].to_dict() == {
+        'p1': 'exact',
+        'p2': 'exact',
+        'p9': 'not_requested',
+    }
+
+
+def test_the_roll_join_does_not_key_on_the_index(data_root):
+    # The index-name key is for a series reference only: a roll join
+    # still needs the key as a column, as before.
+    recipe = get_recipe_by_id('US-FL_property-fldor-2026')
+    path = get_output_path(recipe, AdminId('US-FL-PO'), partition_id='all')
+    to_parquet(
+        pd.DataFrame(
+            {'parcel_id_assessor': ['A', 'A'], 'tax_year': [2018, 2020], 'v': [1, 2]}
+        ),
+        path,
+    )
+    tx = pd.DataFrame(
+        {'sale_year': [2019]}, index=pd.Index(['A'], name='parcel_id_assessor')
+    )
+    state = CurateState(
+        recipe={},
+        entity_recipe={},
+        admin_id=AdminId('US-FL-PO'),
+        verbose=False,
+        timer=None,
+        curated=tx,
+    )
+    with pytest.raises(KeyError, match='is a column of the curated table'):
+        join_temporal_snapshot(
+            state,
+            recipe_id='US-FL_property-fldor-2026',
+            join_key='parcel_id_assessor',
+            date_column='sale_year',
+            vintage_column='tax_year',
+            columns=['tax_year', 'v'],
+            match_type_column='m',
+        )
+
+
 def test_the_roll_join_refuses_series_parameters(data_root):
     recipe = get_recipe_by_id('US-FL_property-fldor-2026')
     path = get_output_path(recipe, AdminId('US-FL-PO'), partition_id='all')

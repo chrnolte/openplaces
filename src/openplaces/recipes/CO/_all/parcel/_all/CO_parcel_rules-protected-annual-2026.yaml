@@ -1,0 +1,91 @@
+# Recipe: protection status of each parcel per year, 1997-2024, for the
+# matching of Reboredo Segovia et al. (protected in the year before
+# treatment, where at least 20% of the parcel is covered). The static
+# shares and categories of the current layers (French et al.) are
+# CO_parcel_rules-protected-2026. The same steps run on the
+# transaction spine (CO_transaction_rules-protected-annual-2026).
+#
+# A long table (series: true, io/enricher/series.py): one row per
+# parcel and period, one column per layer, written only for the pairs
+# requested. Each land acquisition linked to a parcel asks for the
+# year before its purchase year (period_rule before), every parcel for
+# the latest year (now). The 20% rule and the year before treatment
+# are applied where the treatment table is built. Until 2026-12 the
+# static recipe wrote these shares as one column per layer and year.
+#
+# A share in a year counts each area from the year it took effect
+# (measure_share_in_effect). The current RUNAP and ANT layers state
+# only a later date (registration in RUNAP from 2011; ANT's latest
+# act), an upper bound: they never count an area too early. The 2015
+# layers (national parks, regional areas, civil-society reserves) and
+# the 2012 resguardos state the declaring or constituting act and
+# count the older areas from their own year. An area without a year
+# counts in no year. The status in a year is the largest of the
+# layers' shares, taken in the treatment table: each layer is overlaid
+# on its own geometry and no area is matched across layers (design
+# limits L6, L25, L28 checked; none crossed).
+
+description: >-
+  Share of each parcel inside protected areas and indigenous reserves in
+  effect in each requested year, 1997-2024, per layer.
+
+stage: enrich
+admin_id: CO
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: rules-protected-annual
+  source:
+    source_id: openplaces
+  version: 2026
+
+spine_geom: true
+
+process_by:
+  admin_level: 3
+
+series: true
+requests:
+  - recipe_id: CO_transaction-spine-2026
+    date: sale_year
+  - from: spine
+    date: now
+
+pipeline:
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-runap-2026
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_runap
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-pnn-2015
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_pnn
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-sinap-2015
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_sinap
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-rnsc-2015
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_rnsc
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-indigenous-ant-2026
+    year_column: indigenous_reserve_year
+    years: [1997, 2024]
+    column: indigenous_reserve_share_in_effect_ant
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-indigenous-incoder-2012
+    year_column: indigenous_reserve_year
+    years: [1997, 2024]
+    column: indigenous_reserve_share_in_effect_incoder

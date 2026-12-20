@@ -2,9 +2,10 @@
 # covariates of Nolte et al. 2023 (Front. Ecol. Environ.) sampled on the
 # IGAC parcel spine instead of a 1 km pixel grid.
 #
-# Separate from CO_parcel_land-zonal-stats-multi-2026, whose 300+ annual
-# MapBiomas and protection steps take hours per run and serve the
-# deforestation work; this recipe is the ~15 rasters the cost model and
+# Separate from CO_parcel_land-zonal-stats-multi-2026 and its annual
+# MapBiomas and protection series (CO_parcel_land-zonal-stats-annual-
+# multi-2026), which serve the deforestation work; this recipe is the
+# ~15 rasters the cost model and
 # the impact evaluation share. The same step list runs on the transaction
 # spine (CO_transaction_land-value-predictors-2026), so the model's
 # training rows and the parcels it predicts on carry identical columns;

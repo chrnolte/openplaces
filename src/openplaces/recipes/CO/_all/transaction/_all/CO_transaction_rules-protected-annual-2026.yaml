@@ -1,0 +1,73 @@
+# Recipe: protection status of each land acquisition polygon per year:
+# the twin of CO_parcel_rules-protected-annual-2026, whose header
+# explains the layers, the dates and the design limits checked. Its
+# steps are the parcel recipe's, verbatim (a test keeps them equal), so
+# that a treated polygon that is not a cadastral parcel carries the
+# same columns on its own geometry (decision D3).
+#
+# A long table (series: true). Every transaction is asked for every
+# period (requests: all): the transactions are few, and which years
+# around a treatment the impact evaluation reads is that lane's
+# decision. Replace `all` by dated requests once the treatment table
+# names them.
+
+description: >-
+  Share of each land acquisition polygon inside protected areas and
+  indigenous reserves in effect in each year, 1997-2024, per layer.
+
+stage: enrich
+admin_id: CO
+
+entity:
+  entity_type: transaction
+
+dataset:
+  theme: rules-protected-annual
+  source:
+    source_id: openplaces
+  version: 2026
+
+spine_geom: true
+
+process_by:
+  admin_level: 3
+
+series: true
+requests: all
+
+pipeline:
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-runap-2026
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_runap
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-pnn-2015
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_pnn
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-sinap-2015
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_sinap
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-protected-rnsc-2015
+    year_column: protected_area_year
+    years: [1997, 2024]
+    column: protected_share_in_effect_rnsc
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-indigenous-ant-2026
+    year_column: indigenous_reserve_year
+    years: [1997, 2024]
+    column: indigenous_reserve_share_in_effect_ant
+
+  - step: measure_share_in_effect
+    reference_recipe_id: CO_rules-indigenous-incoder-2012
+    year_column: indigenous_reserve_year
+    years: [1997, 2024]
+    column: indigenous_reserve_share_in_effect_incoder

@@ -441,7 +441,10 @@ def join_temporal_snapshot(
         what the snapshot is *of* (e.g. a parcel id). A list is tried in
         order, each key an exact comparison and each only for rows no
         earlier key placed in the reference; a row missing every key is
-        *no_key_value*.
+        *no_key_value*. For a series enrichment as *recipe_id*, a key
+        may also be the curated table's index name (a curate keeps its
+        entity id as the index only), and a column of that name is
+        read as the column.
     date_column : str
         Entity-side column giving the date to match (e.g. a sale year).
     vintage_column : str
@@ -557,7 +560,22 @@ def join_temporal_snapshot(
     # Before 2026-09-29 this raised KeyError and Somerville's transaction
     # curate died here.
     keys = [join_key] if isinstance(join_key, str) else list(join_key)
-    present = [k for k in keys if k in curated.columns]
+    # A series reference may be keyed on the curated index, the entity
+    # id a curate keeps as its index only. The keys are read from
+    # `keyed`, which carries an index key as a column; values are
+    # written to `curated`, whose shape stays as it is. The roll path
+    # keeps reading columns only, as before.
+    series = _is_enrichment(recipe_id)
+    index_name = curated.index.name
+    keyed = curated
+    if (
+        series
+        and index_name is not None
+        and index_name in keys
+        and index_name not in curated.columns
+    ):
+        keyed = curated.assign(**{index_name: curated.index.to_numpy()})
+    present = [k for k in keys if k in keyed.columns]
     if not present or date_column not in curated.columns:
         if not require_panel:
             raise KeyError(
@@ -577,7 +595,7 @@ def join_temporal_snapshot(
     # parcels are link rows, not a cell. Say so, rather than let
     # `mark_unmatched` below call it "the panel was read and did not
     # have this property".
-    no_key = active_mask & curated[keys].isna().all(axis=1)
+    no_key = active_mask & keyed[keys].isna().all(axis=1)
     if no_key.any() and match_type_column:
         if match_type_column not in curated.columns:
             curated[match_type_column] = pd.NA
@@ -593,7 +611,7 @@ def join_temporal_snapshot(
         text = _normalized(values) if normalize_key else values.astype('string')
         return text.astype('string').where(values.notna())
 
-    active = curated.loc[active_mask, [*keys, date_column]].copy()
+    active = keyed.loc[active_mask, [*keys, date_column]].copy()
     for key in keys:
         active[key] = key_form(active[key])
     # Both sides to one float dtype: merge_asof refuses keys of
@@ -615,7 +633,7 @@ def join_temporal_snapshot(
             print(f'  join_temporal_snapshot ({recipe_id}): {value}')
         return state
 
-    if _is_enrichment(recipe_id):
+    if series:
         return _join_series_table(
             state,
             active,
@@ -908,13 +926,19 @@ def _join_series_table(
             continue
         right = ref[[key, 'period', *values]].dropna(subset=[key])
         right = right.drop_duplicates(subset=[key, 'period'])
-        found = part.reset_index().merge(
-            right,
-            left_on=[key, '_period'],
-            right_on=[key, 'period'],
-            how='inner',
+        # The row labels travel under a name of their own: the
+        # curated index may share its name with the key column.
+        found = (
+            part.rename_axis('_row')
+            .reset_index()
+            .merge(
+                right,
+                left_on=[key, '_period'],
+                right_on=[key, 'period'],
+                how='inner',
+            )
         )
-        found = found.set_index(curated.index.name or 'index')
+        found = found.set_index('_row').rename_axis(curated.index.name)
         pieces.append(found)
         remaining = remaining.drop(index=found.index)
     matched = pd.concat(pieces) if pieces else pd.DataFrame(columns=['period'])
