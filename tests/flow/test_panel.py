@@ -347,6 +347,176 @@ def test_baseline_all_times_every_rerunnable_job(checked, root):
     assert rows[('curate', 'cur-a', UNIT)]['rows'] == '3'
 
 
+def test_an_output_a_baseline_confirmed_unchanged_is_current(
+    checked, root, monkeypatch
+):
+    # The runner writes nothing, as a rerun under keep-if-equal whose
+    # tables came out the same: every file keeps its older footer
+    # commit and its mtime.
+    import openplaces.path
+
+    monkeypatch.setattr(openplaces.path, 'git_commit', lambda root=None: 'base')
+    monkeypatch.setattr(cs, 'built_commit', lambda path: 'older')
+    monkeypatch.setattr(
+        cs,
+        '_diff',
+        lambda a, b: frozenset() if a == b else frozenset({CHANGED}),
+    )
+    monkeypatch.setattr(
+        cs, 'job_changes', lambda s, r, a, commit, t: () if commit == 'base' else ('x',)
+    )
+    graph = _graph(root)
+    node = StageNode('harmonize', 'spine-a', UNIT)
+    assert panel.find_baseline_problem(graph, node, 'base').startswith('built by')
+
+    panel.baseline(
+        everything=True, run=_runner(), make_dag=lambda target, **kw: FakeDag(root)
+    )
+    rows = panel.read_baseline(checked.logs / panel.BASELINE_NAME)
+
+    assert panel.find_baseline_problem(graph, node, 'base', rows) is None
+    assert panel._baseline_jobs(graph, False, rows) == []
+    # Without the rows the footer alone speaks, and it is older.
+    assert panel._baseline_jobs(graph, False) != []
+    # A file rewritten since is no longer what the baseline confirmed.
+    _write(root / 'spine-a.parquet', _table([1, 2, 4]))
+    assert panel.find_baseline_problem(graph, node, 'base', rows) is not None
+    assert _names(panel._baseline_jobs(graph, False, rows)) == ['spine-a', 'cur-a']
+
+
+def _audited_runner(logs):
+    """A fake run that, in audit mode, writes a real step audit report.
+
+    Each audited job's one step changes column `a` outside its declared
+    writes and declares a read of `c`, which no table holds.
+    """
+    from openplaces.io.steps import StepAudit, make_register
+
+    @make_register({})('touch_a', reads=['a', 'c'], writes=['b'])
+    def touch_a(state):
+        return state
+
+    calls = []
+
+    def run(cmd, env=None):
+        stage, recipe_id, admin_id = cmd[3], cmd[4], cmd[5]
+        calls.append((recipe_id, '--audit' in cmd))
+        if '--audit' in cmd:
+            table = _table([1, 2, 3])
+            audit = StepAudit(
+                panel.AUDIT_STAGE_NAMES[stage], recipe_id, admin_id, {'t': table}
+            )
+            changed = table.assign(a=[1, 2, 9])
+            audit.after_step(0, 'touch_a', touch_a, {}, {'t': changed})
+            name = f'{panel.AUDIT_STAGE_NAMES[stage]}_audit_{recipe_id}.csv'
+            audit.finish(logs / admin_id / name)
+        return SimpleNamespace(returncode=0, peak_mb=5.0)
+
+    run.calls = calls
+    return run
+
+
+def test_baseline_audit_writes_the_census_and_leaves_the_baseline(
+    checked, root, tmp_path, monkeypatch, capsys
+):
+    from openplaces import path as path_module
+
+    unit_logs = tmp_path / 'unit-logs'
+    monkeypatch.setattr(
+        path_module,
+        'logs_path',
+        lambda admin_id=None, filename='', **k: unit_logs / str(admin_id) / filename,
+    )
+    # A report an earlier run left is not this run's.
+    old = unit_logs / UNIT / 'Curator_audit_old.csv'
+    old.parent.mkdir(parents=True)
+    old.write_text('recipe,step,column,change,declared\ncur-a,x,y,added,no\n')
+    run = _audited_runner(unit_logs)
+    status = panel.baseline(
+        everything=True,
+        run=run,
+        make_dag=lambda target, **kw: FakeDag(root),
+        audit=True,
+    )
+    assert status == 0
+    assert run.calls == [('spine-a', True), ('spine-b', True), ('cur-a', True)]
+    assert not (checked.logs / panel.BASELINE_NAME).exists()
+    run_dir = next(p for p in checked.logs.iterdir() if p.is_dir())
+    with open(run_dir / panel.AUDIT_NAME, newline='', encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    found = {
+        (r['recipe'], r['step'], r['column'], r['kind'], r['n_rows']) for r in rows
+    }
+    assert found == {
+        (recipe, 'touch_a', column, kind, n_rows)
+        for recipe in ('spine-a', 'spine-b', 'cur-a')
+        for column, kind, n_rows in (
+            ('a', panel.UNDECLARED_CHANGE, '1'),
+            ('c', panel.MISSING_DECLARED_INPUT, '0'),
+        )
+    }
+    assert {r['count'] for r in rows} == {'1'}
+    assert {r['step_declares'] for r in rows} == {'True'}
+    with open(run_dir / 'timing.csv', newline='', encoding='utf-8') as f:
+        assert len(list(csv.DictReader(f))) == 3
+    printed = capsys.readouterr().out
+    assert f'{panel.UNDECLARED_CHANGE}: 3 rows, 1 step and column pairs' in printed
+    assert f'{panel.MISSING_DECLARED_INPUT}: 3 rows' in printed
+    assert not (checked.logs / panel.LOCK_NAME).exists()
+
+
+def test_job_command_passes_audit_only_when_asked():
+    node = StageNode('curate', 'cur-a', UNIT)
+    assert '--audit' not in panel.job_command(node)
+    assert panel.job_command(node, audit=True)[-1] == '--audit'
+
+
+def test_summarize_audit_counts_repeats_and_skips_declared_changes():
+    from openplaces.io.steps import AUDIT_COLUMNS, MISSING_READ
+
+    node = StageNode('enrich', 'ev-a', UNIT)
+
+    def row(step, column, change, n_rows, declared, declares=True):
+        return dict(
+            zip(
+                AUDIT_COLUMNS,
+                (
+                    'ev-a',
+                    UNIT,
+                    0,
+                    step,
+                    't',
+                    column,
+                    change,
+                    n_rows,
+                    declared,
+                    declares,
+                ),
+                strict=True,
+            )
+        )
+
+    report = pd.DataFrame(
+        [
+            row('by_year', 'x', 'changed', 4, 'no'),
+            row('by_year', 'x', 'changed', 2, 'no'),
+            row('by_year', 'y', 'added', 3, 'yes'),
+            row('by_year', '', 'rows', 1, 'n/a'),
+            row('by_year', 'z', MISSING_READ, 0, 'yes'),
+            row('plain', 'w', 'dtype', 0, 'no', declares=False),
+        ]
+    )
+    rows = panel.summarize_audit([report], UNIT, node)
+    assert [
+        (r['step'], r['column'], r['kind'], r['count'], r['n_rows'], r['step_declares'])
+        for r in rows
+    ] == [
+        ('by_year', 'z', panel.MISSING_DECLARED_INPUT, 1, 0, True),
+        ('by_year', 'x', panel.UNDECLARED_CHANGE, 2, 6, True),
+        ('plain', 'w', panel.UNDECLARED_CHANGE, 1, 0, False),
+    ]
+
+
 def test_baseline_staleness_ignores_files_the_job_does_not_read(root, monkeypatch):
     graph = _graph(root)
     node = StageNode('harmonize', 'spine-a', UNIT)

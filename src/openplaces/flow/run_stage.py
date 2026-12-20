@@ -18,7 +18,10 @@ and curate jobs, make the job record what it read and exit early when
 nothing it read and none of its code changed (flow.job_record). The
 record is then the only skip: a job it runs ignores its existing output
 (RERUN_EXISTING), and one that rewrites none of its outputs fails
-instead of being recorded (require_outputs_written).
+instead of being recorded (require_outputs_written). --audit runs a
+harmonize, enrich or curate job in audit mode (io.steps.StepAudit),
+which writes `<Stage>_audit_<timestamp>.csv` into the unit's logs
+folder; `flow.panel baseline --audit` collects those reports.
 
 'deliver' is the exception. It is not a recipe stage but the terminal
 bundling job (openplaces.io.delivery), it takes the region as a single
@@ -71,6 +74,41 @@ RERUN_EXISTING = {
     'curate': {'reprocess': True},
     'enrich': {'rerun_covered': True},
 }
+
+
+#: The stages a job can run in audit mode (`--audit`).
+AUDITED_STAGES = ('harmonize', 'enrich', 'curate')
+
+
+def can_audit(stage: str, recipe_id: str) -> bool:
+    """Whether a job of *stage* and *recipe_id* can run in audit mode.
+
+    Audit mode covers the harmonize, enrich and curate pipelines; an
+    enrich recipe with `series` builds its table outside the step
+    loop and is refused by `Enricher` in audit mode, so such a job
+    runs without it, with a printed note, rather than failing.
+
+    Parameters
+    ----------
+    stage : str
+        The job's stage.
+    recipe_id : str
+        The job's recipe.
+
+    Returns
+    -------
+    bool
+    """
+    if stage not in AUDITED_STAGES:
+        return False
+    if stage == 'enrich':
+        from openplaces.recipe import get_recipe_by_id
+
+        recipe = get_recipe_by_id(recipe_id) or {}
+        if recipe.get('series'):
+            print(f'[audit] {recipe_id}: a series recipe, run without audit mode')
+            return False
+    return True
 
 
 class OutputsNotWrittenError(RuntimeError):
@@ -319,7 +357,17 @@ def main(argv=None) -> None:
             'an input it was built from'
         ),
     )
+    parser.add_argument(
+        '--audit',
+        action='store_true',
+        help=(
+            'harmonize, enrich, curate: run in audit mode (io.steps.StepAudit) '
+            "and write the step report into the unit's logs folder"
+        ),
+    )
     args = parser.parse_args(argv)
+    if args.audit and args.stage not in AUDITED_STAGES:
+        parser.error(f'--audit applies to {", ".join(AUDITED_STAGES)} jobs only')
 
     if not args.no_orchestrated:
         os.environ['OPENPLACES_ORCHESTRATED'] = '1'
@@ -388,6 +436,8 @@ def main(argv=None) -> None:
     }
     if args.stage == 'enrich' and args.entity_recipe_id:
         kwargs['entity_recipe_id'] = args.entity_recipe_id
+    if args.audit and can_audit(args.stage, args.recipe_id):
+        kwargs['audit_steps'] = True
 
     job_io = None
     if args.job_io and args.rule and args.stage in ('harmonize', 'enrich', 'curate'):

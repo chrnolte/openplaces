@@ -596,6 +596,7 @@ def curate(
     save_statistics: bool = False,
     skip_steps: str | list | set | None = None,
     cleanup: str | None = None,
+    audit_steps: bool = False,
 ) -> None:
     """Instantiate and run curation for *recipe*.
 
@@ -610,6 +611,9 @@ def curate(
 
     ``cleanup='consumed'`` deletes the recipe's direct inputs after each
     admin unit finishes, iff every consumer in the recipe tree is complete.
+
+    ``audit_steps`` runs in audit mode (see `Curator`): each unit's
+    report is written beside its timer file.
     """
     Curator(
         recipe,
@@ -617,6 +621,7 @@ def curate(
         verbose=verbose,
         save_statistics=save_statistics,
         skip_steps=skip_steps,
+        audit_steps=audit_steps,
     ).curate(reprocess=reprocess, cleanup=cleanup)
 
 

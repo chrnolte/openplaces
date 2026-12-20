@@ -169,6 +169,46 @@ def test_a_cast_without_a_value_change_is_a_dtype_change():
     assert report[['column', 'change']].values.tolist() == [['label', 'dtype']]
 
 
+def test_a_declared_read_that_no_table_holds_is_reported():
+    @_register()('derive', reads=['height', 'roof_*', 'eaves', '{source}'])
+    def derive(state, source='footprint_id'):
+        return state
+
+    report = _audit_one(derive, {}, lambda frame: frame)
+    missing = report[report['change'] == steps_module.MISSING_READ]
+    # height is a column, footprint_id the index; no column matches
+    # roof_*, and eaves is absent.
+    assert missing[['table', 'column', 'declared']].values.tolist() == [
+        ['', 'eaves', 'yes'],
+        ['', 'roof_*', 'yes'],
+    ]
+    assert len(report) == 2
+
+
+def test_a_read_the_step_itself_adds_is_still_missing():
+    # The check looks at the tables before the step ran.
+    @_register()('derive', reads=['n_stories'], writes=['n_stories'])
+    def derive(state):
+        return state
+
+    def mutate(frame):
+        frame['n_stories'] = 1
+        return frame
+
+    report = _audit_one(derive, {}, mutate)
+    assert set(report['change']) == {steps_module.MISSING_READ, 'added'}
+
+
+def test_reads_are_not_checked_before_any_table_exists():
+    @_register()('build', reads=['source_column'], writes='*')
+    def build(state):
+        return state
+
+    audit = StepAudit('Harmonizer', 'XX_footprint-spine-1', ADMIN_ID, {'spine': None})
+    audit.after_step(0, 'build', build, {}, {'spine': _frame()})
+    assert steps_module.MISSING_READ not in set(audit.report()['change'])
+
+
 def _no_hashing(monkeypatch):
     def refuse(series):
         raise AssertionError('a column was hashed with audit mode off')
