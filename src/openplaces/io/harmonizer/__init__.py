@@ -1306,6 +1306,7 @@ def harmonize(
     verbose: bool = False,
     save_statistics: bool = False,
     cleanup: str | None = None,
+    audit_steps: bool = False,
 ) -> None:
     """Instantiate and run harmonization for *recipe*.
 
@@ -1328,12 +1329,16 @@ def harmonize(
     cleanup : str, optional
         ``'consumed'`` deletes this recipe's direct inputs after each admin
         unit finishes, iff every consumer in the recipe tree is complete.
+    audit_steps : bool
+        Run in audit mode (see `Harmonizer`): each unit's report is
+        written beside its timer file.
     """
     Harmonizer(
         recipe,
         admin_ids=admin_ids,
         verbose=verbose,
         save_statistics=save_statistics,
+        audit_steps=audit_steps,
     ).harmonize(reprocess=reprocess, cleanup=cleanup)
 
 

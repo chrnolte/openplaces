@@ -99,6 +99,43 @@ def test_enrich_forwards_entity_recipe(monkeypatch, no_orchestrated_env):
     assert calls['entity_recipe_id'] == 'US_footprint-spine-2026'
 
 
+def test_audit_runs_the_stage_in_audit_mode(monkeypatch, no_orchestrated_env):
+    calls = {}
+    monkeypatch.setattr(
+        harmonizer_mod, 'harmonize', lambda recipe_id, **kw: calls.update(kw)
+    )
+    run_stage.main(['harmonize', 'US_footprint-spine-2026', 'US-NC-BR', '--audit'])
+    assert calls['audit_steps'] is True
+    calls.clear()
+    # Off, the stage gets no audit argument at all.
+    run_stage.main(['harmonize', 'US_footprint-spine-2026', 'US-NC-BR'])
+    assert 'audit_steps' not in calls
+
+
+def test_audit_is_refused_for_an_ingest(no_orchestrated_env):
+    with pytest.raises(SystemExit):
+        run_stage.main(['ingest', 'US_footprint-spine-2026', 'US-NC-BR', '--audit'])
+
+
+def test_a_series_enrich_runs_without_audit(monkeypatch, no_orchestrated_env):
+    import openplaces.io.enricher as enricher_mod
+    import openplaces.recipe as recipe_mod
+
+    fabricated = {
+        'XX_series-test-1': {'stage': 'enrich', 'series': {'x': 1}},
+        'XX_wide-test-1': {'stage': 'enrich'},
+    }
+    monkeypatch.setattr(recipe_mod, 'get_recipe_by_id', fabricated.get)
+    calls = {}
+    monkeypatch.setattr(
+        enricher_mod, 'enrich', lambda recipe_id, **kw: calls.update({recipe_id: kw})
+    )
+    for recipe_id in fabricated:
+        run_stage.main(['enrich', recipe_id, 'XX-AA', '--audit'])
+    assert 'audit_steps' not in calls['XX_series-test-1']
+    assert calls['XX_wide-test-1']['audit_steps'] is True
+
+
 def test_unknown_stage_rejected():
     with pytest.raises(SystemExit):
         run_stage.main(['transmogrify', 'US_footprint-spine-2026'])

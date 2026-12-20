@@ -407,6 +407,10 @@ AUDIT_COLUMNS = (
     'step_declares',
 )
 
+#: The `change` of an audit report row for a column the step declares
+#: in `reads` that none of the stage's tables held when the step ran.
+MISSING_READ = 'missing_read'
+
 
 def column_hashes(series: pd.Series) -> np.ndarray:
     """One 64-bit hash per row of a column, of its values alone.
@@ -497,7 +501,16 @@ class StepAudit:
     Each column a step added, removed or changed becomes one report
     row, marked by whether the step's declared `writes` name it; a
     removed column also counts as declared where the step's `drops`
-    name it or one of its drop rules holds for it. Off,
+    name it or one of its drop rules holds for it.
+
+    A column the step declares in `reads` that no table held before
+    the step ran (as a column or an index level) becomes a row with
+    change `MISSING_READ` and table '': the step ran on without an
+    input it declares. The check needs no hashing, only the column
+    names of the last snapshot. It is not made for a step before which
+    every table was None (a harmonize step that builds the spine
+    reads its source, not a stage table), and `reads_from` columns,
+    which live in another recipe's table, are not checked. Off,
     no audit object exists and the dispatch loop does nothing more
     than check that it is None.
 
@@ -552,6 +565,22 @@ class StepAudit:
         """
         resolved = resolve_step_columns(fn, params)
         writes = resolved.writes if resolved is not None else frozenset()
+        if resolved is not None and resolved.reads:
+            for column in self._find_missing_reads(resolved.reads):
+                self.rows.append(
+                    {
+                        'recipe': self.recipe_id,
+                        'admin_id': self.admin_id,
+                        'position': position,
+                        'step': step_name,
+                        'table': '',
+                        'column': column,
+                        'change': MISSING_READ,
+                        'n_rows': 0,
+                        'declared': 'yes',
+                        'step_declares': True,
+                    }
+                )
         for table, frame in tables.items():
             snapshot = _snapshot(frame)
             for column, change, n_rows in _compare(self._previous.get(table), snapshot):
@@ -578,6 +607,29 @@ class StepAudit:
                     }
                 )
             self._previous[table] = snapshot
+
+    def _find_missing_reads(self, reads: frozenset) -> list[str]:
+        """Declared reads that no table held before the step, sorted.
+
+        The tables are those of the last snapshot, so before the step
+        ran. A name holding `*` is missing when no column matches it.
+        Empty when every table was None.
+        """
+        snapshots = [s for s in self._previous.values() if s is not None]
+        if not snapshots:
+            return []
+        present = set()
+        for index, columns in snapshots:
+            present.update(str(name) for name in columns)
+            present.update(str(name) for name in index.names if name is not None)
+        missing = []
+        for name in reads:
+            if '*' in name:
+                if not any(fnmatchcase(column, name) for column in present):
+                    missing.append(name)
+            elif name not in present:
+                missing.append(name)
+        return sorted(missing)
 
     def report(self) -> pd.DataFrame:
         """The run's changes, one row per step, table and column."""

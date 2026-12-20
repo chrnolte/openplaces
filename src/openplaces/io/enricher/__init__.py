@@ -688,6 +688,7 @@ def enrich(
     cleanup: str | None = None,
     include_images: bool = False,
     rerun_covered: bool = False,
+    audit_steps: bool = False,
 ) -> None:
     """Instantiate and run enrichment for *recipe*.
 
@@ -696,13 +697,16 @@ def enrich(
     retention.cleanup.include_images config) and complete evidence from
     every enrich recipe sharing the ``image_recipe``. ``rerun_covered``
     runs a unit whose evidence exists without forcing ``reprocess``
-    (see `Enricher.enrich`).
+    (see `Enricher.enrich`). ``audit_steps`` runs in audit mode (see
+    `Enricher`; wide recipes only): each unit's report is written beside
+    its timer file.
     """
     Enricher(
         recipe,
         admin_ids=admin_ids,
         entity_recipe_id=entity_recipe_id,
         verbose=verbose,
+        audit_steps=audit_steps,
     ).enrich(
         reprocess=reprocess,
         cleanup=cleanup,

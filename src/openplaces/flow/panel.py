@@ -15,7 +15,11 @@ Three commands:
   and curate job of the tier whose output is missing, older than an
   input, or built by code that has changed since (`--all`: every job),
   and records wall time, peak memory and rows per job in
-  `<logs>/panel/baseline.csv`.
+  `<logs>/panel/baseline.csv`. With `--audit`, each job runs in audit
+  mode (`run_stage --audit`), and every step that changed a column
+  outside its declared `writes`, or ran without a column it declares in
+  `reads`, is written to `<logs>/panel/<run>/audit.csv`; the times then
+  go to that folder's `timing.csv`, not to `baseline.csv`.
 - `check` runs on the branch. The changed files are those between the
   merge base of `--base` and HEAD and the working tree, uncommitted and
   untracked files under src/ included. Per unit, the jobs whose
@@ -47,7 +51,7 @@ Usage::
 
     python -m openplaces.flow.panel plan [--tier fast] [--base main]
         [--ingest] [--pretend-changed PATH ...]
-    python -m openplaces.flow.panel baseline [--tier fast] [--all]
+    python -m openplaces.flow.panel baseline [--tier fast] [--all] [--audit]
     python -m openplaces.flow.panel check [--tier fast] [--base main]
         [--expect PATTERN ...] [--keep] [--ingest]
 
@@ -122,7 +126,36 @@ BASELINE_COLUMNS = (
     'returncode',
     'commit',
     'date',
+    # The output's stamp after the run and the time the run ended:
+    # while the stamp holds, `commit` built or confirmed the file
+    # (`find_verified_run`).
+    'output_mtime_ns',
+    'output_size',
+    'verified_ns',
 )
+AUDIT_NAME = 'audit.csv'
+AUDIT_COLUMNS = (
+    'unit',
+    'stage',
+    'recipe',
+    'admin_id',
+    'step',
+    'column',
+    'kind',
+    'count',
+    'n_rows',
+    'step_declares',
+)
+# The two kinds of audit.csv rows: a step changed a column outside its
+# declared writes, or ran on without a column it declares in reads.
+UNDECLARED_CHANGE = 'undeclared_change'
+MISSING_DECLARED_INPUT = 'missing_declared_input'
+# The timer name each stage's StepAudit gives its report file.
+AUDIT_STAGE_NAMES = {
+    'harmonize': 'Harmonizer',
+    'enrich': 'Enricher',
+    'curate': 'Curator',
+}
 # Pseudo column names in changes.csv for a change to the row set and
 # to a file that is not parquet.
 ROWS = '(rows)'
@@ -482,12 +515,56 @@ def _registry_names(a: str, b: str) -> frozenset[str] | None:
     )
 
 
-def find_baseline_problem(graph: UnitGraph, node, base_commit: str) -> str | None:
+def find_verified_run(graph: UnitGraph, node, baseline_rows) -> tuple[str, int] | None:
+    """The `baseline` run that last built or confirmed a job's output.
+
+    A job reruns under keep-if-equal, so an output the newer code
+    writes again unchanged keeps its file, and with it the footer's
+    older commit and its older mtime. Read alone, both would call the
+    output out of date after every baseline. The baseline row records
+    the output's stamp after the run: while the file still has that
+    stamp, the row's commit stands for the footer's, and the time the
+    run ended for the file's mtime.
+
+    Parameters
+    ----------
+    graph : UnitGraph
+        The unit's jobs.
+    node : StageNode
+        The job.
+    baseline_rows : dict or None
+        `read_baseline`'s rows.
+
+    Returns
+    -------
+    tuple or None
+        (commit, time the run ended in ns); None without a row, for a
+        failed run, a row without a stamp, or a file changed since.
+    """
+    key = (node.stage, node.recipe_id, node.admin_id or '')
+    row = (baseline_rows or {}).get(key)
+    if not row or str(row.get('returncode')) != '0' or not row.get('commit'):
+        return None
+    try:
+        recorded = (int(row['output_mtime_ns']), int(row['output_size']))
+        verified = int(row['verified_ns'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if _stamp(graph.output(node)) != recorded:
+        return None
+    return str(row['commit']), verified
+
+
+def find_baseline_problem(
+    graph: UnitGraph, node, base_commit: str, baseline_rows=None
+) -> str | None:
     """Why a job's stored output is no baseline for the check, or None.
 
     The output must exist and have been built by code that agrees with
     *base_commit* in every file the job depends on (a registry row
-    counts only where it names a column of the job's tables).
+    counts only where it names a column of the job's tables). The
+    commit is the footer's, or that of the `baseline` run that
+    confirmed the file since (`find_verified_run`).
 
     Parameters
     ----------
@@ -497,6 +574,8 @@ def find_baseline_problem(graph: UnitGraph, node, base_commit: str) -> str | Non
         The job.
     base_commit : str
         The merge base the check compares against.
+    baseline_rows : dict, optional
+        `read_baseline`'s rows.
 
     Returns
     -------
@@ -507,7 +586,8 @@ def find_baseline_problem(graph: UnitGraph, node, base_commit: str) -> str | Non
     output = graph.output(node)
     if not output.exists():
         return MISSING
-    commit = cs.built_commit(output)
+    verified = find_verified_run(graph, node, baseline_rows)
+    commit = verified[0] if verified else cs.built_commit(output)
     if commit is None:
         return 'no commit recorded'
     if _same_commit(commit, base_commit):
@@ -781,8 +861,11 @@ def run_measured(cmd, env=None):
     return SimpleNamespace(returncode=process.returncode, peak_mb=peak / 2**20)
 
 
-def job_command(node, exclude_recipe_ids=()) -> list[str]:
-    """The `run_stage` call that reruns a job in place."""
+def job_command(node, exclude_recipe_ids=(), audit=False) -> list[str]:
+    """The `run_stage` call that reruns a job in place.
+
+    With *audit*, the job runs in audit mode (`run_stage --audit`).
+    """
     exclude = ','.join(sorted(exclude_recipe_ids))
     return [
         sys.executable,
@@ -794,7 +877,136 @@ def job_command(node, exclude_recipe_ids=()) -> list[str]:
         '--reprocess',
         '--keep-if-equal',
         *(['--exclude-recipe-ids', exclude] if exclude else []),
+        *(['--audit'] if audit else []),
     ]
+
+
+def stamp_audit_reports(node) -> dict[Path, tuple]:
+    """Stamps of the step audit reports in a job's logs folder.
+
+    A job in audit mode writes `<Stage>_audit_<timestamp>.csv` into
+    its unit's logs folder (`io.steps.StepAudit.finish`). Taken before
+    the job runs, these stamps tell its own reports from older ones
+    (`find_audit_reports`); a stamp, not the clock, so a file system
+    whose times are coarser than `time.time_ns` cannot hide a report
+    or pass an old one.
+
+    Parameters
+    ----------
+    node : StageNode
+        The job.
+
+    Returns
+    -------
+    dict
+        Path to (mtime_ns, size); empty for a stage without audit mode.
+    """
+    from openplaces.path import logs_path
+
+    stage_name = AUDIT_STAGE_NAMES.get(node.stage)
+    if stage_name is None:
+        return {}
+    folder = Path(logs_path(node.admin_id or None, filename='audit.csv')).parent
+    if not folder.is_dir():
+        return {}
+    return {
+        path: stamp
+        for path in folder.glob(f'{stage_name}_audit_*.csv')
+        if (stamp := _stamp(path)) is not None
+    }
+
+
+def find_audit_reports(node, before: dict) -> list[Path]:
+    """The step audit reports a job wrote, oldest first.
+
+    Those whose stamp is new or differs from *before*
+    (`stamp_audit_reports` before the job ran). A report another
+    process writes there for the same stage meanwhile would be taken
+    too: audit runs belong to the panel, which holds its lock.
+
+    Parameters
+    ----------
+    node : StageNode
+        The job.
+    before : dict
+        The stamps taken before the job ran.
+
+    Returns
+    -------
+    list of Path
+    """
+    after = stamp_audit_reports(node)
+    found = [(s, p) for p, s in after.items() if before.get(p) != s]
+    return [path for _, path in sorted(found)]
+
+
+def summarize_audit(reports, unit: str, node) -> list[dict]:
+    """A job's audit reports as `audit.csv` rows.
+
+    A report row counts as an undeclared change where the step added,
+    changed, removed or retyped a column its declaration does not
+    cover (`declared` 'no'); a step that declares nothing reports
+    every change so, and `step_declares` tells those apart. A report
+    row with change `io.steps.MISSING_READ` counts as a missing
+    declared input. Rows are summed per step, column and kind: `count`
+    is how many times the step reported it (a step a pipeline runs
+    once per year reports once per run), `n_rows` the cells changed.
+
+    Parameters
+    ----------
+    reports : iterable of DataFrame
+        The job's step audit reports (`io.steps.AUDIT_COLUMNS`).
+    unit : str
+        The panel unit the job ran for.
+    node : StageNode
+        The job.
+
+    Returns
+    -------
+    list of dict
+        Keyed by `AUDIT_COLUMNS`, sorted by kind, step and column.
+    """
+    from openplaces.io.steps import MISSING_READ
+
+    totals: dict[tuple, list] = {}
+    for report in reports:
+        for row in report.to_dict('records'):
+            if row.get('recipe') not in (None, node.recipe_id):
+                continue
+            change = row.get('change')
+            if change == MISSING_READ:
+                kind = MISSING_DECLARED_INPUT
+            elif change != 'rows' and row.get('declared') == 'no':
+                kind = UNDECLARED_CHANGE
+            else:
+                continue
+            declares = str(row.get('step_declares')).lower() == 'true'
+            column = '' if _is_empty(row.get('column')) else str(row['column'])
+            key = (kind, str(row.get('step')), column, declares)
+            held = totals.setdefault(key, [0, 0])
+            held[0] += 1
+            n_rows = row.get('n_rows')
+            held[1] += 0 if _is_empty(n_rows) else int(n_rows)
+    return [
+        {
+            'unit': unit,
+            'stage': node.stage,
+            'recipe': node.recipe_id,
+            'admin_id': node.admin_id or '',
+            'step': step,
+            'column': column,
+            'kind': kind,
+            'count': count,
+            'n_rows': n_rows,
+            'step_declares': declares,
+        }
+        for (kind, step, column, declares), (count, n_rows) in sorted(totals.items())
+    ]
+
+
+def _is_empty(value) -> bool:
+    """Whether a value read from a CSV report is empty (None or NaN)."""
+    return value is None or (isinstance(value, float) and value != value)
 
 
 def _job_env() -> dict:
@@ -804,7 +1016,7 @@ def _job_env() -> dict:
     return {**os.environ, 'PYTHONPATH': os.pathsep.join(p for p in paths if p)}
 
 
-def run_job(graph, node, run, exclude_recipe_ids=()) -> dict:
+def run_job(graph, node, run, exclude_recipe_ids=(), audit=False) -> dict:
     """Rerun one job and time it.
 
     Returns
@@ -812,19 +1024,25 @@ def run_job(graph, node, run, exclude_recipe_ids=()) -> dict:
     dict
         stage, recipe, admin_id, wall_s, peak_mb (None when *run* does
         not measure it), rows (of the primary output after the run) and
-        returncode.
+        returncode; with *audit*, also `audit_reports`, the step audit
+        reports the job wrote (`find_audit_reports`).
     """
     import pyarrow.parquet as pq
 
+    reports_before = stamp_audit_reports(node) if audit else {}
     started = time.perf_counter()
-    result = run(job_command(node, exclude_recipe_ids), env=_job_env())
+    result = run(job_command(node, exclude_recipe_ids, audit), env=_job_env())
     wall = time.perf_counter() - started
     peak = getattr(result, 'peak_mb', None)
     try:
         rows = pq.read_metadata(graph.output(node)).num_rows
     except Exception:  # noqa: BLE001 - not parquet, or not written
         rows = None
-    return {
+    stamp = _stamp(graph.output(node))
+    row = {
+        'output_mtime_ns': stamp[0] if stamp else '',
+        'output_size': stamp[1] if stamp else '',
+        'verified_ns': time.time_ns(),
         'stage': node.stage,
         'recipe': node.recipe_id,
         'admin_id': node.admin_id or '',
@@ -833,6 +1051,9 @@ def run_job(graph, node, run, exclude_recipe_ids=()) -> dict:
         'rows': rows,
         'returncode': result.returncode,
     }
+    if audit:
+        row['audit_reports'] = find_audit_reports(node, reports_before)
+    return row
 
 
 def panel_dir() -> Path:
@@ -942,6 +1163,7 @@ def plan(tier='fast', base='main', pretend=(), ingest=False, make_dag=None) -> d
     panel = load_panel()
     merge_base, changed = find_changed_files(base, pretend)
     units = select_units(panel, tier)
+    baseline_rows = read_baseline(panel_dir() / BASELINE_NAME)
     rows = []
     for graph, _ in _unit_graphs(panel['targets'], units, make_dag):
         hits = _hits_by_key(graph, changed, merge_base)
@@ -949,10 +1171,10 @@ def plan(tier='fast', base='main', pretend=(), ingest=False, make_dag=None) -> d
         targets = [n for n in graph.jobs if n.recipe_id in panel['targets']]
         problems = {}
         for node in chosen['run']:
-            problem = find_baseline_problem(graph, node, merge_base)
+            problem = find_baseline_problem(graph, node, merge_base, baseline_rows)
             if problem:
                 problems[rule_name(node)] = problem
-        baseline_jobs = _baseline_jobs(graph, everything=False)
+        baseline_jobs = _baseline_jobs(graph, False, baseline_rows)
         rows.append(
             {
                 'admin_id': graph.admin_id,
@@ -1033,7 +1255,9 @@ def format_plan(result: dict) -> str:
     return '\n'.join(lines)
 
 
-def baseline(tier='fast', everything=False, run=run_measured, make_dag=None) -> int:
+def baseline(
+    tier='fast', everything=False, run=run_measured, make_dag=None, audit=False
+) -> int:
     """Rerun the tier's out-of-date jobs on this checkout and time them.
 
     A harmonize, enrich or curate job reruns when its output is missing,
@@ -1042,6 +1266,14 @@ def baseline(tier='fast', everything=False, run=run_measured, make_dag=None) -> 
     downstream of one that reruns; *everything* reruns every job.
     Image-model enrich jobs never rerun. Each job's row replaces its
     earlier one in `<logs>/panel/baseline.csv`.
+
+    With *audit*, every job runs in audit mode (`run_stage --audit`),
+    and the steps' undeclared changes and missing declared inputs are
+    written to `<logs>/panel/<run>/audit.csv` (`summarize_audit`) and
+    summed up in the printout. Audit mode hashes every column after
+    each step, so its times are no speed baseline: they go to
+    `<run>/timing.csv`, and `baseline.csv` is left as it was. Use it
+    with *everything*, or a current tier runs no job.
 
     Returns
     -------
@@ -1059,6 +1291,8 @@ def baseline(tier='fast', everything=False, run=run_measured, make_dag=None) -> 
     path = directory / BASELINE_NAME
     commit = git_commit(cfg.code_root) or ''
     failed = False
+    run_dir = directory / f'{datetime.now():%Y%m%d-%H%M%S}-baseline-audit'
+    audit_rows, audit_timing = [], []
     with hold_lock(directory):
         rows = read_baseline(path)
         for graph, exclude in _unit_graphs(
@@ -1066,30 +1300,91 @@ def baseline(tier='fast', everything=False, run=run_measured, make_dag=None) -> 
         ):
             for error in graph.errors:
                 print(f'{graph.admin_id}: graph failed: {error}')
-            jobs = _baseline_jobs(graph, everything)
+            jobs = _baseline_jobs(graph, everything, rows)
             print(f'{graph.admin_id}: {len(jobs)} jobs to run')
             blocked: set = set()
             for node in jobs:
                 if node_key(node) in blocked:
                     print(f'  {rule_name(node)}: not run, an upstream job failed')
                     continue
-                row = run_job(graph, node, run, exclude)
+                row = run_job(graph, node, run, exclude, audit=audit)
                 row.update(
                     unit=graph.admin_id, commit=commit, date=datetime.now().date()
                 )
-                rows[(row['stage'], row['recipe'], row['admin_id'])] = row
-                print(f'  {rule_name(node)}: {row["wall_s"]} s, rc {row["returncode"]}')
+                if audit:
+                    reports = [_read_report(p) for p in row.pop('audit_reports')]
+                    found = summarize_audit(reports, graph.admin_id, node)
+                    audit_rows += found
+                    audit_timing.append(row)
+                    print(
+                        f'  {rule_name(node)}: {row["wall_s"]} s, '
+                        f'rc {row["returncode"]}, {len(reports)} audit reports, '
+                        f'{len(found)} findings'
+                    )
+                else:
+                    rows[(row['stage'], row['recipe'], row['admin_id'])] = row
+                    print(
+                        f'  {rule_name(node)}: {row["wall_s"]} s, '
+                        f'rc {row["returncode"]}'
+                    )
                 if row['returncode'] != 0:
                     # The unit's other jobs still run: one target that
                     # cannot be built must not hold the others back.
                     failed = True
                     blocked |= _close_downstream(graph, {node_key(node)})
-            _write_csv(path, BASELINE_COLUMNS, rows.values())
-    print(f'Baseline: {path}')
+            if not audit:
+                _write_csv(path, BASELINE_COLUMNS, rows.values())
+    if audit:
+        _write_csv(run_dir / 'timing.csv', TIMING_COLUMNS, audit_timing)
+        _write_csv(run_dir / AUDIT_NAME, AUDIT_COLUMNS, audit_rows)
+        print(format_audit_summary(audit_rows, run_dir / AUDIT_NAME))
+        print(f'{BASELINE_NAME} not updated: audit-mode times are no baseline.')
+    else:
+        print(f'Baseline: {path}')
     return 1 if failed else 0
 
 
-def _baseline_jobs(graph: UnitGraph, everything: bool) -> list[StageNode]:
+def _read_report(path: Path):
+    import pandas as pd
+
+    return pd.read_csv(path, keep_default_na=False, na_values=[''])
+
+
+def format_audit_summary(rows, path, top=10) -> str:
+    """The printed summary of an audit run.
+
+    Per kind, the number of findings and of (step, column) pairs, then
+    the *top* steps by findings, each with its stage, how many units
+    report it and whether it declares its columns at all.
+    """
+    lines = [f'Panel audit: {path}']
+    if not rows:
+        lines.append('No undeclared change and no missing declared input.')
+        return '\n'.join(lines)
+    for kind in (UNDECLARED_CHANGE, MISSING_DECLARED_INPUT):
+        found = [r for r in rows if r['kind'] == kind]
+        pairs = {(r['step'], r['column']) for r in found}
+        lines.append(f'{kind}: {len(found)} rows, {len(pairs)} step and column pairs')
+        by_step = defaultdict(list)
+        for r in found:
+            by_step[(r['stage'], r['step'], r['step_declares'])].append(r)
+        ranked = sorted(by_step.items(), key=lambda kv: (-len(kv[1]), kv[0][1]))
+        for (stage, step, declares), hits in ranked[:top]:
+            units = len({r['unit'] for r in hits})
+            columns = sorted({r['column'] for r in hits})
+            shown = ', '.join(columns[:4]) + (' ...' if len(columns) > 4 else '')
+            note = '' if declares else ', declares nothing'
+            lines.append(
+                f'  {stage} {step}: {len(hits)} rows in {units} units{note}: {shown}'
+            )
+        if len(ranked) > top:
+            lines.append(f'  and {len(ranked) - top} more steps')
+    return '\n'.join(lines)
+
+
+def _baseline_jobs(
+    graph: UnitGraph, everything: bool, baseline_rows=None
+) -> list[StageNode]:
     chosen = set()
     for node in graph.jobs:
         if node.stage not in RERUN_STAGES:
@@ -1100,12 +1395,18 @@ def _baseline_jobs(graph: UnitGraph, everything: bool) -> list[StageNode]:
         output = graph.output(node)
         built = _stamp(output)
         inputs = graph.inputs(node)
-        if built is None or any(
-            (s := _stamp(p)) is not None and s[0] > built[0] for p in inputs
+        # A baseline run that confirmed the file stands for its mtime
+        # and its footer's commit (`find_verified_run`).
+        verified = find_verified_run(graph, node, baseline_rows)
+        built_ns = None if built is None else built[0]
+        if built_ns is not None and verified:
+            built_ns = max(built_ns, verified[1])
+        if built_ns is None or any(
+            (s := _stamp(p)) is not None and s[0] > built_ns for p in inputs
         ):
             chosen.add(node_key(node))
             continue
-        commit = cs.built_commit(output)
+        commit = verified[0] if verified else cs.built_commit(output)
         if commit is None:
             chosen.add(node_key(node))
             continue
@@ -1282,7 +1583,7 @@ def check(
             problems = {
                 rule_name(n): p
                 for n in chosen['run']
-                if (p := find_baseline_problem(graph, n, merge_base))
+                if (p := find_baseline_problem(graph, n, merge_base, baseline_rows))
             }
             # An output this machine never built (a unit without a
             # transaction source, say) has nothing to compare: the job
@@ -1413,6 +1714,14 @@ def main(argv=None) -> int:
     baseline_parser.add_argument(
         '--all', action='store_true', help='rerun every job, current or not'
     )
+    baseline_parser.add_argument(
+        '--audit',
+        action='store_true',
+        help=(
+            'run the jobs in audit mode and write audit.csv; baseline.csv '
+            'is not updated (use with --all)'
+        ),
+    )
     check_parser.add_argument(
         '--expect',
         nargs='*',
@@ -1429,7 +1738,7 @@ def main(argv=None) -> int:
         print(format_plan(result))
         return 0
     if args.command == 'baseline':
-        return baseline(args.tier, everything=args.all)
+        return baseline(args.tier, everything=args.all, audit=args.audit)
     return check(args.tier, args.base, args.expect, args.keep, args.ingest)
 
 

@@ -311,7 +311,12 @@ has no commit in its output's footer, or one that differs from
 the merge base in a file the job depends on (a registry row only where
 it names a column of the job's tables), the counts would mix the
 branch's change with older ones: the check skips the unit, says so,
-and exits 1. Run `panel baseline` on main first. A job whose output
+and exits 1. Run `panel baseline` on main first. A baseline job whose
+table came out the same keeps its file, and with it the footer's older
+commit and its mtime, so `baseline.csv` records each output's stamp
+after the run: while the file still has that stamp, the row's commit
+and the time the run ended stand for the footer's commit and the
+file's mtime, in `check` and in the next `baseline`. A job whose output
 does not exist on this machine (a transaction curate in a unit with no
 transaction source) is left out with its consumers and named in the
 summary, and the unit's other jobs are checked; a `baseline` job that
@@ -346,6 +351,28 @@ longer runs, because two checks would restore over each other. Each
 unit is rerun on its own, so a job two units share runs once for each.
 A heavy local run takes a machine slot first (the coordination
 `slots.py`); the panel does not take one itself.
+**`baseline --audit` takes the census of what steps do outside their
+declarations.** Each job runs through `run_stage --audit`, which runs
+the harmonize, enrich or curate pipeline in audit mode
+(`audit_steps=True`, `io.steps.StepAudit`; an enrich recipe with
+`series` runs without it, with a note) and leaves its step report in
+the unit's logs folder. The panel takes the reports each job wrote
+(told from older ones by their stamps) and writes
+`<logs>/panel/<run>/audit.csv`: per unit, job, step and column, the
+kind, `undeclared_change` (the step added, changed, removed or retyped
+a column its `writes` and `drops` do not cover; `step_declares` false
+marks a step that declares nothing) or `missing_declared_input` (a
+column in the step's `reads` that none of the stage's tables held when
+the step started, and the step ran on), with `count` (times reported,
+once per run of a step a pipeline repeats per year) and `n_rows`
+(cells changed). Reads are not checked before any table exists (the
+first harmonize steps read their source), and `reads_from` columns,
+which live in another recipe's table, are not checked. The printed
+summary ranks the steps per kind. Audit mode hashes every column after
+each step, so its times go to the run folder's `timing.csv` and
+`baseline.csv` is left as it was; with outputs that are current, only
+`--all` runs any job. Off, audit mode costs nothing: no audit object
+exists and run_stage passes the stage no argument.
 
 **A job whose inputs and code are unchanged exits without running.**
 The mtime trigger reruns every consumer of a rewritten file, though
