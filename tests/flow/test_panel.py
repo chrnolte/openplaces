@@ -155,6 +155,27 @@ def test_an_affected_ingest_is_reported_and_runs_only_when_asked(root):
     assert _names(chosen['run']) == ['src-a', 'spine-a', 'spine-b', 'cur-a']
 
 
+def test_an_ingest_downstream_of_an_affected_job_is_reported_not_run():
+    # admin-a (harmonize) feeds the ingest src-c, which feeds cur-c.
+    nodes = [
+        StageNode('harmonize', 'admin-a', UNIT),
+        StageNode('ingest', 'src-c', UNIT),
+        StageNode('curate', 'cur-c', UNIT),
+    ]
+    keys = [node_key(n) for n in nodes]
+    graph = SimpleNamespace(
+        jobs=nodes,
+        edges=[(keys[0], keys[1]), (keys[1], keys[2])],
+        runs_image_model=lambda node: False,
+    )
+    chosen = panel.select_jobs(graph, {keys[0]: (CHANGED,)})
+    assert _names(chosen['run']) == ['admin-a', 'cur-c']
+    assert _names(chosen['ingest']) == ['src-c']
+    chosen = panel.select_jobs(graph, {keys[0]: (CHANGED,)}, ingest=True)
+    assert _names(chosen['run']) == ['admin-a', 'src-c', 'cur-c']
+    assert chosen['ingest'] == []
+
+
 def test_watched_files_include_the_checkpoint_and_not_a_lookalike(root):
     _write(root / 'spine-ab.parquet', _table([1, 2, 3]))
     watched = panel.find_watched_files(
