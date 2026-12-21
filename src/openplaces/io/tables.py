@@ -355,6 +355,12 @@ def file_digests(parquet_path: str | Path, columns=None) -> dict[str, str]:
             frame = gpd.read_parquet(path, columns=missing)
         else:
             frame = pd.read_parquet(path, columns=missing)
+        # A column the file's pandas metadata names as the index comes
+        # back as the index, not as a column (a checkpoint written
+        # without digests); it is digested as the column it is stored as.
+        stored_as_index = [n for n in frame.index.names if n in missing]
+        if stored_as_index:
+            frame = frame.reset_index(stored_as_index)
         digests.update(frame_digests(frame[missing], index=False))
     return digests
 
