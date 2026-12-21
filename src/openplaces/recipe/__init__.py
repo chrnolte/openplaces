@@ -9,7 +9,8 @@ output paths. One package since 2026-09-30 (until then a single
 - tables: retention, additional-layer table recipes, output
   columns, the supplements key
 - naming: recipe ids, versions, sources, provenance suffixes
-- discovery: find_entity_recipe_id, find_reference_recipe_id,
+- discovery: find_entity_recipe_id, find_national_recipe_id,
+  resolve_national_recipe_id, find_reference_recipe_id,
   find_additional_layer_recipes, layers and supplemented tables,
   find_admin_source_recipes
 - patches: patch recipes and their pipeline operations
@@ -42,16 +43,19 @@ from openplaces.recipe.dependencies import (  # noqa: F401
     is_switched_on,
 )
 from openplaces.recipe.discovery import (  # noqa: F401
+    NATIONAL_RECIPE,
     _declared_entity_type,
     _recipe_yaml,
     admin_sources_covering,
     find_additional_layer_recipes,
     find_admin_source_recipes,
     find_entity_recipe_id,
+    find_national_recipe_id,
     find_reference_recipe_id,
     get_layers,
     get_supplemented_table,
     get_supplements_key,
+    resolve_national_recipe_id,
     scan_ingest_recipes,
 )
 from openplaces.recipe.loading import (  # noqa: F401

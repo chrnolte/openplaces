@@ -40,20 +40,22 @@ from __future__ import annotations
 import pandas as pd
 
 from openplaces.io.curator import CurateState, _register
+from openplaces.recipe import NATIONAL_RECIPE, resolve_national_recipe_id
 
 #: The values `{output}_source` takes, one per piece of evidence.
 ROLL_STATES_IT = 'roll states it'
 OUTLINE_ON_TWO_LOTS = 'outline lies on two or more lots'
 
 
-#: The national word table, beside the national building curate.
+#: The national word table, beside the building curate of the unit's
+#: country (`recipe: national`, resolved by `load_attached_words`).
 NATIONAL_WORDS = {
-    'recipe': 'US_building-openplaces-2026',
+    'recipe': NATIONAL_RECIPE,
     'table': 'attached-house-keywords',
 }
 
 
-def load_attached_words(tables: list[dict]) -> list[tuple]:
+def load_attached_words(tables: list[dict], admin_id=None) -> list[tuple]:
     """Each word table's rules, in reading order.
 
     Parameters
@@ -61,7 +63,11 @@ def load_attached_words(tables: list[dict]) -> list[tuple]:
     tables : list of dict
         Each `{recipe: <recipe id>, table: <suffix>}`, the file
         `<recipe>_<suffix>.csv` beside that recipe. A patch's own
-        tables come first, the national table last.
+        tables come first, the national table last. The recipe
+        `national` (`NATIONAL_WORDS`) is the building curate of
+        *admin_id*'s country.
+    admin_id : str or AdminId, optional
+        The unit being curated; needed only for a `national` entry.
 
     Returns
     -------
@@ -71,7 +77,8 @@ def load_attached_words(tables: list[dict]) -> list[tuple]:
     Raises
     ------
     ValueError
-        If an entry names no recipe or no table.
+        If an entry names no recipe or no table, or names `national`
+        for a unit whose country has no building curate.
     FileNotFoundError
         If a table is not beside the recipe its entry names.
     """
@@ -87,11 +94,14 @@ def load_attached_words(tables: list[dict]) -> list[tuple]:
                 f'attached-house word tables: each entry needs a recipe and '
                 f'a table; got {spec!r}.'
             )
-        path = source_override_path(spec['recipe'], spec['table'])
+        recipe_id = resolve_national_recipe_id(
+            spec['recipe'], admin_id, 'building', 'curate', 'openplaces'
+        )
+        path = source_override_path(recipe_id, spec['table'])
         if path is None:
             raise FileNotFoundError(
                 f'attached-house word tables: no table {spec["table"]!r} '
-                f'beside recipe {spec["recipe"]!r}.'
+                f'beside recipe {recipe_id!r}.'
             )
         rule_sets.append(load_translation_table(str(path), 'is_attached'))
     return rule_sets
@@ -235,7 +245,8 @@ def flag_attached_buildings(
         The word tables in reading order, each `{recipe: <recipe id>,
         table: <suffix>}`, the file `<recipe>_<suffix>.csv` beside that
         recipe (default the national `attached-house-keywords` beside
-        `US_building-openplaces-2026`). Columns `pattern`, `match_type`
+        the building curate of the unit's country, `NATIONAL_WORDS`).
+        Columns `pattern`, `match_type`
         (contains, regex, exact; case is ignored) and `is_attached`
         (`true`, or empty for a stop row). A state's or county's patch
         lists its own table before the national one, so its words stay
@@ -254,7 +265,7 @@ def flag_attached_buildings(
     from openplaces.io.curator.provenance import source_column
 
     curated = state.curated
-    rule_sets = load_attached_words(list(tables))
+    rule_sets = load_attached_words(list(tables), state.admin_id)
     present = [c for c in words if c in curated.columns]
     stated = roll_states_attached(curated[present], rule_sets)
     spans = outline_lies_on_two_lots(curated, outline_column, count_column, lot_column)

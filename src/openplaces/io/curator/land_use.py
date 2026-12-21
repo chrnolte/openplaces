@@ -330,7 +330,8 @@ def classify_land_use(
     attached_tables : list of dict, optional
         The attached-house word tables, as
         :func:`~openplaces.io.curator.attached.flag_attached_buildings`
-        reads them (default the national table). A patch that gives
+        reads them (default the national table of the unit's
+        country). A patch that gives
         the building curate its own words gives them here too.
     attached_classes : list of str, optional
         The classes an attached reading turns into Townhome (default
@@ -382,7 +383,7 @@ def classify_land_use(
 
     # Two routes to an attached lot, one token: the lot's own roll
     # texts (ruling LU1), and a building linked to it (ruling TH1).
-    rule_sets = load_attached_words(list(attached_tables))
+    rule_sets = load_attached_words(list(attached_tables), state.admin_id)
     present = [c for c in attached_words if c in curated.columns]
     stated = roll_states_attached(curated[present], rule_sets).to_numpy()
     linked = np.zeros(len(curated), dtype=bool)

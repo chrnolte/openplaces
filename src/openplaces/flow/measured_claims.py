@@ -50,6 +50,13 @@ CLAIM = re.compile(
 CANDIDATE = re.compile(r'\bMeasured\b(?=\s+(?:on\b|\d{4}-\d{2}-\d{2})|\s*$)')
 ADMIN_ID = re.compile(r'^[A-Z]{2}(-[A-Z0-9]{1,4}){0,3}$')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
+#: The curated outputs an admin scope is dated by, as (entity type,
+#: source) of a national curate recipe of the scope's country.
+CURATED_OUTPUTS = (('parcel', 'openplaces'), ('footprint', 'cheer'))
+#: The bundle a region scope is dated by. A region id names no country,
+#: so its recipe stays named here (allowlisted in
+#: tests/recipe/test_no_country_recipe_ids.py).
+REGION_BUNDLE_RECIPE = 'US_footprint-cheer-2026'
 
 #: File kind by how its claims are found.
 KINDS = {'.py': 'python', '.yaml': 'recipe', '.yml': 'recipe'}
@@ -230,15 +237,21 @@ def newest_build(scope: str) -> date | None:
     """The newest curated or delivered file for *scope*, or None.
 
     An admin id resolves to the curated parcel and footprint outputs
-    for that unit; a region id to its delivery bundle; anything else is
+    for that unit (`CURATED_OUTPUTS`, the national curates of its
+    country); a region id to its delivery bundle; anything else is
     unresolved (None).
     """
-    from openplaces.recipe import get_output_path
+    from openplaces.recipe import find_national_recipe_id, get_output_path
 
     stamps: list[float] = []
     if ADMIN_ID.match(scope):
-        for recipe in ('US_parcel-openplaces-2026', 'US_footprint-cheer-2026'):
+        # The national parcel and footprint curates of the unit's
+        # country; a country with neither has no build to compare.
+        for entity, source in CURATED_OUTPUTS:
             try:
+                recipe = find_national_recipe_id(scope, entity, 'curate', source)
+                if recipe is None:
+                    continue
                 path = get_output_path(recipe, admin_id=scope)
             except Exception:
                 continue
@@ -248,7 +261,7 @@ def newest_build(scope: str) -> date | None:
         try:
             from openplaces.io.delivery import delivery_paths
 
-            paths = delivery_paths('US_footprint-cheer-2026', region=scope)
+            paths = delivery_paths(REGION_BUNDLE_RECIPE, region=scope)
             canonical = Path(paths['canonical'])
             if canonical.exists():
                 stamps.append(canonical.stat().st_mtime)
