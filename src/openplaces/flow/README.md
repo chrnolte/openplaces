@@ -321,6 +321,17 @@ does not exist on this machine (a transaction curate in a unit with no
 transaction source) is left out with its consumers and named in the
 summary, and the unit's other jobs are checked; a `baseline` job that
 fails holds back only the jobs downstream of it.
+**The baseline is brought up to date after every push to main, before
+any branch is checked.** A merge that changes code a job depends on
+leaves that job's baseline stale for every later check. After a push,
+run `panel plan --tier fast` on main; where it lists jobs, run `panel
+baseline --tier fast` (without `--all`) on main. `check` never builds
+the baseline: it runs the branch's code, so its outputs are not main's.
+A branch cut before a fix to the panel itself is checked on a local
+merge: merge it into main without pushing, run `panel check --tier
+fast --base origin/main` in that checkout, and push only when the
+check and the test suite pass. A check's summary names the main commit
+it ran against.
 **Every file a rerun may rewrite is copied first and copied back with
 its mtime.** Before a unit runs, each declared output and every file
 beside it whose name starts with the output's stem and an underscore

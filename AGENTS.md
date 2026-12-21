@@ -254,7 +254,10 @@ county or state the repository does not cover yet.
   tool-specific instruction file for the trailer yours appends.
 - A branch that changes `src/openplaces/` or a recipe is handed to
   the coordinator with the summary of `python -m openplaces.flow.panel
-  check` run on it (fast tier). The full tier runs before a delivery.
+  check` run on it (fast tier), naming the main commit it ran
+  against. The full tier runs before a delivery. After every push to
+  main, the baseline is brought up to date on main before the next
+  check (`src/openplaces/flow/README.md`).
 
 ## Commands
 
