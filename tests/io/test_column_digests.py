@@ -57,6 +57,20 @@ def test_footer_and_recomputed_digests_agree(tmp_path, frame):
     assert computed == recorded
 
 
+def test_a_column_stored_as_the_index_is_digested_too(tmp_path, frame):
+    # Written without io.tables and with a named index, as a stage
+    # checkpoint is: the index is a stored column pandas reads back
+    # as the index.
+    keyed = frame.set_index(pd.Index(['p', 'q', 'r'], name='thing_id'))
+    path = tmp_path / 'keyed.parquet'
+    keyed.to_parquet(path)
+    assert tables.recorded_digests(path) == {}
+    computed = tables.file_digests(path)
+    expected = tables.frame_digests(keyed.reset_index(), index=False)
+    assert {c: computed[c] for c in ('thing_id', 'a', 'b')} == expected
+    assert tables.file_digests(path, ['thing_id']) == {'thing_id': expected['thing_id']}
+
+
 def test_a_geometry_sidecar_is_digested_through_its_attribute_file(tmp_path):
     gdf = gpd.GeoDataFrame(
         {'v': [1, 2]}, geometry=[Point(0, 0), Point(1, 1)], crs='EPSG:4326'
