@@ -893,8 +893,8 @@ def job_command(node, exclude_recipe_ids=(), audit=False) -> list[str]:
 def stamp_audit_reports(node) -> dict[Path, tuple]:
     """Stamps of the step audit reports in a job's logs folder.
 
-    A job in audit mode writes `<Stage>_audit_<timestamp>.csv` into
-    its unit's logs folder (`io.steps.StepAudit.finish`). Taken before
+    A job in audit mode writes `<admin id>_<Stage>_audit_<timestamp>.csv`
+    into its unit's logs folder (`io.steps.StepAudit.finish`). Taken before
     the job runs, these stamps tell its own reports from older ones
     (`find_audit_reports`); a stamp, not the clock, so a file system
     whose times are coarser than `time.time_ns` cannot hide a report
@@ -915,12 +915,18 @@ def stamp_audit_reports(node) -> dict[Path, tuple]:
     stage_name = AUDIT_STAGE_NAMES.get(node.stage)
     if stage_name is None:
         return {}
-    folder = Path(logs_path(node.admin_id or None, filename='audit.csv')).parent
-    if not folder.is_dir():
+    # The pattern is built by the call that names the report
+    # (StepAudit.finish), with a wildcard for its timestamp: logs_path
+    # puts the admin id in front of the file name, so a pattern written
+    # here by hand matched no report.
+    pattern = Path(
+        logs_path(node.admin_id or None, filename=f'{stage_name}_audit_*.csv')
+    )
+    if not pattern.parent.is_dir():
         return {}
     return {
         path: stamp
-        for path in folder.glob(f'{stage_name}_audit_*.csv')
+        for path in pattern.parent.glob(pattern.name)
         if (stamp := _stamp(path)) is not None
     }
 

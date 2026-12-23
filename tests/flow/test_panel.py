@@ -429,7 +429,9 @@ def _audited_runner(logs):
             )
             changed = table.assign(a=[1, 2, 9])
             audit.after_step(0, 'touch_a', touch_a, {}, {'t': changed})
-            name = f'{panel.AUDIT_STAGE_NAMES[stage]}_audit_{recipe_id}.csv'
+            # Named as logs_path names a report: the admin id in front.
+            stage_name = panel.AUDIT_STAGE_NAMES[stage]
+            name = f'{admin_id}_{stage_name}_audit_{recipe_id}.csv'
             audit.finish(logs / admin_id / name)
         return SimpleNamespace(returncode=0, peak_mb=5.0)
 
@@ -443,13 +445,18 @@ def test_baseline_audit_writes_the_census_and_leaves_the_baseline(
     from openplaces import path as path_module
 
     unit_logs = tmp_path / 'unit-logs'
+    # As the real logs_path does, the stand-in puts the admin id in
+    # front of the file name; a panel that looks for the bare name
+    # finds no report and writes an empty census.
     monkeypatch.setattr(
         path_module,
         'logs_path',
-        lambda admin_id=None, filename='', **k: unit_logs / str(admin_id) / filename,
+        lambda admin_id=None, filename='', **k: (
+            unit_logs / str(admin_id) / f'{admin_id}_{filename}'
+        ),
     )
     # A report an earlier run left is not this run's.
-    old = unit_logs / UNIT / 'Curator_audit_old.csv'
+    old = unit_logs / UNIT / f'{UNIT}_Curator_audit_old.csv'
     old.parent.mkdir(parents=True)
     old.write_text('recipe,step,column,change,declared\ncur-a,x,y,added,no\n')
     run = _audited_runner(unit_logs)
