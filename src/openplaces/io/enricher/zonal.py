@@ -236,7 +236,7 @@ def sample_raster_at_centroids(
     state: EnrichState,
     raster_recipe_id: str,
     column: str,
-    admin_id: str = 'US',
+    admin_id: str | None = None,
 ) -> EnrichState:
     """Write the raster value under each entity's centroid as *column*.
 
@@ -250,8 +250,16 @@ def sample_raster_at_centroids(
         Dataset recipe of the raster (`is_raster: true`).
     column : str
         Evidence column name.
-    admin_id : str
-        Admin unit the raster recipe is stored under.
+    admin_id : str, optional
+        Admin unit the raster recipe is stored under. Default: the unit
+        of the raster recipe's save level that contains the unit being
+        enriched (see :func:`resolve_raster_reference`).
+
+    Raises
+    ------
+    ValueError
+        If the raster recipe does not cover the unit being enriched, so
+        that a unit of one country never reads another country's raster.
     """
     import numpy as np
 
@@ -261,7 +269,9 @@ def sample_raster_at_centroids(
             "This step requires spine geometry; set 'spine_geom: true' on "
             'the enrich recipe.'
         )
-    raster_path = get_dataset(raster_recipe_id, admin_id)
+    raster_path = resolve_raster_reference(
+        state, raster_recipe_id=raster_recipe_id, raster_admin_id=admin_id
+    )
     with rasterio.open(raster_path) as src:
         points = spine.to_crs(src.crs).geometry.centroid
         rows, cols = rasterio.transform.rowcol(

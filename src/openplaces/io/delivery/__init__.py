@@ -1595,14 +1595,16 @@ def _census_inputs(spec) -> dict | None:
     census_recipe_id = spec.get('census_recipe')
     if not census_recipe_id:
         return None
+    # Each table is read at the admin unit its own recipe declares
+    # (get_dataset's default), never at a unit named here.
     acs = {
-        table: get_dataset(census_recipe_id, 'US', partition_id=table)
+        table: get_dataset(census_recipe_id, partition_id=table)
         for table, _ in building_imputation.ACS_TABLES.values()
     }
     gazetteer = {}
     if spec.get('gazetteer_recipe'):
         gazetteer = {
-            table: get_dataset(spec['gazetteer_recipe'], 'US', partition_id=table)
+            table: get_dataset(spec['gazetteer_recipe'], partition_id=table)
             for table in ('tracts', 'place')
         }
     return building_imputation.census_levels(acs, gazetteer)
@@ -1642,7 +1644,8 @@ def _impute(recipe, region, spec, pooled, audience, admin_level, verbose):
             recipe_path(recipe['admin_id'], entity, filename='appraisal-years.csv'),
             dtype={'county_fips': str},
         )
-        hpi = get_dataset(spec['price_index'], 'US')
+        # Both index tables are read at their own recipe's admin unit.
+        hpi = get_dataset(spec['price_index'])
         if spec.get('state_price_index'):
             # A county series that stops early continues with its
             # state's (building_imputation.continue_with_state_index).
@@ -1650,7 +1653,7 @@ def _impute(recipe, region, spec, pooled, audience, admin_level, verbose):
             state_by_fips = states.groupby('county_fips')['admin3_id'].first()
             state_by_fips = state_by_fips.str.rsplit('-', n=1).str[0]
             hpi, continued = building_imputation.continue_with_state_index(
-                hpi, get_dataset(spec['state_price_index'], 'US'), state_by_fips
+                hpi, get_dataset(spec['state_price_index']), state_by_fips
             )
             log(f'price index continued with the state series: {continued}')
         # The models and the capture see this region's targets only.

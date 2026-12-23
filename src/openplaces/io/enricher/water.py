@@ -71,6 +71,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
+from openplaces.core.schema import AdminId
 from openplaces.geo.polygon import subdivide_polygons
 from openplaces.io import save_parquet
 from openplaces.io.enricher import EnrichState, _register
@@ -80,6 +81,7 @@ from openplaces.recipe import (
     NATIONAL_RECIPE,
     get_output_path,
     get_recipe_by_id,
+    get_save_admin_level,
     resolve_national_recipe_id,
 )
 
@@ -124,20 +126,56 @@ def _great_lake_names(recipe_id: str) -> frozenset[str]:
     return frozenset(pd.read_csv(path)['gnis_name'])
 
 
-def _load_waterbodies(region_wgs84, recipe_ids, crs) -> gpd.GeoDataFrame:
-    """Waterbodies of every state touching *region_wgs84*, deduplicated.
+def _load_waterbodies(region_wgs84, recipe_ids, crs, admin_id=None) -> gpd.GeoDataFrame:
+    """Waterbodies of every unit touching *region_wgs84*, deduplicated.
 
-    A state's NHD file carries the whole HU basins touching the state, so
+    Each recipe is read by its own units: those of the recipe's admin id
+    at the level the recipe saves its files at (states, for NHD). A
+    state's NHD file carries the whole HU basins touching the state, so
     a lake near a border appears in two files under one id; the first
     copy is kept. Rows are clipped to the region by bounding box only.
+
+    Parameters
+    ----------
+    region_wgs84 : shapely.Geometry
+        Area to load waterbodies for, in EPSG:4326.
+    recipe_ids : list of str
+        Waterbody dataset recipes to read.
+    crs : pyproj.CRS or str
+        CRS of the returned frame.
+    admin_id : str or AdminId, optional
+        Unit being enriched. If given, at least one recipe must be of
+        its country.
+
+    Raises
+    ------
+    ValueError
+        If *admin_id* is given and none of the recipes is of its
+        country: reading on would report a unit with no water data as a
+        unit with no water.
     """
-    states = get_admin('US', level=2, geom=True).to_crs('EPSG:4326')
-    touching = states.index[states.intersects(region_wgs84)]
+    recipes = {recipe_id: get_recipe_by_id(recipe_id) for recipe_id in recipe_ids}
+    if admin_id is not None:
+        country = AdminId(admin_id).levels[:1]
+        if not any(r['admin_id'].levels[:1] == country for r in recipes.values()):
+            covered = sorted({str(r['admin_id']) for r in recipes.values()})
+            raise ValueError(
+                f'No waterbody recipe covers {admin_id}: '
+                f'{", ".join(recipe_ids)} cover {", ".join(covered)}. '
+                "Name waterbody recipes of the unit's country."
+            )
+    units = {}
     frames = []
-    for recipe_id in recipe_ids:
-        for admin_id in touching:
+    for recipe_id, recipe in recipes.items():
+        # The level a recipe saves at is the level its files are read
+        # at, so no level is named here.
+        scope = (str(recipe['admin_id']), get_save_admin_level(recipe))
+        if scope not in units:
+            admin = get_admin(scope[0], level=scope[1], geom=True).to_crs('EPSG:4326')
+            units[scope] = admin.index[admin.intersects(region_wgs84)]
+        for unit in units[scope]:
             try:
-                gdf = get_dataset(recipe_id, admin_id=admin_id, geom=True)
+                gdf = get_dataset(recipe_id, admin_id=unit, geom=True)
             except FileNotFoundError:
                 continue
             if gdf is None or gdf.empty:
@@ -719,7 +757,7 @@ def link_parcels_to_waterbodies(
 
     region = shapely.box(*parcels.total_bounds).buffer(max_distance_m)
     region_wgs84 = gpd.GeoSeries([region], crs=crs).to_crs('EPSG:4326').iloc[0]
-    water = _load_waterbodies(region_wgs84, recipe_ids, crs)
+    water = _load_waterbodies(region_wgs84, recipe_ids, crs, state.admin_id)
     if state.timer:
         state.timer.mark('load waterbodies')
 
