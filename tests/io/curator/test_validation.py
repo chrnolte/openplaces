@@ -60,6 +60,35 @@ def test_address_match_beats_a_nearer_wrong_building():
     assert linked['occupancy_type_inv'].iloc[0] == 'Single-Family'
 
 
+@pytest.mark.parametrize('admin_id', ['US', 'US-NC', 'US-NC-CUR'])
+def test_street_equivalences_apply_at_any_admin_level(admin_id):
+    # The address tables are keyed by country. A state or county id
+    # used to select none of them, and 'N ELM ST' then failed to match
+    # 'NORTH ELM STREET' on similarity alone. The far-away entity can
+    # only be reached through the address.
+    entities = gpd.GeoDataFrame(
+        {
+            'address_number': ['12'],
+            'address_street': ['N ELM ST'],
+            'occupancy_type': ['Single-Family'],
+        },
+        geometry=[_box(-78.5, 35.5)],
+        crs='EPSG:4326',
+    )
+    points = pd.DataFrame(
+        {
+            'address_number': [12.0],
+            'address_street': ['NORTH ELM STREET'],
+            'lon': [-78.0],
+            'lat': [35.0],
+        }
+    )
+    linked = link_points_to_entities(points, entities, admin1_id=admin_id)
+
+    assert len(linked) == 1
+    assert linked['matched_by'].iloc[0] == 'address'
+
+
 def _shared_address_entities():
     """A house and its garage at one address, garage listed first.
 

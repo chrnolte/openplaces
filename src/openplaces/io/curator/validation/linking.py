@@ -63,7 +63,8 @@ def link_points_to_entities(
     street_threshold : float, optional
         Fuzzy street-similarity cutoff, 0-100 (default 80).
     admin1_id : str, optional
-        Region hint for street canonicalization (e.g. ``'US-NC'``).
+        Admin id of the points, at any level (`'US'`, `'US-NC'`). Its
+        country selects the street equivalence tables.
     suffix : str, optional
         Appended to every entity column (default ``'_inv'``). Both sides
         routinely share column names -- the class being validated most of all
@@ -91,6 +92,11 @@ def link_points_to_entities(
 
     if points.empty or entities is None or len(entities) == 0:
         return pd.DataFrame()
+
+    # The address tables are keyed by country. A deeper admin id
+    # ('US-NC') selects none of them, and streets would then be
+    # compared without their suffix and directional equivalences.
+    country = str(admin1_id).split('-')[0] if admin1_id else None
 
     entities = entities.reset_index(drop=True)
     has_address = {number_column, street_column} <= set(entities.columns)
@@ -121,7 +127,7 @@ def link_points_to_entities(
                     street,
                     entities[street_column].iloc[position],
                     threshold=street_threshold,
-                    admin1_id=admin1_id,
+                    admin1_id=country,
                 ):
                     candidates.append(position)
                     if preferred is None:
