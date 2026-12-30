@@ -60,7 +60,16 @@ def fetch_raster_from_vrt(
     with rasterio.Env(**_GDAL_ENV):
         with rasterio.open(vrt_url) as src:
             clipping = boundary.to_crs(src.crs.wkt)
-            shapes = [geom.__geo_interface__ for geom in clipping.geometry]
+            # A boundary of several units may hold units without a
+            # polygon (the world's countries, for a global raster,
+            # include codes the spine draws no outline for); they clip
+            # nothing and are left out.
+            drawn = clipping.geometry[
+                clipping.geometry.notna() & ~clipping.geometry.is_empty
+            ]
+            if drawn.empty:
+                raise ValueError(f'The boundary of {output_path} holds no geometry.')
+            shapes = [geom.__geo_interface__ for geom in drawn]
 
             # Priority: caller nodata → src.nodata → dtype sentinel
             out_nodata = nodata if nodata is not None else src.nodata

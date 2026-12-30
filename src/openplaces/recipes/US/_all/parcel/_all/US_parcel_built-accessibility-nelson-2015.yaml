@@ -1,0 +1,63 @@
+# Recipe: travel time to the nearest city of 50,000 or more inhabitants
+# in 2015, in minutes, per parcel, from layer 11 of Nelson (2019),
+# "Travel time to cities and ports in the year 2015"
+# (built-accessibility-nelson-2015): the registry column
+# travel_time_nelson (needs register P-28).
+#
+# travel_time_nelson: mean of the raster's cells over the parcel, each
+# cell weighted by the fraction of it inside the parcel (exactextract),
+# at the raster's own grid (30 arc-seconds, about 0.9 km north-south
+# and 0.7 km east-west at 40 N). Most parcels lie inside one cell and
+# take its value. Cells without a value (65535: open water and land
+# the surface does not reach) count in neither part of the mean, so a
+# parcel on such cells only gets a missing value, never 65535.
+#
+# The raster is one global file, read by window: no clip per unit is
+# saved, and the same file serves a parcel recipe of any country.
+#
+# The column is not in the parcel curate recipe. The frozen
+# travel_time_to_city there comes from the places predictors (Nelson
+# 2008, about the year 2000, another surface and another city list), so
+# the two are expected to agree only roughly. The frozen values exist
+# where US_parcel_parcel-placeslab-fmv2026 covers the unit, which it
+# does in neither North Carolina unit below.
+#
+# Measured 2026-12-22 on US-NC-TYR: 4,250 parcels, 97.67% with a value; median 88.0 min, 5th and 95th percentile 76.0 and 113.0; the unit has no frozen travel_time_to_city to compare with.
+# Measured 2026-12-22 on US-NC-YAN: 17,309 parcels, 100% with a value; median 90.0 min, 5th and 95th percentile 81.3 and 99.0; the unit has no frozen travel_time_to_city to compare with.
+# Measured 2026-12-22 on US-MA-SOM: 13,414 parcels, 100% with a value, every one 0 min (the town lies inside a city of 50,000 or more), so no correlation is defined; frozen travel_time_to_city on the 13,187 parcels with both has median 2.0 and 95th percentile 5.0 min.
+# Measured 2026-12-22 on US-MA: pooled over nine towns (SOM, LIN, CON, SHE, DOV, SCI, COH, BED, WST; computed in memory for all but SOM), 46,432 parcels with both values: Pearson 0.814, Spearman 0.851 with the frozen travel_time_to_city; median 3.0 against 11.0 min, own minus frozen median -8.0 min; within a town Pearson runs from -0.09 (SCI) to 0.65 (CON).
+# Measured 2026-12-22 on US-MA-SCI: 8,632 parcels, 89.99% with a value: a coastal town loses the parcels that lie on cells the surface leaves without a value.
+
+description: >-
+  Mean travel time (minutes) to the nearest city of 50,000 or more in 2015
+  per parcel, from the Nelson 2019 global surface.
+
+stage: enrich
+admin_id: US
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: built-accessibility
+  source:
+    source_id: nelson
+    # The record's README states "Licence CC BY 4.0" (read 2026-12-22).
+    # Cite: Nelson (2019), Travel time to cities and ports in the year
+    # 2015, figshare, https://doi.org/10.6084/m9.figshare.7638134.v4
+    license: "CC-BY-4.0"
+    redistribution_restricted: false
+    terms_url: "https://doi.org/10.6084/m9.figshare.7638134.v4"
+    portal_url: "https://doi.org/10.6084/m9.figshare.7638134"
+    doi: "10.6084/m9.figshare.7638134.v4"
+  version: 2015
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+pipeline:
+  - step: zonal_stats
+    raster_recipe_id: built-accessibility-nelson-2015
+    raster_key: travel_time_nelson
+    column: travel_time_nelson
+    stat: mean
