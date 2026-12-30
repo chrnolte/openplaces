@@ -1,0 +1,111 @@
+# Recipe: mean elevation and mean slope per parcel from the USGS 3DEP
+# 1/3 arc-second seamless DEM (US_land-elevation-usgs-3dep), the
+# openplaces build of the places predictors `elev` and `slope` (needs
+# register P-03, P-04; work package E1).
+#
+# elevation: mean of the DEM's cells over the parcel, each cell weighted
+# by the fraction of it inside the parcel (exactextract), at the DEM's
+# own grid (1/3 arc-second, about 10 m, NAD83 geographic), in meters
+# above NAVD88. places took the mean of a 0.00449 degree (about 500 m)
+# export of NED from Google Earth Engine, resampled bilinearly onto its
+# county grid, so its value is the elevation of the neighborhood, not
+# of the parcel; on small parcels in hilly places the two differ by
+# meters.
+#
+# slope: the DEM under the unit warped bilinearly onto a 30 m grid in
+# the unit's UTM zone, the slope angle of each cell in degrees from
+# central differences over its four edge neighbors (the scheme
+# Google Earth Engine's ee.Terrain.slope documents), and the
+# fraction-weighted mean over the parcel (measure_slope). places
+# computed the same 30 m four-neighbor slope in Earth Engine on the
+# CONUS Albers grid (EPSG:5070), which is not conformal; the UTM zone
+# keeps angles true anywhere, and on the three units below the two
+# CRSs agree with the frozen values alike (r within 0.003).
+#
+# Agreement with the frozen places values on the parcel spine
+# (US_parcel_parcel-placeslab-fmv2026, an area-weighted crosswalk of
+# places parcels), measured 2026-12-17, per unit: n, r, own minus
+# frozen (mean), median and 95th percentile of the absolute difference.
+#   elevation, m   US-MA-SOM 13,187  0.738  -4.7   5.1  13.9
+#                  US-NC-NHA 102,200 0.891  -0.9   1.2   4.1
+#                  US-NC-BUN 127,915 0.967  -11.6 12.5  53.4
+#   slope, deg     US-MA-SOM 13,094  0.863  +0.16 0.56  2.13
+#                  US-NC-NHA 102,199 0.730  -0.16 0.32  1.23
+#                  US-NC-BUN 127,904 0.972  -1.01 0.86  3.21
+# The frozen elevation reads higher than 3DEP by an offset that
+# averaging the DEM to about 490 m does not remove (US-NC-BUN -10.3 m,
+# US-MA-SOM -5.0 m). The cause is the source. The frozen elevation is
+# the parcel mean of an Earth Engine export (script supplied by the
+# maintainer, 2026-12-20): USGS/GMTED2010, band be75 (breakline
+# emphasis, 7.5 arc-second, about 232 m), reduceResolution(mean),
+# exported at scale 500 with no CRS (EPSG:4326, 0.0044916 degrees).
+# Earth Engine's catalog names SRTM as GMTED2010's primary source, a
+# radar surface model of February 2000 that reads part of the canopy
+# and the roofs. Measured 2026-12-20 on 3DEP averaged onto the frozen
+# cells of seven counties: 3DEP minus frozen is -3.6 to -13.9 m where
+# forest covers over 90 % of a cell, +0.5 to -5.7 m under 10 %, and
+# about -5 m on dense urban land. Rebuilding the export's steps from
+# 3DEP leaves the offset unchanged. The frozen raster also fits 3DEP
+# best when moved half a cell (about 250 m) north; the cause of that
+# shift is not established. GMTED2010's vertical datum was not
+# confirmed. The frozen slope comes from another file, a 30 m grid
+# whose DEM is not determined. It is
+# a whole number of degrees on 74 % of US-MA-SOM's parcels, so part of
+# a difference under half a degree is rounding. Nearest-neighbor
+# warping or a 10 m grid agree better on US-NC-BUN and worse on
+# US-MA-SOM; neither is the definition places documents.
+#
+# The DEM is saved per county clipped to the county (all_touched), with
+# no buffer, so the slope of a cell on the county line has no outer
+# neighbor and is missing: a parcel along the line gets the slope of its
+# inner part, and a parcel only a cell or two wide there gets none.
+#
+# Design limits checked: L4, L12, L13, L23, L24, L29, L30 (none
+# approached): a terrain field measured on the lot, no model.
+
+description: >-
+  Mean elevation (m) and mean slope (degrees) per parcel from the USGS
+  3DEP 1/3 arc-second DEM.
+
+stage: enrich
+admin_id: US
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: land-elevation
+  source:
+    source_id: usgs
+    # 3DEP: "All 3DEP products are available, free of charge and
+    # without use restrictions" (About 3DEP Products & Services, read
+    # 2026-12-17); USGS site terms: "USGS-authored or produced data and
+    # information are considered to be in the U.S. Public Domain", with
+    # credit asked as "U.S. Geological Survey" (Copyrights and Credits,
+    # read 2026-12-17).
+    license: "public-domain (US Government work, 17 U.S.C. 105)"
+    redistribution_restricted: false
+    terms_url: "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+    portal_url: "https://www.usgs.gov/3d-elevation-program/about-3dep-products-services"
+  version: 3dep
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+# The DEM is saved per county (admin level 3), and a raster recipe is
+# resolved at the unit that holds the one enriched, so units coarser
+# than a county cannot be run.
+process_by:
+  admin_level: 3
+
+pipeline:
+  - step: zonal_stats
+    raster_recipe_id: US_land-elevation-usgs-3dep
+    raster_key: elevation
+    column: elevation
+    stat: mean
+  - step: measure_slope
+    raster_recipe_id: US_land-elevation-usgs-3dep
+    column: slope
+    cell_size_m: 30
+    gradient: four_neighbor
