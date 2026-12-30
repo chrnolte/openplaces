@@ -1,15 +1,15 @@
 """Address parsing, normalization, and harmonization utilities.
 
-Parsing of one-line US address strings is delegated to pluggable backends
-via `parse_address`: the CRF-based usaddress library (default for US
-addresses, with a regex fallback for strings it cannot tag unambiguously)
-or a pass-through 'none' backend that preserves the raw string. Heavyweight
+Parsing of one-line address strings is delegated to pluggable backends
+via `parse_address`: the CRF-based usaddress library (for US addresses,
+with a regex fallback for strings it cannot tag unambiguously) or a
+pass-through 'none' backend that preserves the raw string. Heavyweight
 backends (libpostal, deepparse) are documented placeholders only, so the
 base installation stays lightweight and cross-platform.
 
 Component keys follow the conventions of dwelling-overture-2025 and the
 attribute registry: address_number, address_street, unit_number, city,
-state, postal_code. Normalization follows USPS Publication 28
+state, postal_code. US normalization follows USPS Publication 28
 abbreviations; display formatting produces title-cased street lines with
 uppercase state codes (e.g. '1200 Seagrass Ln, Coastal City, NC 28500').
 
@@ -18,7 +18,15 @@ next to this module (case-insensitive, country-scoped via the admin1_id
 column; kind=match rows apply only when comparing streets, so notation
 variants like 'HIGHWAY 94' and 'HWY 94' match without changing display
 output). Per-country display syntax (segment order, postal-code rewrites)
-is declared in address_formats.csv — render-only, never used for parsing.
+is declared in address_formats.csv (render-only, never used for parsing).
+
+The country is the caller's to state, as admin1_id. No country means no
+country: with admin1_id=None no equivalence table applies (nothing is
+abbreviated, and streets compare on their cleaned text alone), the
+'default' row of address_formats.csv renders the line, no state code is
+validated, no postal code is looked up, and the 'auto' backend preserves
+the raw string unparsed. A string of unknown origin is never read as a
+US address.
 """
 
 from __future__ import annotations
@@ -193,21 +201,25 @@ def split_number_range(text: str) -> tuple[str, str] | None:
 _EQUIVALENCES_PATH = Path(__file__).parent / 'address_equivalences.csv'
 _FORMATS_PATH = Path(__file__).parent / 'address_formats.csv'
 
-# Effective country when a caller provides none: the single place the
-# US-first default lives (lift into cfg if deployments ever need to vary it)
+# Country of the address_equivalences.csv rows whose admin1_id column is
+# empty. It scopes those rows only: a caller that states no country gets
+# no country's tables, never this one's.
 DEFAULT_ADMIN1_ID = 'US'
 
 
 @cache
-def _equivalence_tables(admin1_id: str) -> dict[str, dict[str, str]]:
+def _equivalence_tables(admin1_id: str | None) -> dict[str, dict[str, str]]:
     """Load one country's phrase equivalence tables, one dict per kind.
 
     Rows with an empty admin1_id column belong to `DEFAULT_ADMIN1_ID`. There
     is no cross-country fallback: USPS abbreviations must not leak into
-    other countries' matching. Every phrase and replacement passes through
-    `clean_text`, so CSV entries are case- and accent-insensitive.
+    other countries' matching, and no country (None) has no tables. Every
+    phrase and replacement passes through `clean_text`, so CSV entries are
+    case- and accent-insensitive.
     """
     tables: dict[str, dict[str, str]] = {}
+    if not admin1_id:
+        return tables
     with open(_EQUIVALENCES_PATH, encoding='utf8', newline='') as handle:
         for row in csv.DictReader(handle):
             scope = (row.get('admin1_id') or '').strip() or DEFAULT_ADMIN1_ID
@@ -220,26 +232,27 @@ def _equivalence_tables(admin1_id: str) -> dict[str, dict[str, str]]:
 
 
 def _tables(kind: str, admin1_id: str | None) -> dict[str, str]:
-    """One kind's equivalence table for a country (default country if None)."""
-    return _equivalence_tables(admin1_id or DEFAULT_ADMIN1_ID).get(kind, {})
+    """One kind's equivalence table for a country (empty if None)."""
+    return _equivalence_tables(admin1_id).get(kind, {})
 
 
-# Default-country USPS Publication 28 tables, bound at import for direct
-# consumers; country-aware code paths use _tables(kind, admin1_id) instead
-STREET_SUFFIXES = _tables('street_suffix', None)
-DIRECTIONALS = _tables('directional', None)
-SECONDARY_UNITS = _tables('unit', None)
+# US (USPS Publication 28) tables, bound at import for direct consumers;
+# country-aware code paths use _tables(kind, admin1_id) instead
+STREET_SUFFIXES = _tables('street_suffix', DEFAULT_ADMIN1_ID)
+DIRECTIONALS = _tables('directional', DEFAULT_ADMIN1_ID)
+SECONDARY_UNITS = _tables('unit', DEFAULT_ADMIN1_ID)
 
 
 @cache
 def _match_maps(
-    admin1_id: str,
+    admin1_id: str | None,
 ) -> tuple[tuple[tuple[str, str], ...], dict[str, str]]:
     """Country's match-time maps: (multi-word phrases longest-first, token map).
 
     kind=match rows apply only at comparison time (see canonicalize_for_match):
     multi-word phrases are substituted first, and an empty replacement drops
-    the token entirely (noise like literal 'NULL').
+    the token entirely (noise like literal 'NULL'). Both maps are empty
+    for no country (None).
     """
     tables = _equivalence_tables(admin1_id)
     match = tables.get('match', {})
@@ -265,21 +278,26 @@ def get_address_format(admin1_id: str | None = None) -> dict[str, str]:
     Render-only declaration (never compiled into a parse regex): the format
     lists comma-separated segments of {component} fields, with '( ... )?'
     optional groups that drop unless every field inside is non-empty.
-    Falls back to the 'default' row for countries without one.
+    Falls back to the 'default' row for countries without one, and for
+    no country (None).
     """
     with open(_FORMATS_PATH, encoding='utf8', newline='') as handle:
         rows = {row['admin1_id'].strip(): row for row in csv.DictReader(handle)}
-    return rows.get(admin1_id or DEFAULT_ADMIN1_ID, rows['default'])
+    return rows.get(admin1_id, rows['default'])
 
 
 @cache
-def get_admin2_codes(admin1_id: str) -> frozenset[str]:
+def get_admin2_codes(admin1_id: str | None) -> frozenset[str]:
     """Within-country level-2 codes (e.g. 'NC', 'BY') from ISO 3166-2.
 
     Backed by the admin-iso recipe table shipped with the package (the same
     data io.admin.get_admin2_iso reads), so state/region validation needs no
-    hand-maintained lists and works for any country.
+    hand-maintained lists and works for any country. No country (None) has
+    no codes.
     """
+    if not admin1_id:
+        return frozenset()
+
     from openplaces.recipe import get_recipe
 
     table = get_recipe(
@@ -339,21 +357,24 @@ def lookup_postal_city(
 
     Backed by the `zipcodes` package, gated to admin1_id == 'US' via
     POSTAL_CITY_BACKENDS the same way PARSER_BACKENDS gates usaddress:
-    unsupported countries degrade to None rather than raising.
+    unsupported countries, and no country, degrade to None rather than
+    raising.
 
     Parameters
     ----------
     zip5 : str
         Five-digit ZIP code.
     admin1_id : str, optional
-        Country code of the run; defaults to DEFAULT_ADMIN1_ID.
+        Country code of the run. With None nothing is looked up: five
+        digits are a ZIP code only where the caller says the country is
+        the US.
 
     Returns
     -------
     PostalCityMatch or None
-        None for unsupported countries, or unknown/invalid ZIP codes.
+        None for no country, unsupported countries, or unknown/invalid
+        ZIP codes.
     """
-    admin1_id = admin1_id or DEFAULT_ADMIN1_ID
     if admin1_id not in POSTAL_CITY_BACKENDS['zipcodes']:
         return None
 
@@ -517,12 +538,17 @@ def normalize_address_components(
     state: str | None = None,
     admin1_id: str | None = None,
 ) -> dict[str, str]:
-    """Standardize address components to USPS Publication 28 abbreviations.
+    """Standardize address components to the country's abbreviations.
 
     Returns a dict keyed by :data:`ADDRESS_COMPONENTS` with cleaned, uppercase
-    values; missing components come back as empty strings. State codes are
-    validated against the ISO 3166-2 level-2 codes of *admin1_id* (default
-    `DEFAULT_ADMIN1_ID`); invalid codes are dropped.
+    values; missing components come back as empty strings. Street suffixes,
+    directionals and unit designators are abbreviated per the equivalence
+    tables of *admin1_id* (USPS Publication 28 for 'US'). State codes are
+    validated against the ISO 3166-2 level-2 codes of *admin1_id*; invalid
+    codes are dropped.
+
+    With admin1_id=None no table applies and no state code is validated:
+    the components come back cleaned and otherwise as given.
     """
     suffixes = _tables('street_suffix', admin1_id)
     directionals = _tables('directional', admin1_id)
@@ -535,9 +561,9 @@ def normalize_address_components(
     state_clean = clean_text(state or '')
     postal_clean = _normalize_postal_code(postal_code or '', admin1_id)
 
-    if state_clean and state_clean not in get_admin2_codes(
-        admin1_id or DEFAULT_ADMIN1_ID
-    ):
+    # No country, no code list to hold the state against: it is kept
+    # as given, never dropped for failing another country's list.
+    if state_clean and admin1_id and state_clean not in get_admin2_codes(admin1_id):
         state_clean = ''
 
     # Abbreviate directionals anywhere, but the street type only in suffix
@@ -596,8 +622,11 @@ def _assemble(components: dict[str, str], admin1_id: str | None = None) -> str:
     return ', '.join(segment for segment in segments if segment)
 
 
-def _parse_fallback(addr_str: str, admin1_id: str) -> dict[str, str | None]:
-    """Regex fallback used when usaddress cannot tag a string unambiguously."""
+def _parse_fallback(addr_str: str, admin1_id: str | None) -> dict[str, str | None]:
+    """Regex fallback used when usaddress cannot tag a string unambiguously.
+
+    With no country (None) no trailing token is read as a state code.
+    """
     # Captured before the whole-string clean_text below strips a leading
     # range's hyphen (e.g. '704-706 BROADWAY' -> '704706 BROADWAY').
     leading_range = _leading_number_range(addr_str)
@@ -641,7 +670,9 @@ def _parse_fallback(addr_str: str, admin1_id: str) -> dict[str, str | None]:
 
 
 @lru_cache(maxsize=200_000)
-def _parse_cached(addr_str: str, admin1_id: str) -> tuple[tuple[str | None, ...], str]:
+def _parse_cached(
+    addr_str: str, admin1_id: str | None
+) -> tuple[tuple[str | None, ...], str]:
     """Tag one unique address string; returns (component tuple, parser used)."""
     try:
         tagged, _ = usaddress.tag(addr_str, tag_mapping=_TAG_MAPPING)
@@ -674,14 +705,14 @@ def _resolve_backend(backend: str, admin1_id: str | None) -> tuple[str, str]:
         )
     if backend == 'auto':
         # First real backend whose capability set covers the country; when
-        # none does, preserve the raw string via the 'none' pass-through
-        effective = admin1_id or DEFAULT_ADMIN1_ID
+        # none does, or no country is given, preserve the raw string via
+        # the 'none' pass-through
         backend = next(
             (
                 name
                 for name, supported in PARSER_BACKENDS.items()
                 if name not in ('auto', 'none')
-                and (supported is None or effective in supported)
+                and (supported is None or admin1_id in supported)
             ),
             'none',
         )
@@ -702,14 +733,17 @@ def parse_address(
     addr_str : str
         The raw address string; always preserved in address_raw.
     backend : str
-        'auto' (default) resolves to 'usaddress' for US or unspecified
-        addresses and degrades to 'none' otherwise; 'usaddress' forces the
-        cached CRF parser; 'none' skips parsing and preserves the raw string.
-        'libpostal' and 'deepparse' are unbundled placeholders that warn and
-        resolve like 'auto'.
+        'auto' (default) resolves to 'usaddress' for US addresses and
+        degrades to 'none' otherwise, also where no country is given;
+        'usaddress' forces the cached CRF parser; 'none' skips parsing and
+        preserves the raw string. 'libpostal' and 'deepparse' are unbundled
+        placeholders that warn and resolve like 'auto'.
     admin1_id : str, optional
-        Level-1 admin (country) id providing routing context for 'auto' and
-        state-code validation; None is treated as `DEFAULT_ADMIN1_ID`.
+        Level-1 admin (country) id providing routing context for 'auto',
+        the equivalence tables, the display format and state-code
+        validation. None is no country: 'auto' preserves the raw string,
+        and a forced 'usaddress' tags it but abbreviates nothing and
+        validates no state code.
     """
     raw = addr_str if isinstance(addr_str, str) else ''
     resolved, status = _resolve_backend(backend, admin1_id)
@@ -726,8 +760,7 @@ def parse_address(
             metadata=metadata,
         )
 
-    effective_admin1 = admin1_id or DEFAULT_ADMIN1_ID
-    values, parser = _parse_cached(raw.strip(), effective_admin1)
+    values, parser = _parse_cached(raw.strip(), admin1_id)
     components = dict(zip(ADDRESS_COMPONENTS, values))
     if parser == 'regex':
         metadata.update(parser='regex', status='fallback')
@@ -741,15 +774,15 @@ def parse_address(
         postal_code=components['postal_code'],
         city=components['city'],
         state=components['state'],
-        admin1_id=effective_admin1,
+        admin1_id=admin1_id,
     )
     return ParsedAddress(
         components=components,
         address_raw=raw,
-        address_normalized=_assemble(norm, effective_admin1),
+        address_normalized=_assemble(norm, admin1_id),
         address_formatted=harmonize_address_case(
             **{k: v or None for k, v in norm.items()},
-            admin1_id=effective_admin1,
+            admin1_id=admin1_id,
         ),
         metadata=metadata,
     )
@@ -772,17 +805,21 @@ def parse_address_components(
     resolved, _ = _resolve_backend(backend, admin1_id)
     if resolved == 'none' or not raw.strip():
         return dict.fromkeys(ADDRESS_COMPONENTS)
-    values, _ = _parse_cached(raw.strip(), admin1_id or DEFAULT_ADMIN1_ID)
+    values, _ = _parse_cached(raw.strip(), admin1_id)
     return dict(zip(ADDRESS_COMPONENTS, values, strict=True))
 
 
-def parse_address_string(addr_str: str) -> dict[str, str | None]:
-    """Parse a one-line US address into components via `parse_address`.
+def parse_address_string(
+    addr_str: str, admin1_id: str | None = None
+) -> dict[str, str | None]:
+    """Parse a one-line address into components via `parse_address`.
 
     Thin convenience wrapper returning only the components dict, keyed by
     :data:`ADDRESS_COMPONENTS`. Results are cached per unique input string.
+    With no country (admin1_id=None) the string is not parsed and every
+    component is None.
     """
-    return parse_address(addr_str).components
+    return parse_address(addr_str, admin1_id=admin1_id).components
 
 
 def get_address_similarity(addr1: str, addr2: str) -> float:
@@ -795,11 +832,12 @@ def canonicalize_for_match(street: str, admin1_id: str | None = None) -> str:
 
     Applies the country's multi-word match phrases first (longest first),
     then maps every token through the union of its suffix, directional, and
-    match tables — position-independent, unlike display normalization, so
-    'HIGHWAY 94' and 'HWY 94' compare equal. Tokens with an empty
-    replacement are dropped.
+    match tables (position-independent, unlike display normalization), so
+    'HIGHWAY 94' and 'HWY 94' compare equal for 'US'. Tokens with an empty
+    replacement are dropped. With no country (admin1_id=None) no table
+    applies and the result is the cleaned street text.
     """
-    phrases, token_map = _match_maps(admin1_id or DEFAULT_ADMIN1_ID)
+    phrases, token_map = _match_maps(admin1_id)
     text = clean_text(street)
     for phrase, replacement in phrases:
         text = re.sub(rf'\b{re.escape(phrase)}\b', replacement, text)
@@ -818,7 +856,9 @@ def match_streets(
     Both sides are canonicalized via `canonicalize_for_match` (with the
     country's tables) and compared with `get_address_similarity`. A dangling
     trailing directional on one side only ('HWY 94 S' vs 'HWY 94') is
-    tolerated: the longer side is retried with it trimmed.
+    tolerated: the longer side is retried with it trimmed. With no country
+    (admin1_id=None) the cleaned strings are compared as they are, so
+    only spelling similarity can make two streets match.
     """
     a = canonicalize_for_match(street1, admin1_id)
     b = canonicalize_for_match(street2, admin1_id)
@@ -855,6 +895,11 @@ def format_address_components(
     (which assembles the result into a single line) and any caller that wants
     to persist formatted components individually rather than a rendered
     string, e.g. :func:`openplaces.io.harmonizer.addresses.reconcile_addresses_df`.
+
+    The directionals, suffixes and unit designators are those of
+    *admin1_id*. With no country (None) none is known: every street word
+    is title-cased, nothing is abbreviated, and a unit is written as given
+    with no '#' added.
     """
     norm = normalize_address_components(
         address_street,
@@ -891,8 +936,12 @@ def format_address_components(
             else:
                 unit_words.append(word.capitalize())
         unit_harmonized = ' '.join(unit_words)
-        if not unit_harmonized.startswith('#') and unit_harmonized.split()[0] not in (
-            designators
+        # A bare identifier can be told from a designator only by a
+        # country's unit table; with no country the unit stays as given.
+        if (
+            admin1_id
+            and not unit_harmonized.startswith('#')
+            and unit_harmonized.split()[0] not in designators
         ):
             unit_harmonized = f'#{unit_harmonized}'
 

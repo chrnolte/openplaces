@@ -32,7 +32,7 @@ def make_state(df: pd.DataFrame) -> CurateState:
 
 
 def test_parse_address_string():
-    assert parse_address_string('123 N Main St, Apt 4B') == {
+    assert parse_address_string('123 N Main St, Apt 4B', 'US') == {
         'address_number': '123',
         'address_street': 'N MAIN ST',
         'unit_number': 'APT 4B',
@@ -41,12 +41,12 @@ def test_parse_address_string():
         'postal_code': None,
     }
     # Suffix-less street must not produce a false city split
-    parsed = parse_address_string('N Broadway')
+    parsed = parse_address_string('N Broadway', 'US')
     assert parsed['address_street'] == 'N BROADWAY'
     assert parsed['address_number'] is None
     assert parsed['city'] is None
     # Empty input
-    assert parse_address_string('') == {
+    assert parse_address_string('', 'US') == {
         'address_number': None,
         'address_street': None,
         'unit_number': None,
@@ -57,7 +57,7 @@ def test_parse_address_string():
 
 
 def test_parse_address_string_city_state_zip():
-    parsed = parse_address_string('1200 SEAGRASS LN COASTAL CITY NC 28500')
+    parsed = parse_address_string('1200 SEAGRASS LN COASTAL CITY NC 28500', 'US')
     assert parsed['address_number'] == '1200'
     assert parsed['address_street'] == 'SEAGRASS LN'
     assert parsed['city'] == 'COASTAL CITY'
@@ -66,7 +66,7 @@ def test_parse_address_string_city_state_zip():
 
 
 def test_parse_address_metadata_and_strings():
-    result = parse_address('1200 SEAGRASS LN COASTAL CITY NC 28500')
+    result = parse_address('1200 SEAGRASS LN COASTAL CITY NC 28500', admin1_id='US')
     assert isinstance(result, ParsedAddress)
     assert result.address_raw == '1200 SEAGRASS LN COASTAL CITY NC 28500'
     assert result.address_normalized == '1200 SEAGRASS LN, COASTAL CITY, NC 28500'
@@ -96,7 +96,7 @@ def test_parse_address_auto_non_us_falls_back():
 
 def test_parse_address_placeholder_backend_warns():
     with pytest.warns(UserWarning, match='placeholder'):
-        result = parse_address('123 Main St', backend='libpostal')
+        result = parse_address('123 Main St', backend='libpostal', admin1_id='US')
     # Falls back to auto resolution (usaddress for US) but flags the fallback
     assert result.metadata['status'] == 'fallback'
     assert result.components['address_street'] == 'MAIN ST'
@@ -116,34 +116,35 @@ def test_equivalence_tables_loaded_from_csv():
 
 def test_match_streets():
     # Pre-type notation + dangling trailing directional (Tyrrell County case)
-    assert match_streets('HWY 94 S', 'HIGHWAY 94')
+    assert match_streets('HWY 94 S', 'HIGHWAY 94', admin1_id='US')
     # Multi-word match phrase: UNITED STATES -> US
-    assert match_streets('OLD US 64', 'OLD UNITED STATES HIGHWAY 64')
+    assert match_streets('OLD US 64', 'OLD UNITED STATES HIGHWAY 64', admin1_id='US')
     # Noise token drop: literal NULL in dirty parcel strings
-    assert match_streets('MAIN ST NULL NULL', 'Main Street')
+    assert match_streets('MAIN ST NULL NULL', 'Main Street', admin1_id='US')
     # Case-insensitive by construction
-    assert match_streets('seagrass lane', 'SEAGRASS LN')
+    assert match_streets('seagrass lane', 'SEAGRASS LN', admin1_id='US')
     # Genuinely different streets stay unmatched
-    assert not match_streets('MAIN ST', 'FIXTURE AVE')
-    assert not match_streets('HWY 64 E', 'CARLENO DR')
-    assert not match_streets('', 'MAIN ST')
+    assert not match_streets('MAIN ST', 'FIXTURE AVE', admin1_id='US')
+    assert not match_streets('HWY 64 E', 'CARLENO DR', admin1_id='US')
+    assert not match_streets('', 'MAIN ST', admin1_id='US')
 
 
 def test_harmonize_address_case():
+    def harmonize(*args):
+        return harmonize_address_case(*args, admin1_id='US')
+
     # Standard directional & suffix; the unit joins the street segment
-    assert (
-        harmonize_address_case('N MAIN ST', '123', 'APT 4B') == '123 N Main St Apt 4B'
-    )
+    assert harmonize('N MAIN ST', '123', 'APT 4B') == '123 N Main St Apt 4B'
     # A bare unit identifier renders with the '#' notation
-    assert harmonize_address_case('MAIN ST', '123', '4B') == '123 Main St #4B'
+    assert harmonize('MAIN ST', '123', '4B') == '123 Main St #4B'
     # Ordinal street name
-    assert harmonize_address_case('E 56TH AVE', '1234') == '1234 E 56th Ave'
+    assert harmonize('E 56TH AVE', '1234') == '1234 E 56th Ave'
     # Roman numeral
-    assert harmonize_address_case('HENRY III RD', '5') == '5 Henry III Rd'
+    assert harmonize('HENRY III RD', '5') == '5 Henry III Rd'
     # Directional without suffix
-    assert harmonize_address_case('N BROADWAY', '100') == '100 N Broadway'
+    assert harmonize('N BROADWAY', '100') == '100 N Broadway'
     # Words that look like Roman numerals stay title-cased
-    assert harmonize_address_case('MILL CREEK RD', '7') == '7 Mill Creek Rd'
+    assert harmonize('MILL CREEK RD', '7') == '7 Mill Creek Rd'
 
 
 def test_harmonize_address_case_city_state_zip():
@@ -153,6 +154,7 @@ def test_harmonize_address_case_city_state_zip():
         city='COASTAL CITY',
         state='NC',
         postal_code='28500',
+        admin1_id='US',
     )
     assert result == '1200 Seagrass Ln, Coastal City, NC 28500'
 
@@ -183,7 +185,7 @@ def test_get_address_format_rows():
 
 def test_canonicalize_for_match_is_country_scoped():
     # USPS abbreviations must not leak into other countries' matching
-    assert canonicalize_for_match('MAIN STREET') == 'MAIN ST'
+    assert canonicalize_for_match('MAIN STREET', admin1_id='US') == 'MAIN ST'
     assert canonicalize_for_match('MAIN STREET', admin1_id='DE') == 'MAIN STREET'
 
 
