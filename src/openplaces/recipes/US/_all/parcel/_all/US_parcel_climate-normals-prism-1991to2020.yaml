@@ -1,0 +1,125 @@
+# Recipe: climate normals per parcel from the PRISM 1991-2020 normals
+# on the 30 arc-second grid. First, summer and winter normals
+# (US_climate-precipitation-prism-1991to2020 and
+# US_climate-temperature-prism-1991to2020): the openplaces build of the
+# places predictors clim_ppt_summer, clim_ppt_winter, clim_tmean_summer
+# and clim_tmean_winter (needs register P-05 to P-08; work package E1).
+#
+# Each column: per month, the mean of the raster's cells over the
+# parcel, each cell weighted by the fraction of it inside the parcel
+# (exactextract), at the raster's own grid (30 arc-seconds, about
+# 0.9 km north-south and 0.7 km east-west at 40 N); then the plain mean
+# of the three months (combine_raster_means). Most parcels lie inside
+# one cell and take its value. A parcel on cells without a value only
+# (open water, land outside the conterminous United States) gets a
+# missing value.
+#
+# Precipitation is the mean of the three monthly normals, in mm per
+# month, not the seasonal total: places computed every seasonal raster,
+# precipitation included, as (A+B+C)/3 (places, jupyter/dev/
+# b1_clim.ipynb), and the frozen precipitation_summer and
+# precipitation_winter are on that scale. The seasonal total is three
+# times the column. Temperature is the plain mean of the three months,
+# as in places, not weighted by days.
+#
+# The places notebook names PRISM's 4 km normals
+# (PRISM_<measure>_30yr_normal_4kmM4_<period>) and takes the parcel
+# mean; this recipe reads the 800 m normals, so values can differ
+# where the climate changes within 4 km (relief, coasts). Which
+# normals period the frozen values hold was not found written down;
+# the agreement below fits 1991-2020.
+#
+# Three more columns read one raster each, with no places counterpart
+# and no frozen value to compare with (maintainer's choice, 2026-12-30):
+# precipitation_annual_prism, the annual total in mm, from PRISM's own
+# annual normal (partition 2020 of the precipitation recipe; its
+# metadata is quoted in that recipe's header);
+# temperature_min_january_prism, the mean daily minimum of January
+# (US_climate-tmin-prism-1991to2020); and temperature_max_july_prism,
+# the mean daily maximum of July (US_climate-tmax-prism-1991to2020).
+# Each is a combine_raster_means step with a single partition, which
+# writes that raster's mean over the parcel. The annual total is not
+# twelve times a seasonal column: six times the sum of the summer and
+# winter columns is only a rough order check, since it stands in the
+# six months not ingested with the six that are.
+#
+# The rasters are one file per month for the conterminous United
+# States, read by window. Alaska, Hawaii and the territories have no
+# PRISM file here and get missing values.
+#
+# The columns are not in the parcel curate recipe, which keeps the
+# frozen places values as precipitation_summer, precipitation_winter,
+# temperature_mean_summer and temperature_mean_winter. Those exist
+# where US_parcel_parcel-placeslab-fmv2026 covers the unit, which it
+# does not in North Carolina.
+#
+# Measured 2026-12-30 on US-NC-TYR: 4,250 parcels, 100% with a value in each column; median (5th to 95th percentile) summer precipitation 147.5 (145.5 to 150.2) mm per month, winter 92.8 (92.2 to 95.4), summer temperature 25.77 (25.68 to 25.86) C, winter 7.31 (7.24 to 7.42); no frozen value to compare with.
+# Measured 2026-12-30 on US-MA-SOM: 13,414 parcels, 100% with a value in each column; medians 96.0 and 103.6 mm per month, 21.69 and -0.49 C; against the frozen values on 13,187 parcels r is 0.975, 0.977, 0.852 and 0.959 and the median absolute difference 0.06 and 0.04 mm, 0.03 and 0.03 C.
+# Measured 2026-12-30 on US-MA: pooled over nine towns (SOM, LIN, CON, SHE, DOV, SCI, COH, BED, WST; computed in memory for all but SOM), 47,294 parcels with both values: r with the frozen value 0.996 (summer precipitation), 1.000 (winter precipitation), 0.996 (summer temperature), 0.998 (winter temperature); median absolute difference 0.09 and 0.06 mm, 0.03 and 0.03 C; 95th percentile 0.43 and 0.47 mm, 0.06 and 0.09 C; the largest town mean difference is +0.47 mm (COH, winter precipitation).
+# Measured 2026-12-30 on US-NC-TYR: 4,250 parcels, 100% with a value in each of the three single-raster columns; median (minimum to maximum) annual precipitation 1,368.2 (1,350.2 to 1,399.8) mm, January minimum temperature 0.92 (0.06 to 2.13) C, July maximum temperature 31.65 (30.29 to 31.82) C; the annual total is 0.949 times the rough six-month figure at the median.
+# Measured 2026-12-30 on US-MA-SOM: 13,414 parcels, 100% with a value in each of the three single-raster columns; median (minimum to maximum) annual precipitation 1,238.4 (1,235.3 to 1,241.2) mm, January minimum temperature -6.53 (-6.93 to -6.19) C, July maximum temperature 28.28 (27.90 to 28.42) C; the annual total is 1.034 times the rough six-month figure at the median.
+
+description: >-
+  Summer and winter mean monthly precipitation and mean temperature,
+  annual precipitation, January minimum and July maximum temperature per
+  parcel from PRISM 1991-2020 normals.
+
+stage: enrich
+admin_id: US
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: climate-normals
+  source:
+    source_id: prism
+    # PRISM terms of use (read 2026-12-30): data "may be freely
+    # reproduced and distributed"; name, URL and access date are to be
+    # stated; copyright and ownership stay with the PRISM Group. Cite:
+    # PRISM Group, Oregon State University,
+    # https://prism.oregonstate.edu, accessed 30 Dec 2026.
+    license: "PRISM terms of use: 'may be freely reproduced and distributed'; state name, URL and access date; copyright retained"
+    redistribution_restricted: false
+    terms_url: "https://prism.oregonstate.edu/terms/"
+    portal_url: "https://prism.oregonstate.edu/normals/"
+  version: "1991to2020"
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+pipeline:
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-precipitation-prism-1991to2020
+    partitions: ["202006", "202007", "202008"]
+    combine: mean
+    column: precipitation_summer_prism
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-precipitation-prism-1991to2020
+    partitions: ["202012", "202001", "202002"]
+    combine: mean
+    column: precipitation_winter_prism
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-temperature-prism-1991to2020
+    partitions: ["202006", "202007", "202008"]
+    combine: mean
+    column: temperature_mean_summer_prism
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-temperature-prism-1991to2020
+    partitions: ["202012", "202001", "202002"]
+    combine: mean
+    column: temperature_mean_winter_prism
+  # One partition each: the step then writes that raster's mean over
+  # the parcel, and `combine` has nothing to combine.
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-precipitation-prism-1991to2020
+    partitions: ["2020"]
+    column: precipitation_annual_prism
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-tmin-prism-1991to2020
+    partitions: ["202001"]
+    column: temperature_min_january_prism
+  - step: combine_raster_means
+    raster_recipe_id: US_climate-tmax-prism-1991to2020
+    partitions: ["202007"]
+    column: temperature_max_july_prism

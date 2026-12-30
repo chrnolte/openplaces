@@ -1,0 +1,63 @@
+# PRISM 30-year normals 1991-2020 of monthly mean temperature (tmean)
+# for the conterminous United States on the 30 arc-second ("800 m")
+# grid, one raster per month, for the months of summer (June to August)
+# and winter (December to February). PRISM Group, Oregon State
+# University. The source of temperature_mean_summer_prism and
+# temperature_mean_winter_prism (needs register P-07, P-08), which
+# US_parcel_climate-normals-prism-1991to2020 measures per parcel.
+#
+# The twin of US_climate-precipitation-prism-1991to2020, whose header
+# holds what was read about the files, the download limit (a file
+# fetched twice in 24 hours is refused: never run this recipe with
+# `redownload`), the `table` partition and the terms, with the
+# sentences quoted. The directory:
+#   https://data.prism.oregonstate.edu/normals/us/800m/tmean/monthly/
+# It lists the same thirteen files per variable (read 2026-12-30). The
+# theme is the variable family, so a recipe for PRISM's minimum or
+# maximum temperature normals needs a theme of its own (climate-tmin
+# and climate-tmax, in the two recipes of those names).
+#
+# Measured 2026-12-30 on US: the six zips are 58,421,874 to 60,145,379 bytes (355,467,749 in all); each raster is float32, EPSG:4269, 7,025 by 3,105 cells of 30 arc-seconds, nodata -9999, with 12,114,036 cells holding a value, of which the ingested raster keeps 11,874,071 unchanged; monthly values run from -17.3 to 39.0 degrees Celsius.
+#
+# Cite as: PRISM Group, Oregon State University,
+# https://prism.oregonstate.edu, accessed 30 Dec 2026.
+
+description: >-
+  PRISM 1991-2020 normals of monthly mean temperature (degrees Celsius),
+  conterminous U.S., 30 arc-second grid, summer and winter months.
+
+admin_id: US
+
+dataset:
+  theme: 'climate-temperature'
+  source:
+    source_id: prism
+    portal_url: "https://prism.oregonstate.edu/normals/"
+    download_url: "https://data.prism.oregonstate.edu/normals/us/800m/tmean/monthly/prism_tmean_us_30s_{table}_avg_30y.zip"
+    # No licence is named. Reproduction and distribution are allowed;
+    # name, URL and access date are to be stated; copyright and
+    # ownership stay with the PRISM Group (quoted in the precipitation
+    # recipe's header).
+    license: "PRISM terms of use: 'may be freely reproduced and distributed'; state name, URL and access date; copyright retained"
+    terms_url: "https://prism.oregonstate.edu/terms/"
+    redistribution_restricted: false
+  version: "1991to2020"
+  is_raster: True
+
+compressed_file_name: "prism_tmean_us_30s_{table}_avg_30y.zip"
+uncompressed_file_name: "prism_tmean_us_30s_{table}_avg_30y.tif"
+
+download_by:
+  partition: table
+  table_names:
+    - "202006"
+    - "202007"
+    - "202008"
+    - "202012"
+    - "202001"
+    - "202002"
+
+# The archives and the rasters the ingest writes from them sit side by
+# side in the country's external folder.
+save_to:
+  data_dir: external

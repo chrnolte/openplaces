@@ -35,6 +35,7 @@ def resolve_raster_reference(
     layer: str | None = None,
     year: int | str | None = None,
     raster_admin_id=None,
+    partition: str | None = None,
 ):
     """Return the raster file a step should sample, by path or by recipe.
 
@@ -54,10 +55,19 @@ def resolve_raster_reference(
     *raster_admin_id* names the raster's own admin unit outright, for a
     spine processed at a coarser level than the raster is saved at (a
     national transaction spine against a departmental product), where
-    truncation cannot find it.
+    truncation cannot find it. *partition* names one download partition
+    of *raster_recipe_id* outright (a month of a recipe ingested one
+    file per month); it excludes *layer* and *year*.
     """
     if (raster_path is None) == (raster_recipe_id is None):
         raise ValueError('Pass exactly one of raster_path and raster_recipe_id.')
+    if partition is not None and (
+        raster_path is not None or layer is not None or year is not None
+    ):
+        raise ValueError(
+            'partition names a partition of raster_recipe_id; it excludes '
+            'raster_path, layer and year.'
+        )
     if raster_path is not None:
         return resolve_raster_path(raster_path)
 
@@ -81,7 +91,9 @@ def resolve_raster_reference(
                 'raster_admin_id.'
             )
     partition_id = None
-    if partition_year is not None:
+    if partition is not None:
+        partition_id = str(partition)
+    elif partition_year is not None:
         partition_id = str(partition_year)
     elif layer is not None or year is not None:
         if layer is None or year is None:
@@ -319,6 +331,104 @@ def zonal_stats(
         year=year,
         raster_admin_id=raster_admin_id,
     )
+
+
+_COMBINATIONS = ('mean', 'sum')
+
+
+# One step for several rasters, where zonal_stats writes one column per
+# raster: a seasonal normal is defined over three monthly rasters, and
+# a column per month would put twelve columns nobody asked for into the
+# registry. The mean over a polygon is linear, so combining the
+# per-raster means equals the mean of a combined raster wherever the
+# rasters share their cells without a value, and no combined raster has
+# to be written.
+@_register('combine_raster_means', reads=['geometry'], writes=['{column}'])
+def combine_raster_means(
+    state: EnrichState,
+    raster_recipe_id: str,
+    partitions: list,
+    column: str,
+    combine: str = 'mean',
+    raster_admin_id=None,
+) -> EnrichState:
+    """Combine each entity's mean over several rasters into *column*.
+
+    Each raster is one partition of *raster_recipe_id* (a month of a
+    recipe ingested one file per month). For every partition the mean
+    of the raster's cells over the entity's polygon is measured, each
+    cell weighted by the fraction of it inside the polygon
+    (exactextract), cells without a value counting in neither part. The
+    per-partition means are then combined: their plain mean (`mean`,
+    every partition weighing the same, whatever the number of days of
+    its month) or their sum (`sum`). An entity without a value in any
+    one partition gets a missing value, never a combination of the
+    others.
+
+    Parameters
+    ----------
+    raster_recipe_id : str
+        Raster dataset recipe downloaded by partition.
+    partitions : list of str
+        Partition ids of *raster_recipe_id* to combine, at least one,
+        none repeated.
+    column : str
+        Evidence column name.
+    combine : {'mean', 'sum'}
+        How the per-partition means are combined. Default `mean`.
+    raster_admin_id : str, optional
+        Admin unit the rasters are saved for, when it cannot be
+        inferred from the unit being enriched (see
+        :func:`resolve_raster_reference`).
+
+    Raises
+    ------
+    ValueError
+        Without spine geometry, for an unknown *combine*, or for an
+        empty or repeating *partitions*.
+    """
+    if combine not in _COMBINATIONS:
+        raise ValueError(f'combine must be one of {_COMBINATIONS}, got {combine!r}')
+    if isinstance(partitions, str) or not partitions:
+        raise ValueError('partitions lists at least one partition id.')
+    partitions = [str(p) for p in partitions]
+    if len(set(partitions)) != len(partitions):
+        raise ValueError(f'partitions repeats an id: {partitions}')
+    spine = state.spine
+    if not isinstance(spine, gpd.GeoDataFrame):
+        raise ValueError(
+            "This step requires spine geometry; set 'spine_geom: true' on "
+            'the enrich recipe.'
+        )
+
+    means = []
+    for partition in partitions:
+        raster_path = resolve_raster_reference(
+            state,
+            raster_recipe_id=raster_recipe_id,
+            raster_admin_id=raster_admin_id,
+            partition=partition,
+        )
+        with rasterio.open(raster_path) as src:
+            raster_crs = src.crs
+            raster_bounds = tuple(src.bounds)
+        # Reprojected once where the partitions share CRS and extent.
+        polygons = _spine_in_raster_crs(state, spine, raster_crs, raster_bounds)
+        if polygons.empty:
+            values = pd.Series(float('nan'), index=state.evidence.index)
+        else:
+            values = sample_exactextract(polygons, raster_path, column, 'mean')
+            values = values.reindex(state.evidence.index)
+        means.append(values.astype('float64').rename(partition))
+
+    table = pd.concat(means, axis=1)
+    # skipna=False: one partition without a value leaves the entity
+    # without one.
+    if combine == 'mean':
+        state.evidence[column] = table.mean(axis=1, skipna=False)
+    else:
+        state.evidence[column] = table.sum(axis=1, skipna=False)
+    return state
 
 
 def _class_share_columns(classes, sums) -> dict:
