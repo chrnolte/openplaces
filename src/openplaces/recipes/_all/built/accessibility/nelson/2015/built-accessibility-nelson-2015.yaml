@@ -1,0 +1,71 @@
+# Travel time to the nearest city of 50,000 or more inhabitants in the
+# year 2015, in minutes, on a global 30 arc-second grid: layer 11 of
+# Nelson (2019), "Travel time to cities and ports in the year 2015",
+# figshare, https://doi.org/10.6084/m9.figshare.7638134.v4 (version 4).
+# Described in Nelson et al. 2019, "A suite of global accessibility
+# indicators", Scientific Data 6, 266. The source of the registry column
+# travel_time_nelson (needs register P-28).
+#
+# Layer 11 of the record's twelve city layers
+# (travel_time_to_cities_11.tif): cities of 50,000 to 50,000,000
+# inhabitants, per the record's README. The
+# other eleven layers (narrower population bands, and 5,000 or 20,000 as
+# the lower bound) and the five port layers are not ingested: the
+# registry column is defined on the 50,000 threshold.
+#
+# Per the record's README and metadata (read 2026-12-22): minutes,
+# unsigned 16-bit, nodata 65535, 30 arc-seconds, EPSG:4326, extent 180 W
+# to 180 E and 85 N to 60 S, LZW-compressed GeoTIFF, 420,516,009 bytes.
+# The file's md5 is `supplied_md5` at
+# https://api.figshare.com/v2/articles/7638134 (recipes record no
+# checksum).
+# Measured 2026-12-22 on built-accessibility-nelson-2015: the downloaded file is 420,516,009 bytes with the md5 figshare supplies (befbda61c99903bd831147414fba7378); uint16, EPSG:4326, 43,200 by 17,400 cells of 30 arc-seconds, 180 W to 180 E and 85 N to 60 S, LZW, as the README says; its header declares no nodata value, so `nodata` below is what makes 65535 missing in the raster the ingest writes.
+#
+# The ingest masks the file with the polygons of the world's countries
+# (every cell a polygon touches is kept), as it does for any raster
+# without an admin scope, and writes the result as one global Cloud
+# Optimized GeoTIFF.
+# Measured 2026-12-22 on built-accessibility-nelson-2015: the ingested raster keeps 220,961,496 of the file's 222,143,283 cells with a value, each unchanged; the 1,181,787 others (0.53%) lie outside every country polygon of the admin spine (13 of its 263 country codes have no polygon) or north of 83.64 N.
+#
+# Licence: the record's README states "Licence CC BY 4.0" (read
+# 2026-12-22; ruled sufficient by the maintainer the same day).
+# Redistribution is allowed with attribution; cite the dataset as above.
+#
+# download_url redirects to a short-lived signed storage URL, so the
+# file is saved under uncompressed_file_name, not a name read off the
+# URL.
+
+description: >-
+  Travel time in minutes to the nearest city of 50,000 or more inhabitants
+  in 2015, global 30 arc-second raster (Nelson 2019, layer 11).
+
+# Global coverage, so no administrative scope.
+admin_id: NULL
+
+dataset:
+  theme: 'built-accessibility'
+  source:
+    source_id: nelson
+    portal_url: "https://doi.org/10.6084/m9.figshare.7638134"
+    doi: "10.6084/m9.figshare.7638134.v4"
+    download_url: "https://ndownloader.figshare.com/files/14189849"
+    # CC BY 4.0: redistribution and commercial use permitted with
+    # attribution.
+    license: "CC-BY-4.0"
+    terms_url: "https://doi.org/10.6084/m9.figshare.7638134.v4"
+    redistribution_restricted: false
+  version: 2015
+  is_raster: True
+  nodata: 65535
+
+uncompressed_file_name: "travel_time_to_cities_11.tif"
+
+# No `download_by`: one global file, so there is nothing to partition by
+# (see population-ghsl-r2023a, whose shape this recipe follows). A clip
+# per unit (`process_by: admin_level`) is refused for a recipe with one
+# global download (Ingester scope).
+
+# The downloaded file and the raster the ingest writes from it sit side
+# by side in the global external folder.
+save_to:
+  data_dir: external
