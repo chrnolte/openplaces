@@ -1,0 +1,66 @@
+# PRISM 30-year normal 1991-2020 of the January minimum temperature
+# (tmin: the mean of the daily minimum temperatures of the month) for
+# the conterminous United States on the 30 arc-second ("800 m") grid.
+# PRISM Group, Oregon State University. The source of
+# temperature_min_january_prism, which
+# US_parcel_climate-normals-prism-1991to2020 measures per parcel.
+#
+# A sibling of US_climate-precipitation-prism-1991to2020, whose header
+# holds what was read about the files, the download limit (a file
+# fetched twice in 24 hours is refused: never run this recipe with
+# `redownload`), the `table` partition and the terms, with the
+# sentences quoted. The directory:
+#   https://data.prism.oregonstate.edu/normals/us/800m/tmin/monthly/
+# It lists twelve monthly files and an annual one (read 2026-12-30).
+# Only January (202001) is ingested: the one column that reads this
+# recipe is the coldest month's minimum. Adding a name ingests it.
+#
+# Theme: `climate-tmin`, PRISM's own name for the variable. Two theme
+# levels, as every other raster recipe has; `climate-temperature-min`
+# would put this recipe's folder inside the folder of
+# US_climate-temperature-prism-1991to2020 (the mean temperature),
+# beside that recipe's source folder.
+#
+# The file's own metadata (.xml in the zip, read 2026-12-30): title
+# "United States Average January Daily Minimum Temperature, 1991-2020
+# (800m; COG)", unit "Degrees C"; dataset version M5, which
+# "supersede[s] the 1991-2020 normals released in December 2022".
+# Measured 2026-12-30 on US: the zip is 58,149,049 bytes; the raster is float32, EPSG:4269, 7,025 by 3,105 cells of 30 arc-seconds, nodata -9999, with 12,114,036 cells holding a value, of which the ingested raster keeps 11,874,071 unchanged; values run from -22.80 to 19.07 degrees Celsius.
+#
+# Cite as: PRISM Group, Oregon State University,
+# https://prism.oregonstate.edu, accessed 30 Dec 2026.
+
+description: >-
+  PRISM 1991-2020 normal of January minimum temperature (degrees
+  Celsius), conterminous U.S., 30 arc-second grid.
+
+admin_id: US
+
+dataset:
+  theme: 'climate-tmin'
+  source:
+    source_id: prism
+    portal_url: "https://prism.oregonstate.edu/normals/"
+    download_url: "https://data.prism.oregonstate.edu/normals/us/800m/tmin/monthly/prism_tmin_us_30s_{table}_avg_30y.zip"
+    # No licence is named. Reproduction and distribution are allowed;
+    # name, URL and access date are to be stated; copyright and
+    # ownership stay with the PRISM Group (quoted in the precipitation
+    # recipe's header).
+    license: "PRISM terms of use: 'may be freely reproduced and distributed'; state name, URL and access date; copyright retained"
+    terms_url: "https://prism.oregonstate.edu/terms/"
+    redistribution_restricted: false
+  version: "1991to2020"
+  is_raster: True
+
+compressed_file_name: "prism_tmin_us_30s_{table}_avg_30y.zip"
+uncompressed_file_name: "prism_tmin_us_30s_{table}_avg_30y.tif"
+
+download_by:
+  partition: table
+  table_names:
+    - "202001"
+
+# The archive and the raster the ingest writes from it sit side by
+# side in the country's external folder.
+save_to:
+  data_dir: external

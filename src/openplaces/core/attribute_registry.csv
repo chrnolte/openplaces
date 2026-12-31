@@ -251,6 +251,13 @@ precipitation_summer,"Average precipitation, Jun-Aug (30yr normal)",mm,float,mea
 precipitation_winter,"Average precipitation, Dec-Feb (30yr normal)",mm,float,mean,,,enrich,,constant,global,P-06
 temperature_mean_summer,"Average temperature, Jun-Aug (30yr normal)",C,float,mean,,,enrich,,constant,global,P-07
 temperature_mean_winter,"Average temperature, Dec-Feb (30yr normal)",C,float,mean,,,enrich,,constant,global,P-08
+precipitation_summer_prism,"Mean monthly precipitation, Jun-Aug: the plain mean of the three monthly PRISM 1991-2020 normals (30 arc-second grid), in mm per month; three times this is the seasonal total",mm,float,mean,,,enrich,,constant,US,P-05
+precipitation_winter_prism,"Mean monthly precipitation, Dec-Feb: the plain mean of the three monthly PRISM 1991-2020 normals (30 arc-second grid), in mm per month; three times this is the seasonal total",mm,float,mean,,,enrich,,constant,US,P-06
+precipitation_annual_prism,"Annual total precipitation: the PRISM 1991-2020 annual normal (30 arc-second grid), which PRISM builds from its twelve monthly normals",mm,float,mean,,,enrich,,constant,US,
+temperature_min_january_prism,"Mean daily minimum temperature of January: the PRISM 1991-2020 January normal of tmin (30 arc-second grid)",C,float,mean,,,enrich,,constant,US,
+temperature_max_july_prism,"Mean daily maximum temperature of July: the PRISM 1991-2020 July normal of tmax (30 arc-second grid)",C,float,mean,,,enrich,,constant,US,
+temperature_mean_summer_prism,"Mean temperature, Jun-Aug: the plain mean of the three monthly PRISM 1991-2020 normals of mean temperature (30 arc-second grid)",C,float,mean,,,enrich,,constant,US,P-07
+temperature_mean_winter_prism,"Mean temperature, Dec-Feb: the plain mean of the three monthly PRISM 1991-2020 normals of mean temperature (30 arc-second grid)",C,float,mean,,,enrich,,constant,US,P-08
 coastal_water_share,Share of coastal waters within a radius,fraction (0-1),float,mean,,,enrich,,constant,global,P-33;P-34
 lake_distance,"Distance from the parcel's primary building to the nearest lake at or above a size floor (4 ha by default; the recipe states it). Earlier values from the places model were a parcel-average raster distance",m,float,mean,,,enrich,,constant,global,P-37
 lake_frontage,"Lake shoreline length the parcel holds: shoreline segments allocated to the nearest parcel within a tolerance (earlier places values: buffer-ring area divided by its width)",m,float,sum,,parcel,enrich,,constant,global,P-35

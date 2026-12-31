@@ -80,6 +80,13 @@ canonical value, reconciling disagreements, or filling unrelated gaps.
   writes a column per class where `zonal_stats` writes one per `stat`.
   One pass per class through `zonal_stats` (a `mean` over a 0/1 layer)
   gives the same numbers 22 times slower.
+  `combine_raster_means` writes one column from several rasters, each
+  a download partition of one raster recipe (`partitions`, e.g. three
+  monthly climate normals): the fraction-weighted mean of each over
+  the entity, then their plain mean or their sum (`combine`). An
+  entity without a value in one partition gets none. It exists
+  because a seasonal value is defined over several files and a column
+  per file would fill the registry with columns nobody reads.
 - `terrain.py` — `measure_slope`: per-entity slope in degrees from an
   elevation raster. The DEM under the unit is warped onto a square grid
   in a metric CRS (30 m in the unit's UTM zone by default, since 3DEP

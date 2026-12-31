@@ -1,0 +1,119 @@
+# PRISM 30-year normals 1991-2020 of monthly precipitation (ppt) for the
+# conterminous United States on the 30 arc-second ("800 m") grid, one
+# raster per month, for the months of summer (June to August) and
+# winter (December to February), and the annual normal. PRISM Group,
+# Oregon State University.
+# The source of precipitation_summer_prism and
+# precipitation_winter_prism (needs register P-05, P-06) and of
+# precipitation_annual_prism, which
+# US_parcel_climate-normals-prism-1991to2020 measures per parcel.
+#
+# Files: the normals are not served by PRISM's web service ("The PRISM
+# 30-year normals are not available via this web service. They can be
+# downloaded via FTP, or on the PRISM website", PRISM Gridded Dataset
+# Downloads via Web Service, 26 Mar 2025, read 2026-12-30). They sit in
+# PRISM's data directory, one zip per month named with the year 2020
+# and the month, plus an annual file named with the year alone
+# (prism_ppt_us_30s_2020_avg_30y.zip), which is partition `2020`:
+#   https://data.prism.oregonstate.edu/normals/us/800m/ppt/monthly/
+# The directory lists each monthly zip at 55 to 56 MB, last modified
+# 2025-09-08 (read 2026-12-30).
+#
+# The annual file is the annual total in mm, by its own metadata (read
+# 2026-12-30). Its .xml: "<title>United States Average Total
+# Precipitation, 1991-2020 (800m; COG)</title>", "<attrlabl>Average
+# total precipitation (COG format)</attrlabl>",
+# "<attrunit>Millimeters</attrunit>". Its .info.txt lists twelve
+# monthly inputs under PRISM_DATASET_FILENAME
+# (dem_ppt_us_us_30s_912001.bil to dem_ppt_us_us_30s_912012.bil). The
+# metadata does not say "sum of the twelve months" in words; the mean
+# over the grid (809 mm, against 55 to 80 mm in the six monthly files)
+# agrees with a total. Not checked cell by cell against a sum of
+# twelve months, six of which are not ingested.
+#
+# Download limit: "if a file is downloaded twice in a 24-hour period, no
+# more downloads of that file will be allowed during that period.
+# Repeated excessive download activity may result in IP address
+# blocking" (same document). The zip is kept in the external folder and
+# an ingest that finds it there does not fetch it again. Never run this
+# recipe with `redownload`.
+#
+# Partition: `table` is the partition type that takes an explicit list,
+# and each name is the time period as PRISM writes it in the file name
+# (202006 is the June normal, not June 2020; 2020 is the annual normal,
+# not the year 2020). The other six months are left out because no
+# column needs them; adding a name ingests it.
+#
+# Terms (https://prism.oregonstate.edu/terms/, read 2026-12-30): "All
+# data (gridded, polygon, tabular, graphical) retrieved from this
+# website or otherwise provided on the website may be freely reproduced
+# and distributed." "When the data are used, any description should
+# clearly and prominently state, at a minimum, our name, URL, and the
+# date of data access." "All data and information presented through
+# this website are protected by United States copyright laws and
+# applicable international copyright treaties. The PRISM Group, Oregon
+# State University retains rights to ownership of the data and
+# information." The terms name no licence and say nothing on derived
+# works. Ruled usable by the maintainer on 2026-12-22 ("e1b prism ok").
+# Cite as: PRISM Group, Oregon State University,
+# https://prism.oregonstate.edu, accessed 30 Dec 2026.
+#
+# Each zip holds a Cloud Optimized GeoTIFF with an .info.txt, .prj,
+# .stn.csv, .stx, .xml and .tif.aux.xml beside it.
+# Measured 2026-12-30 on US: the six zips are 57,508,682 to 58,507,919 bytes (348,432,276 in all); each raster is float32, EPSG:4269, 7,025 by 3,105 cells of 30 arc-seconds, 125.02 W to 66.48 W and 24.06 N to 49.94 N, nodata -9999, with 12,114,036 cells holding a value; monthly values run from 0 to 1,021.3 mm.
+# Measured 2026-12-30 on US: the annual zip is 62,685,097 bytes, on the same grid with the same 12,114,036 cells holding a value; annual values run from 45.5 to 6,211.0 mm.
+#
+# The ingest masks each file with the polygon of the United States
+# (every cell the polygon touches is kept) and writes one Cloud
+# Optimized GeoTIFF per month for the country, read by window.
+# Measured 2026-12-30 on US: each ingested raster keeps 11,874,071 of the file's 12,114,036 cells with a value, each unchanged, on the same grid; the 239,965 others (1.98%) lie outside the polygon of the United States (PRISM's grid runs past the land border).
+#
+# A run of single partitions (`partition_ids`) leaves the unit's base
+# marker behind, after which a later run finds the unit built and
+# ingests no further partition without `reprocess` (observed
+# 2026-12-30; io/ingester/README.md records the same gap for
+# `single_file` recipes). `reprocess` clips again
+# from the zip on disk and downloads nothing that is there; a plain
+# run of all partitions is not affected.
+
+description: >-
+  PRISM 1991-2020 normals of monthly precipitation (mm), conterminous
+  U.S., 30 arc-second grid, summer and winter months, and the annual
+  total.
+
+admin_id: US
+
+dataset:
+  theme: 'climate-precipitation'
+  source:
+    source_id: prism
+    portal_url: "https://prism.oregonstate.edu/normals/"
+    download_url: "https://data.prism.oregonstate.edu/normals/us/800m/ppt/monthly/prism_ppt_us_30s_{table}_avg_30y.zip"
+    # No licence is named. Reproduction and distribution are allowed;
+    # name, URL and access date are to be stated; copyright and
+    # ownership stay with the PRISM Group (quoted in the header).
+    license: "PRISM terms of use: 'may be freely reproduced and distributed'; state name, URL and access date; copyright retained"
+    terms_url: "https://prism.oregonstate.edu/terms/"
+    redistribution_restricted: false
+  version: "1991to2020"
+  is_raster: True
+
+compressed_file_name: "prism_ppt_us_30s_{table}_avg_30y.zip"
+uncompressed_file_name: "prism_ppt_us_30s_{table}_avg_30y.tif"
+
+download_by:
+  partition: table
+  table_names:
+    - "202006"
+    - "202007"
+    - "202008"
+    - "202012"
+    - "202001"
+    - "202002"
+    # The annual normal, named with the year alone.
+    - "2020"
+
+# The archives and the rasters the ingest writes from them sit side by
+# side in the country's external folder.
+save_to:
+  data_dir: external
