@@ -47,8 +47,8 @@
 # States, read by window. Alaska, Hawaii and the territories have no
 # PRISM file here and get missing values.
 #
-# The columns are not in the parcel curate recipe, which keeps the
-# frozen places values as precipitation_summer, precipitation_winter,
+# The parcel curate recipe merges the columns beside the frozen
+# places values, which it keeps as precipitation_summer, precipitation_winter,
 # temperature_mean_summer and temperature_mean_winter. Those exist
 # where US_parcel_parcel-placeslab-fmv2026 covers the unit, which it
 # does not in North Carolina.
@@ -87,6 +87,12 @@ dataset:
 
 entity_recipe: US_parcel-spine-2026
 spine_geom: true
+
+# One job per county, as the parcel spine is saved. Without this the
+# job graph plans a single job for the whole country, which reads
+# every county's spine.
+process_by:
+  admin_level: 3
 
 pipeline:
   - step: combine_raster_means
