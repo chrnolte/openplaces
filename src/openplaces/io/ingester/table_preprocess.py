@@ -13,7 +13,11 @@ import pandas as pd
 
 from openplaces.core.attribute_registry import get_null_placeholder
 from openplaces.geo.ids import get_geo_ids
-from openplaces.geo.overlay import overlay_admin_ids, prefer_located_admin_ids
+from openplaces.geo.overlay import (
+    overlay_admin_ids,
+    prefer_located_admin_ids,
+    repeat_rows_per_admin_unit,
+)
 from openplaces.geo.polygon import (
     clean_polygons,
     dissolve_by_key,
@@ -434,12 +438,20 @@ class _TablePreprocessMixin:
                 and _admin_col in df.columns
             ):
                 existing_ids = df[_admin_col].copy()
-            df = overlay_admin_ids(
-                df,
-                admin_geometries=admin_geometries,
-                timer=self.timer,
-                **kwargs_overlay,
-            )
+            # `every_unit_touched: true` saves a row to every unit its
+            # geometry intersects, not only to the unit holding its
+            # centroid: a layer covering the ground without gaps (soil
+            # map units) otherwise leaves a hole in each neighbor.
+            if not use_spatial_mask and admin_specs.get('every_unit_touched'):
+                df = repeat_rows_per_admin_unit(df, admin_geometries)
+                self.timer.mark('Admin overlay: every unit touched')
+            else:
+                df = overlay_admin_ids(
+                    df,
+                    admin_geometries=admin_geometries,
+                    timer=self.timer,
+                    **kwargs_overlay,
+                )
             if existing_ids is not None:
                 df[_admin_col], counts = prefer_located_admin_ids(
                     df[_admin_col], existing_ids

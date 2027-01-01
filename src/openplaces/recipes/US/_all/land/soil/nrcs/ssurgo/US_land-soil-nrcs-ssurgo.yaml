@@ -1,0 +1,104 @@
+# Recipe: SSURGO soil map unit polygons with their farmland
+# classification (USDA NRCS, Soil Survey Geographic Database), the
+# source of the parcel shares of farmland soil
+# (US_parcel_land-soil-nrcs-ssurgo; needs register P-56 to P-59, work
+# package E1e).
+#
+# Source: the download cache of Web Soil Survey, one archive per soil
+# survey area (maintainer's decision, 2026-12-30):
+#   https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/SSA/wss_SSA_<AREA>_[<YYYY-MM-DD>].zip
+# The date is the day the area's survey was last saved. The cache
+# serves no listing (the folder answers 404) and answers any other date
+# with 400, so the name cannot be guessed and is not copied by hand:
+# the scraper (io/scrapers/nrcs_ssurgo_scraper.py) asks Soil Data
+# Access (https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest,
+# table sacatalog, columns areasymbol and saverest) when it needs to
+# download an area. Soil Data Access is down nightly, about midnight
+# to 2 AM Mountain time.
+# Measured 2026-12-30 on US: sacatalog lists 3,387 survey areas, saved between 2016-10-13 and 2026-12-16; a name built from saverest downloads for NC177 (4,470,589 bytes), MA017 (43,777,997 bytes) and MA616, and the 2022 name of NC177 and a date one day off both answer 400.
+# A second name form, wss_SSA_<AREA>_soildb_<US or state>_2003_[date].zip,
+# adds an empty Access template database; which template an area takes
+# is not in sacatalog (NC177: soildb_NC_2003 answers 200, soildb_US_2003
+# 400), so the form without a template is the one requested.
+#
+# An archive already in the download folder is read whatever date and
+# name form it has, so archives of an earlier year can be placed there
+# and are not fetched again; `redownload` fetches the current one. The
+# survey date of the archive read is kept on every row (source_date).
+#
+# Partitions: `tile_id` is the survey area symbol (two letters, three
+# digits). Which areas a unit needs comes from intersecting the area
+# outlines (US_tile-nrcs-ssurgo) with the unit, so a county run fetches
+# its own area and every neighbor whose outline reaches over the county
+# line as the Census draws it, usually by a few meters.
+#
+# Each archive holds the map unit polygons
+# (<AREA>/spatial/soilmu_a_<area>.shp: AREASYMBOL, SPATIALVER, MUSYM,
+# MUKEY; EPSG:4326) and the map unit table (<AREA>/tabular/mapunit.txt,
+# pipe-delimited, no header; its column order is read from the
+# archive's own mstabcol.txt). The scraper joins the two on the map
+# unit key and writes one GeoParquet file per area beside the archive
+# (soilmu_a_<AREA>.parquet), which this recipe reads. muname and mukind
+# are in that file and not mapped (no registry column).
+#
+# farmlndcl is kept as NRCS writes it, a sentence per class ("All areas
+# are prime farmland", "Prime farmland if drained", "Farmland of
+# statewide importance", "Not prime farmland", ...). It is missing on
+# map units the survey classifies as none of them in some areas.
+#
+# Saved per county or town (admin level 3). A polygon is saved to
+# every unit it intersects, uncut (every_unit_touched): map units run
+# across town and county lines, and a unit's file has to hold every
+# polygon under its parcels. The index is the row's position and can
+# repeat in a unit built from several survey areas; rows have no id in
+# the source. A polygon is identified by soil_survey_area and
+# soil_map_unit_key, which many polygons share.
+#
+# Terms: SSURGO is a work of the U.S. Government in the public domain
+# (maintainer's ruling 2026-12-22, on the strength of the data.gov
+# record's label); no terms page was read for this recipe. Cite as:
+# Soil Survey Staff, Natural Resources Conservation Service, United
+# States Department of Agriculture. Soil Survey Geographic (SSURGO)
+# Database. Available online. Accessed [date].
+
+description: >-
+  NRCS SSURGO soil map unit polygons with the map unit's farmland
+  classification, fetched per soil survey area and saved per county.
+
+admin_id: US
+
+dataset:
+  theme: 'land-soil'
+  source:
+    source_id: nrcs
+    license: "public-domain (US Government work, 17 U.S.C. 105)"
+    redistribution_restricted: false
+    terms_url: null
+    portal_url: "https://websoilsurvey.nrcs.usda.gov/app/WebSoilSurvey.aspx"
+    download_url_scraper: nrcs_ssurgo_scraper
+  version: ssurgo
+
+# Written by the scraper from the area's archive, beside the archive.
+uncompressed_file_name: "soilmu_a_{tile_id}.parquet"
+
+download_by:
+  partition: tile_id
+  tile_recipe_id: US_tile-nrcs-ssurgo
+  tile_admin_recipe_id: admin-openplaces-2026_admin3
+
+columns:
+  soil_survey_area: AREASYMBOL
+  soil_map_unit_key: MUKEY
+  soil_farmland_class: farmlndcl
+  source_date: saverest
+
+force_2d: true
+
+overlay_admin_ids:
+  admin_level: 3
+  admin_recipe_id: admin-openplaces-2026_admin3
+  every_unit_touched: true
+
+save_to:
+  data_dir: cache
+  admin_level: 3

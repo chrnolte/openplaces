@@ -313,10 +313,13 @@ conservation_easement_manager_type,"Kind of manager of the easement covering mos
 conservation_easement_gap_status,"GAP status of the easement covering most of the parcel (see protected_area_gap_status)",,categorical,first,,parcel,enrich,,series,US,
 conservation_easement_public_access,"Public access to the easement covering most of the parcel (see protected_area_public_access)",,categorical,first,,parcel,enrich,,series,US,
 conservation_easement_year_established,"Year the easement covering most of the parcel was established, as the source records it (see protected_area_year_established)",,float,min,,parcel,enrich,,series,global,P-48;P-87
-soil_farmland_local_share,Share classified as locally-important farmland soil,fraction (0-1),float,mean,,,enrich,,constant,US,P-58
-soil_farmland_prime_share,Share classified as prime farmland soil,fraction (0-1),float,mean,,,enrich,,constant,US,P-56
-soil_farmland_statewide_share,Share classified as statewide-important farmland soil,fraction (0-1),float,mean,,,enrich,,constant,US,P-57
+soil_farmland_class,"Farmland classification of a soil map unit, in the source's own words (NRCS SSURGO mapunit.farmlndcl: All areas are prime farmland, Prime farmland if drained, Farmland of statewide importance, Farmland of local importance, Farmland of unique importance, Not prime farmland, and further conditional texts); empty where the survey states none",,string,first,,,ingest,,series,US,
+soil_farmland_local_share,"Share classified as locally-important farmland soil, conditional classes included (such as ""if irrigated"")",fraction (0-1),float,mean,,,enrich,,constant,US,P-58
+soil_farmland_prime_share,"Share classified as prime farmland soil, conditional classes included (such as ""Prime farmland if drained"")",fraction (0-1),float,mean,,,enrich,,constant,US,P-56
+soil_farmland_statewide_share,"Share classified as statewide-important farmland soil, conditional classes included (such as ""if drained"")",fraction (0-1),float,mean,,,enrich,,constant,US,P-57
 soil_farmland_unique_share,Share classified as farmland of unique importance soil (the fourth NRCS class),fraction (0-1),float,mean,,,enrich,,constant,US,P-59
+soil_map_unit_key,"Key of the soil map unit a polygon belongs to, as the source issues it (NRCS SSURGO mukey)",,string,first,,,ingest,,series,US,
+soil_survey_area,"Symbol of the soil survey area a polygon was published in (NRCS SSURGO areasymbol: two letters and three digits)",,string,first,,,ingest,,series,US,
 land_cover_barren_share,Land cover share: barren,fraction (0-1),float,mean,,,enrich,,series,global,P-14
 land_cover_cropland_share,Land cover share: cultivated cropland,fraction (0-1),float,mean,,,enrich,,series,global,P-10
 land_cover_developed_open_share,"Land cover share: developed open space (mostly lawns, parks and golf courses, under 20 percent impervious)",fraction (0-1),float,mean,,,enrich,,series,US,P-16;RS-02

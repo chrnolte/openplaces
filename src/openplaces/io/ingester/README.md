@@ -143,7 +143,14 @@ current code. -->
    cleanup, and the cleanup (`delete_extracted`) deletes nothing while
    another job's lease is there. Nothing locks: the cluster's network
    filesystem renames atomically but does not lock reliably across hosts.
-3. After tile partitions: merges per-tile partials into per-admin files
+3. After tile partitions: merges per-tile partials into per-admin files.
+   `overlay_admin_ids` gives each row to the one unit holding its
+   centroid. For a polygon layer that covers the ground without gaps
+   (soil map units), `every_unit_touched: true` under
+   `overlay_admin_ids` instead saves a polygon, uncut, to every unit it
+   intersects (`geo.overlay.repeat_rows_per_admin_unit`), so no unit's
+   file has a hole where a polygon centered next door lies. Such a
+   file's positional index can repeat across tiles.
 4. In aggregate mode: calls `aggregate_to_admin_level()` to merge process-level chunks
    into save-level files
 

@@ -61,6 +61,17 @@ canonical value, reconciling disagreements, or filling unrelated gaps.
   the same values; the intersections are computed once per unit and
   kept in `EnrichState.grid_cache`. It writes no static column (share,
   dominant polygon, attributes), which stays with a wide recipe.
+  `measure_polygon_class_shares` is for a classified layer that covers
+  the ground without gaps (SSURGO soil map units): one overlay, then
+  one share column per group of class values the recipe lists under
+  `shares`. An entity with no polygon of the layer under it gets
+  missing, one on other classes gets 0, which `where` on
+  `overlay_reference_polygons` cannot tell apart. `share_of` picks the
+  denominator: the entity's area (`entity`, default) or the part of it
+  the layer covers (`covered`). `no_share_classes` lists the values
+  that count toward no column and closes the lists: a value of the
+  unit's layer in none of them raises, so a class the source adds
+  cannot count as 0 unnoticed.
 - `zonal.py` — `zonal_stats`: per-entity raster statistics over polygon
   geometry, dispatching to one of three backends in `geo/raster.py`
   (`exactextract` for fractional pixel-area weighting, `rasterstats`, or

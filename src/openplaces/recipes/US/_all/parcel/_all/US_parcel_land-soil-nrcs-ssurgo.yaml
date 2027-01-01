@@ -1,0 +1,147 @@
+# Recipe: share of each parcel's area on farmland soil, by NRCS
+# farmland class, from SSURGO map unit polygons
+# (US_land-soil-nrcs-ssurgo). Needs register P-56 to P-59, work package
+# E1e.
+#
+# Method: one polygon overlay of the parcel with the map units under
+# it (measure_polygon_class_shares), in an equal-area projection. No
+# raster, no model, no link between records.
+#
+# Definitions. Each is a choice the maintainer can overturn by editing
+# the step below, without code:
+#
+# 1. Which classes count. A column counts every farmlndcl text that
+#    names its class, with or without a condition (maintainer's ruling,
+#    2026-12-30: "conditional farmland classes: include"). "Prime
+#    farmland if drained" counts as prime, "Farmland of statewide
+#    importance, if irrigated" as statewide, and so on; the step below
+#    lists all 28 texts of NRCS's domain. Only "Not prime farmland"
+#    and a map unit without a class count toward no column.
+#    This departs from the frozen places values, which counted the
+#    unconditional text only ("All areas are prime farmland",
+#    "Farmland of statewide importance", ...) and kept each
+#    conditional class in a category of its own. Consequence: the
+#    frozen values are comparable only where no conditional class
+#    occurs, as in the three Massachusetts towns below. Where one
+#    does, the shares here are higher by design (US-NC-TYR: mean
+#    prime share 0.73, against 0.15 without the conditional texts),
+#    and a difference from places there says nothing about the
+#    overlay.
+# 2. The denominator is the parcel's whole area (share_of: entity),
+#    as the registry describes the columns. places divided by the part
+#    of the parcel with a map unit; `share_of: covered` does that. The
+#    two differ only for a parcel reaching past the survey's edge, and
+#    on none of the four units measured.
+# 3. Missing means no map unit lies under the parcel (no survey there,
+#    or no file for the unit). A parcel on surveyed land of other
+#    classes, water or a map unit without a class has 0, not missing.
+# 4. Vintage: the survey as the archive read has it (2026 downloads
+#    here). The frozen values came from the 2022 and 2023 surveys.
+# The four shares do not sum to 1; the rest is every other class.
+#
+# Agreement with the frozen places values (placeslab evidence), which
+# were rasterized, rounded to three decimals and have no column for
+# unique farmland. They exist for the Massachusetts panel towns only:
+# the placeslab files of US-NC-TYR and US-NC-YAN hold no soil columns,
+# and US-PA-HU has no placeslab file.
+# The three towns hold no map unit with a conditional class, so their
+# values are the same under the ruling and under the unconditional
+# definition (0 parcels changed), and their lines are the evidence
+# that the overlay itself reproduces places.
+# Measured 2026-12-31 on US-MA-SOM: 13,414 of 13,414 parcels have a value, the same with and without conditional classes (none occurs); against 13,187 frozen values prime r = 0.899 with both means 0.0001, median difference 0 and every parcel within 0.05 (8 parcels are above 0 in either); statewide and local are 0 in both.
+# Measured 2026-12-31 on US-MA-CON: 6,199 of 6,199 parcels have a value, the same with and without conditional classes (none occurs); against 6,155 frozen values prime r = 0.991 (mean 0.0820 here, 0.0822 frozen; 95.5% within 0.05), statewide r = 0.988 (mean 0.2767 in both; 86.0% within 0.05), median difference 0 for both; local is 0 in both.
+# Measured 2026-12-31 on US-MA-LIN: 2,296 of 2,296 parcels have a value, the same with and without conditional classes (none occurs); against 2,286 frozen values prime r = 0.995 (mean 0.3585 here, 0.3582 frozen; 87.8% within 0.05), statewide r = 0.994 (mean 0.1834 here, 0.1826 frozen; 90.8% within 0.05); local is 0 in both.
+# Measured 2026-12-31 on US-NC-TYR: 4,250 of 4,250 parcels have a value and no frozen value exists to compare; mean prime share 0.7345 (3,657 parcels above 0), statewide 0.1379 (926 parcels), local and unique 0; the unconditional definition gave a mean prime share of 0.1546 (1,166 parcels above 0), so the ruling changed prime on 3,097 parcels and statewide on none.
+#
+# Not measured: agreement with places on a unit where conditional
+# classes occur (no such unit has frozen values on disk); any unit
+# with farmland of local or unique importance (both columns are 0 on
+# all four units); any unit a survey covers in part.
+#
+# Design limits (plans/design-limits/DESIGN_LIMITS.md): not read for
+# this recipe; an area overlay of a parcel with a reference layer
+# links no records, groups no parcels and derives no identifier.
+#
+# Terms and citation: see US_land-soil-nrcs-ssurgo.
+
+description: >-
+  Share of each parcel's area on prime, statewide, local and unique
+  farmland soil, from NRCS SSURGO map unit polygons.
+
+stage: enrich
+admin_id: US
+
+entity:
+  entity_type: parcel
+
+dataset:
+  theme: land-soil
+  source:
+    source_id: nrcs
+    license: "public-domain (US Government work, 17 U.S.C. 105)"
+    redistribution_restricted: false
+    terms_url: null
+    portal_url: "https://websoilsurvey.nrcs.usda.gov/app/WebSoilSurvey.aspx"
+  version: ssurgo
+
+entity_recipe: US_parcel-spine-2026
+spine_geom: true
+
+# The polygons are saved per county or town (admin level 3), and a
+# reference layer is read at the unit that holds the one enriched, so
+# units coarser than a county cannot be run.
+process_by:
+  admin_level: 3
+
+pipeline:
+  - step: measure_polygon_class_shares
+    reference_recipe_id: US_land-soil-nrcs-ssurgo
+    class_column: soil_farmland_class
+    share_of: entity
+    # The 28 choices of NRCS's domain farmland_classification, as the
+    # archives state them (tabular/msdomdet.txt, read 2026-12-31 from
+    # the NC177 archive of 2026-08-31). 23 of them are in use
+    # (SELECT DISTINCT farmlndcl FROM mapunit on Soil Data Access, same
+    # day); the five not in use are marked. Every text names one class
+    # or none: no text names two, and none was left out as unclear.
+    shares:
+      soil_farmland_prime_share:
+        - "All areas are prime farmland"
+        - "Prime farmland if drained"
+        - "Prime farmland if protected from flooding or not frequently flooded during the growing season"
+        - "Prime farmland if irrigated"
+        - "Prime farmland if drained and either protected from flooding or not frequently flooded during the growing season"
+        - "Prime farmland if irrigated and drained"
+        - "Prime farmland if irrigated and either protected from flooding or not frequently flooded during the growing season"
+        - "Prime farmland if subsoiled, completely removing the root inhibiting soil layer"
+        - "Prime farmland if irrigated and the product of I (soil erodibility) x C (climate factor) does not exceed 60"
+        - "Prime farmland if irrigated and reclaimed of excess salts and sodium"
+      soil_farmland_statewide_share:
+        - "Farmland of statewide importance"
+        - "Farmland of statewide importance, if drained"
+        # Not in use on 2026-12-31.
+        - "Farmland of statewide importance, if protected from flooding or not frequently flooded during the growing season"
+        - "Farmland of statewide importance, if irrigated"
+        - "Farmland of statewide importance, if drained and either protected from flooding or not frequently flooded during the growing season"
+        - "Farmland of statewide importance, if irrigated and drained"
+        - "Farmland of statewide importance, if irrigated and either protected from flooding or not frequently flooded during the growing season"
+        # Not in use on 2026-12-31 (the next two).
+        - "Farmland of statewide importance, if subsoiled, completely removing the root inhibiting soil layer"
+        - "Farmland of statewide importance, if irrigated and the product of I (soil erodibility) x C (climate factor) does not exceed 60"
+        - "Farmland of statewide importance, if irrigated and reclaimed of excess salts and sodium"
+        # Not in use on 2026-12-31 (the next two).
+        - "Farmland of statewide importance, if drained or either protected from flooding or not frequently flooded during the growing season"
+        - "Farmland of statewide importance, if warm enough, and either drained or either protected from flooding or not frequently flooded during the growing season"
+        - "Farmland of statewide importance, if warm enough"
+        # Not in use on 2026-12-31.
+        - "Farmland of statewide importance, if thawed"
+      soil_farmland_local_share:
+        - "Farmland of local importance"
+        - "Farmland of local importance, if irrigated"
+      soil_farmland_unique_share:
+        - "Farmland of unique importance"
+    # Counts toward no column. With this list the step refuses a text
+    # that is in none of the lists, so a text NRCS adds cannot count
+    # as 0 unnoticed. A map unit without a class needs no entry.
+    no_share_classes:
+      - "Not prime farmland"
