@@ -1,0 +1,61 @@
+# Recipe: outlines of the NRCS soil survey areas, the download
+# partitions of SSURGO (US_land-soil-nrcs-ssurgo).
+#
+# SSURGO is published one archive per soil survey area. An area is
+# often a county, but many are part of a county, several counties, a
+# national forest or a military reservation, so which areas a county
+# or town needs is read from the outlines, not from a name: the SSURGO
+# ingest intersects them with the admin unit
+# (geo.link.ensure_scoped_tile_link) and fetches the areas that reach
+# into it. No list of areas is kept by hand.
+#
+# Source: the "Soil Data Availability" shapefile Web Soil Survey
+# publishes with its status map (soilsa_a_nrcs.shp, one row per area,
+# EPSG:4326). Read 2026-12-30: file dated 2026-05-11, 108,039,144
+# bytes, 3,380 rows; sastatcode 2 ("SSURGO 2.1 in Soil Data Mart") on
+# 3,365 and 0 ("Unpublished") on 15, which the query below leaves out;
+# iscomplete 1 on 3,342. Soil Data Access (sacatalog) listed 3,387
+# areas the same day, so the outlines can trail the catalog by a few
+# areas: an area missing here is never fetched, and the parcels on it
+# get no soil values until this recipe is ingested again with
+# `redownload`.
+#
+# The file's own saverest and saversion are those of the day the file
+# was made (2025 dates on 2026-12-30, when the catalog held 2026
+# dates), so they are not mapped: the SSURGO ingest asks Soil Data
+# Access for the current date when it downloads an area.
+#
+# Terms: a work of the U.S. Government (USDA NRCS), public domain; see
+# US_land-soil-nrcs-ssurgo.
+
+description: >-
+  Outlines of NRCS soil survey areas with published SSURGO data, used
+  to select the survey areas a unit's SSURGO download needs.
+
+admin_id: US
+
+entity:
+  entity_type: tile
+  source:
+    source_id: nrcs
+    license: "public-domain (US Government work, 17 U.S.C. 105)"
+    redistribution_restricted: false
+    terms_url: null
+    portal_url: "https://websoilsurvey.nrcs.usda.gov/app/WebSoilSurvey.aspx"
+    download_url: "https://websoilsurvey.sc.egov.usda.gov/DataAvailability/SoilDataAvailabilityShapefile.zip"
+  version: ssurgo
+
+compressed_file_name: "SoilDataAvailabilityShapefile.zip"
+uncompressed_file_name: "soilsa_a_nrcs.shp"
+
+columns:
+  tile_id: areasymbol
+  name: areaname
+
+# Areas with published data only (sastatcode: 2 SSURGO 2.1 in Soil
+# Data Mart, 0 unpublished).
+query: "sastatcode == 2"
+
+set_index: tile_id
+
+force_2d: True

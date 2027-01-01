@@ -484,6 +484,167 @@ def overlay_reference_polygons(
     return _finish()
 
 
+def class_shares(
+    pairs: pd.DataFrame,
+    own: pd.Series,
+    ref_classes: pd.Series,
+    shares: dict[str, list],
+    share_of: str = 'entity',
+) -> pd.DataFrame:
+    """Share of each entity's area in each group of reference classes.
+
+    Parameters
+    ----------
+    pairs : pandas.DataFrame
+        Columns entity, ref, area, from `overlay_shares(...,
+        return_pairs=True)`.
+    own : pandas.Series
+        Each entity's own area, indexed by entity id.
+    ref_classes : pandas.Series
+        Class of each reference polygon, indexed by its id.
+    shares : dict
+        `{column: [class values]}`.
+    share_of : {'entity', 'covered'}
+        The denominator: the entity's whole area, or the part of it
+        that reference polygons of any class cover.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One column per key of *shares*, indexed like *own*: missing for
+        an entity no reference polygon touches, 0.0 for a group it
+        does not touch, capped at 1.
+    """
+    if share_of not in ('entity', 'covered'):
+        raise ValueError(f"share_of must be 'entity' or 'covered', not {share_of!r}.")
+    out = pd.DataFrame(np.nan, index=own.index, columns=list(shares))
+    if pairs.empty:
+        return out
+    covered = pairs.groupby('entity')['area'].sum()
+    base = covered if share_of == 'covered' else own.reindex(covered.index)
+    classes = pairs['ref'].map(ref_classes)
+    for column, values in shares.items():
+        area = pairs.loc[classes.isin(list(values))].groupby('entity')['area'].sum()
+        area = area.reindex(covered.index, fill_value=0.0)
+        out.loc[covered.index, column] = (area / base).clip(upper=1).to_numpy()
+    return out
+
+
+@_register(
+    'measure_polygon_class_shares',
+    reads=['geometry'],
+    writes=['{shares:keys}'],
+)
+def measure_polygon_class_shares(
+    state: EnrichState,
+    reference_recipe_id: str,
+    class_column: str,
+    shares: dict[str, list],
+    share_of: str = 'entity',
+    no_share_classes: list | None = None,
+    max_vertices: int = 256,
+) -> EnrichState:
+    """Write the share of each entity's area in classes of a polygon layer.
+
+    For a classified layer that covers the ground without gaps and
+    without overlaps (soil map units, zoning districts): one overlay of
+    the spine with the layer, then one column per group of classes the
+    recipe names. It is the polygon counterpart of
+    `measure_class_shares`, which reads a classified raster.
+
+    Why not `overlay_reference_polygons` with `where`, once per group:
+    that step writes 0 for an entity the selected polygons do not
+    touch, and with the layer cut down to one class it cannot tell an
+    entity the layer does not reach (no value) from one it covers with
+    another class (0). It would also overlay the spine once per group.
+
+    Parameters
+    ----------
+    state : EnrichState
+        The recipe must set `spine_geom: true`.
+    reference_recipe_id : str
+        Polygon dataset recipe, read at its own save level (the unit
+        that holds the admin unit processed).
+    class_column : str
+        Reference column holding each polygon's class.
+    shares : dict
+        `{evidence column: [class values]}`. A class may be listed
+        under several columns; a class listed under none counts toward
+        no column and, with `share_of: covered`, toward the
+        denominator.
+    share_of : {'entity', 'covered'}
+        `entity` (default): the area in the group over the entity's
+        whole area. `covered`: over the part of the entity the layer
+        covers with any class, missing or not, which leaves out land
+        the layer does not reach.
+    no_share_classes : list, optional
+        Class values the recipe states count toward no column. When
+        given, the lists are closed: a class value in the unit's layer
+        that is neither here nor under *shares* raises, so a value the
+        source adds later cannot count as 0 unnoticed. A missing class
+        needs no entry. Without it, an unlisted class counts toward no
+        column silently.
+    max_vertices : int
+        Passed to `overlay_shares`.
+
+    Returns
+    -------
+    EnrichState
+        With the columns of *shares* added: missing for an entity
+        without geometry or with no polygon of the layer under it, and
+        for every entity where the reference has no saved layer for
+        the unit processed; 0.0 for a group the entity does not touch.
+        Overlaps between reference polygons are summed and the share
+        capped at 1.
+    """
+    spine = state.spine
+    if 'geometry' not in getattr(spine, 'columns', ()):
+        raise ValueError(
+            "measure_polygon_class_shares needs spine geometry; set 'spine_geom: true'."
+        )
+    if share_of not in ('entity', 'covered'):
+        raise ValueError(f"share_of must be 'entity' or 'covered', not {share_of!r}.")
+    values = pd.DataFrame(np.nan, index=spine.index, columns=list(shares))
+    found = _nearby_reference(state, reference_recipe_id, None)
+    if found is not None:
+        entities, nearby = found
+        if class_column not in nearby.columns:
+            raise ValueError(
+                f'measure_polygon_class_shares: column {class_column!r} is not '
+                f'in {reference_recipe_id}.'
+            )
+        if no_share_classes is not None:
+            listed = set(no_share_classes).union(*shares.values())
+            unlisted = sorted(set(nearby[class_column].dropna().unique()) - listed)
+            if unlisted:
+                raise ValueError(
+                    f'measure_polygon_class_shares: {reference_recipe_id} holds '
+                    f'{class_column} values the recipe lists neither under '
+                    f"'shares' nor under 'no_share_classes': {unlisted}. Add "
+                    'each to the list it belongs to.'
+                )
+        # The layer's own index is not used: a unit's file gathered
+        # from several download partitions can repeat a label.
+        nearby = nearby.reset_index(drop=True)
+        *_, pairs, own = overlay_shares(
+            entities, nearby, max_vertices=max_vertices, return_pairs=True
+        )
+        measured = class_shares(
+            pairs, own, nearby[class_column].astype(object), shares, share_of
+        )
+        values.loc[measured.index, :] = measured.to_numpy()
+        if state.timer:
+            state.timer.mark('overlay reference polygons')
+        if state.verbose:
+            n = int(measured.notna().any(axis=1).sum())
+            print(
+                f'  {n:,d} of {len(values):,d} entities lie on {reference_recipe_id}.'
+            )
+    for column in shares:
+        state.evidence[column] = values[column].reindex(state.evidence.index)
+    return state
+
+
 @_register('measure_share_in_effect', reads=['geometry'], writes=['{column}'])
 def measure_share_in_effect(
     state: EnrichState,

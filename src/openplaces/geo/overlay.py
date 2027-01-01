@@ -132,6 +132,44 @@ def overlay_admin_ids(
     return gdf
 
 
+def repeat_rows_per_admin_unit(gdf, admin_geometries):
+    """Repeat each row once per admin unit its geometry intersects.
+
+    For a layer of areas that cover the ground without gaps (soil map
+    units, zoning districts): one polygon runs across several admin
+    units, and each unit's file has to hold every polygon that reaches
+    into it. `overlay_admin_ids` gives a row to the one unit holding
+    its centroid, which leaves the other units with a hole where the
+    polygon lies. The geometry is not cut: a consumer intersecting the
+    layer with its own shapes needs the polygon, not its piece.
+
+    Parameters
+    ----------
+    gdf : geopandas.GeoDataFrame
+        Rows to assign.
+    admin_geometries : geopandas.GeoSeries
+        Admin polygons in the CRS of *gdf*, indexed by admin id; the
+        index name is the column written (e.g. admin3_id).
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        One row per (row, intersecting unit) with the unit's id in the
+        column named after the index of *admin_geometries*, on a new
+        positional index. A row that intersects no unit is left out.
+    """
+    column = admin_geometries.index.name
+    units = shapely.make_valid(admin_geometries.values)
+    geoms = shapely.make_valid(gdf.geometry.values)
+    i_unit, i_row = shapely.STRtree(geoms).query(units, predicate='intersects')
+    out = gdf.iloc[i_row].drop(columns=[column], errors='ignore').copy()
+    out[column] = pd.Categorical(
+        admin_geometries.index.to_numpy()[i_unit],
+        categories=list(dict.fromkeys(admin_geometries.index)),
+    )
+    return out.reset_index(drop=True)
+
+
 def prefer_located_admin_ids(
     located: pd.Series, existing: pd.Series
 ) -> tuple[pd.Series, dict[str, int]]:
