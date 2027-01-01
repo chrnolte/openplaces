@@ -342,6 +342,28 @@ pipeline:
         columns:
           elevation: elevation
           slope: slope
+      # Travel time to the nearest city of 50,000 or more (Nelson et
+      # al. 2019, year 2015), openplaces' own build beside the frozen
+      # travel_time_to_city (work package E1c). Naming it here makes
+      # the DAG schedule the enrichment and the one global ingest.
+      - recipe_id: US_parcel_built-accessibility-nelson-2015
+        columns:
+          travel_time_nelson: travel_time_nelson
+      # PRISM 1991-2020 climate normals (work package E1d), beside
+      # the frozen precipitation_summer, precipitation_winter,
+      # temperature_mean_summer and temperature_mean_winter, which
+      # exist only where the placeslab values do. Naming it here
+      # schedules the enrichment and the four national ingests, whose
+      # files PRISM serves once per 24 hours.
+      - recipe_id: US_parcel_climate-normals-prism-1991to2020
+        columns:
+          precipitation_summer_prism: precipitation_summer_prism
+          precipitation_winter_prism: precipitation_winter_prism
+          precipitation_annual_prism: precipitation_annual_prism
+          temperature_mean_summer_prism: temperature_mean_summer_prism
+          temperature_mean_winter_prism: temperature_mean_winter_prism
+          temperature_min_january_prism: temperature_min_january_prism
+          temperature_max_july_prism: temperature_max_july_prism
       - recipe_id: US_parcel_rules-protectedarea-usgs-padus41
         columns:
           has_public_land_padus: has_public_land

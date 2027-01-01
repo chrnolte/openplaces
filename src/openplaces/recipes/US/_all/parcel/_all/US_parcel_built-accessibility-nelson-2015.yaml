@@ -15,8 +15,8 @@
 # The raster is one global file, read by window: no clip per unit is
 # saved, and the same file serves a parcel recipe of any country.
 #
-# The column is not in the parcel curate recipe. The frozen
-# travel_time_to_city there comes from the places predictors (Nelson
+# The parcel curate recipe merges the column beside the frozen
+# travel_time_to_city, which comes from the places predictors (Nelson
 # 2008, about the year 2000, another surface and another city list), so
 # the two are expected to agree only roughly. The frozen values exist
 # where US_parcel_parcel-placeslab-fmv2026 covers the unit, which it
@@ -54,6 +54,12 @@ dataset:
 
 entity_recipe: US_parcel-spine-2026
 spine_geom: true
+
+# One job per county, as the parcel spine is saved. Without this the
+# job graph plans a single job for the whole country, which reads
+# every county's spine.
+process_by:
+  admin_level: 3
 
 pipeline:
   - step: zonal_stats
